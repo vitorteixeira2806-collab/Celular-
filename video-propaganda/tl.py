@@ -8,31 +8,32 @@ BPM = 120
 BEAT = 0.5
 BAR = 2.0
 
-SCENES = [0.0, 5.0, 11.5, 17.5, 25.0, 35.0, 44.5, 51.0]
-DUR = 60.0
-VO_START = [0.5, 5.3, 11.8, 17.8, 25.3, 35.3, 44.8, 51.6]
+import json
+import math
+import os
 
-# Falas: (texto exibido, início, fim) relativos ao início do clipe. Os intervalos
-# vieram da análise de energia de cada arquivo (pausas = pontuação).
-VO_LINES = [
-    [("A Receita Federal acabou de fazer uma coisa", 0.34, 2.95), ("inédita!", 3.05, 3.89)],
-    [("Ela abriu o código da calculadora da reforma tributária.", 0.04, 3.22),
-     ("No GitHub.", 3.70, 4.43), ("E de graça!", 4.89, 5.55)],
-    [("É código aberto,", 0.20, 1.25), ("licença MIT,", 1.59, 2.80),
-     ("e qualquer desenvolvedor pode usar.", 3.23, 5.22)],
-    [("Ela calcula os novos tributos:", 0.18, 2.03), ("a CBS,", 2.49, 3.48), ("o IBS", 3.89, 4.84),
-     ("e o Imposto Seletivo.", 5.13, 6.53)],
-    [("São três repositórios:", 0.12, 1.93), ("um pro regime regular,", 2.35, 3.86),
-     ("um pro Simples Nacional,", 4.37, 5.99),
-     ("e um que gera o documento da nota de serviço.", 6.41, 9.25)],
-    [("Mas atenção:", 0.23, 1.18), ("não é um aplicativo!", 1.58, 3.01),
-     ("É o motor oficial de cálculo,", 3.46, 5.41),
-     ("feito pra rodar dentro do sistema da sua empresa.", 5.77, 8.80)],
-    [("Rode junto do seu ERP", 0.21, 2.15), ("e confira:", 2.29, 3.11), ("mesmo item,", 3.48, 4.32),
-     ("mesmo resultado.", 4.32, 5.58)],
-    [("Engrenza.", 0.05, 0.58), ("Tecnologia aplicada à indústria,", 0.88, 2.56),
-     ("sem enrolação.", 2.72, 3.64), ("Segue a gente pra mais!", 3.99, 5.35)],
-]
+_ALIGN = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "vo", "align.json"),
+                        encoding="utf-8"))
+# Falas: (texto exibido, início, fim) relativos ao início do clipe, medidos nas pausas
+# reais de cada arquivo por align.py.
+VO_LINES = [[tuple(p) for p in item["phrases"]] for item in _ALIGN]
+VO_DUR = [item["dur"] for item in _ALIGN]
+
+
+def _grid(x, step=0.5):
+    return math.ceil(x / step - 1e-9) * step
+
+
+# Cenas e falas montadas a partir da locução: cada cena começa ~0,45 s depois do fim
+# da fala anterior (na grade de 0,5 s = 1 tempo a 120 BPM); a fala entra 0,3 s depois do
+# corte (0,6 s na assinatura, depois do silêncio).
+SCENES, VO_START = [0.0], [0.5]
+for _i in range(1, len(VO_LINES)):
+    _end = VO_START[-1] + VO_LINES[_i - 1][-1][2]
+    SCENES.append(_grid(_end + 0.45))
+    VO_START.append(SCENES[-1] + (0.6 if _i == len(VO_LINES) - 1 else 0.3))
+DUR = _grid(VO_START[-1] + VO_LINES[-1][-1][2] + 2.6)
+
 # como cada sigla foi falada (para pesar a duração das palavras)
 SPOKEN = {"MIT": "ême í tê", "CBS": "cê bê ésse", "IBS": "í bê ésse", "ERP": "ê érre pê",
           "GitHub": "guit rab"}
@@ -104,9 +105,11 @@ def build_chunks(measure):
     out = []
     for i, c in enumerate(chunks):
         t0 = c[0][2] - 0.06
-        t1 = c[-1][3] + 0.30
+        t1 = c[-1][3] + 0.35
         if i + 1 < len(chunks):
-            t1 = min(t1, chunks[i + 1][0][2] - 0.06)
+            nxt = chunks[i + 1][0][2] - 0.06
+            # mesma fala e perto: o próximo bloco entra no lugar, sem piscar
+            t1 = nxt if (chunks[i + 1][0][0] == c[0][0] and nxt - c[-1][3] < 0.6) else min(t1, nxt)
         out.append((t0, t1, c))
     return out
 

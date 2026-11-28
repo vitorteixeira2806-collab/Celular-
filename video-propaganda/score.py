@@ -345,7 +345,7 @@ def main(path, outdir):
     mus_l = np.abs(mus).max()
     mus *= 0.5 / mus_l          # música ~6 dB abaixo do pico da voz antes do ducking
     vo *= 1.0 / np.abs(vo).max()
-    mix = mus * (1 - 0.55 * duck) + vo * 0.95
+    mix = mus * (1 - 0.68 * duck) + vo * 0.95
     # fade final
     i0 = int((tl.DUR - 1.4) * SR)
     mix[:, i0:] *= np.cos(np.linspace(0, np.pi / 2, N - i0)) ** 1.5

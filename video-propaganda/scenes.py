@@ -543,6 +543,8 @@ def cap_measure(s):
 
 
 CHUNKS = tl.build_chunks(cap_measure)
+_STARTS = {round(c[0], 4) for c in CHUNKS}
+_ENDS = {round(c[1], 4) for c in CHUNKS}
 
 
 @lru_cache(64)
@@ -565,8 +567,8 @@ def captions(img, t):
         fo = font(*CAP_F)
         tw = fo.getlength(full)
         x = 540 - tw / 2
-        p = quint_out(prog(t, t0, 0.14))
-        a_out = 1 - clamp((t - (t1 - 0.08)) / 0.08)
+        p = quint_out(prog(t, t0, 0.10 if round(t0, 4) in _ENDS else 0.16))
+        a_out = 1.0 if round(t1, 4) in _STARTS else 1 - clamp((t - (t1 - 0.08)) / 0.08)
         al = p * a_out
         dy = (1 - p) * 16
         sh, asc, pad = chunk_shadow(full)

@@ -18,7 +18,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "out")
 FINAL = os.path.join(HERE, "engrenza-propaganda-receita.mp4")
 SRT = os.path.join(HERE, "engrenza-propaganda-receita.srt")
-STILLS = [2.2, 3.9, 9.0, 10.5, 15.6, 23.6, 33.0, 37.5, 42.8, 50.4, 52.2, 56.5]
+STILLS = [2.2, tl.SLAM["inedito"] + 0.35, tl.GITHUB_T + 0.6, tl.SLAM["gratis"] + 0.3, tl.SLAM["tile3"] + 0.6,
+          tl.SLAM["is"] + 0.4, tl.TYPE_T[2] + 1.6, tl.SLAM["strike"] + 0.2, tl.SISTEMA_T + 0.8,
+          tl.SLAM["check"] + 0.3, tl.SLAM["logo"] + 0.6, tl.BUTTON_T + 0.8]
 
 
 def contact(paths, times, out, cols=4):
@@ -120,7 +122,7 @@ def check():
                           "-of", "default=nw=1", FINAL], capture_output=True, text=True).stdout)
     d = os.path.join(OUT, "final")
     os.makedirs(d, exist_ok=True)
-    times = [1.5, 3.8, 9.3, 15.4, 21.0, 23.7, 32.5, 37.4, 41.0, 49.6, 50.6, 56.4]
+    times = [round(t, 2) for t in STILLS]
     paths = []
     for t in times:
         p = os.path.join(d, f"f_{t:05.2f}.png")
@@ -133,9 +135,39 @@ def check():
     print(r[r.rfind("Summary:"):])
 
 
+def check_voice():
+    """Acha cada fala dentro do áudio do MP4 final (correlação cruzada): confirma
+    presença, atraso em relação ao previsto e se a fala inteira está lá."""
+    import wave
+    import numpy as np
+    from scipy import signal
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", FINAL, "-map", "0:a", "-ac", "1", "-ar", "16000",
+                          "-f", "s16le", "-"], capture_output=True).stdout
+    mix = np.frombuffer(raw, "<i2").astype(np.float64) / 32768
+    sr = 16000
+    ok = True
+    for i, t0 in enumerate(tl.VO_START):
+        with wave.open(os.path.join(HERE, "vo", f"vo{i}.wav")) as w:
+            x = np.frombuffer(w.readframes(w.getnframes()), "<i2").astype(np.float64) / 32768
+        x = signal.resample_poly(x, 160, 441)
+        a = int((t0 - 0.5) * sr)
+        seg = mix[a:a + len(x) + sr]
+        c = signal.correlate(seg, x, mode="valid", method="fft")
+        k = int(np.argmax(np.abs(c)))
+        norm = np.sqrt((x ** 2).sum() * (seg[k:k + len(x)] ** 2).sum()) + 1e-12
+        rho = abs(c[k]) / norm
+        delay = (a + k) / sr - t0
+        tail = seg[k + len(x) - sr // 4:k + len(x)]
+        good = rho > 0.5 and abs(delay) < 0.02 and len(tail) == sr // 4
+        ok &= good
+        print(f"fala {i}: correlação {rho:.2f}  atraso {delay * 1000:+.0f} ms  "
+              f"{'OK' if good else 'VERIFICAR'}")
+    print("locução no arquivo final:", "tudo certo" if ok else "há problemas")
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "stills"
     if cmd == "stills":
         stills([float(x) for x in sys.argv[2:]] or STILLS)
     else:
-        {"audio": audio, "render": render, "check": check, "srt": srt}[cmd]()
+        {"audio": audio, "render": render, "check": check, "srt": srt, "voz": check_voice}[cmd]()
