@@ -316,7 +316,7 @@ def master(mix, target=-14.0):
     meter = pyln.Meter(SR)
     x = hp(mix, 28, 2)
     x /= np.abs(x).max()
-    ceiling = 10 ** (-1.0 / 20)
+    ceiling = 10 ** (-2.5 / 20)   # folga para o AAC (que adiciona ~2 dB de pico real)
 
     def tp(y):
         return np.abs(signal.resample_poly(y, 4, 1, axis=-1)).max()
