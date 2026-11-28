@@ -4,3 +4,7 @@ out/**/*.json
 __pycache__/
 video-receita/out/
 video-receita/*.mp4
+video-propaganda/out/
+video-propaganda/*.mp4
+video-propaganda/vo/*.wav
+__pycache__/
