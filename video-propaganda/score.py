@@ -115,8 +115,17 @@ def reverb(x, rt=2.2):
 
 
 # ------------------------------------------------------------- seções
+S = tl.SCENES
+G = tl.SLAM["gear"]
+LOGO = tl.SLAM["logo"]
+
+
 def groove_on(t):
-    return (4.5 <= t < 32.0) or (34.81 <= t < 47.0)
+    return (S[1] <= t < S[5]) or (G <= t < S[7])
+
+
+def kick_rest(t):
+    return S[7] - 2.0 <= t < S[7]
 
 
 def music_bus():
@@ -127,11 +136,11 @@ def music_bus():
     closed = pad(1000)
     opened = pad(3400)
     w = np.zeros(N)
-    w += np.clip((t_all - 31.8) / 0.3, 0, 1) * np.clip((34.9 - t_all) / 0.2, 0, 1)
-    w += np.clip((t_all - 47.4) / 0.4, 0, 1)
+    w += np.clip((t_all - (S[5] - 0.2)) / 0.3, 0, 1) * np.clip((G + 0.1 - t_all) / 0.2, 0, 1)
+    w += np.clip((t_all - (LOGO - 0.2)) / 0.4, 0, 1)
     w = np.clip(w, 0, 1)
     pd = closed * (1 - w) + opened * w
-    gain = np.where(t_all < 4.5, 1.25, 0.7) + 0.9 * w
+    gain = np.where(t_all < S[1], 1.25, 0.7) + 0.9 * w
     synth += pd * gain * 0.42
     send += pd * gain * 0.22
 
@@ -139,37 +148,37 @@ def music_bus():
     hat = M.hat
     for b in range(int(tl.DUR / tl.BEAT)):
         t0 = b * tl.BEAT
-        if groove_on(t0) and not (45.0 <= t0 < 47.0):
+        if groove_on(t0) and not kick_rest(t0):
             add(drums, kk, t0, 0.62)
         if groove_on(t0):
             add(drums, hat(0.045, 1.0), t0 + 0.25, 0.14, 0.25)
-            if t0 >= 10.5:
+            if t0 >= S[2]:
                 for s in (0.125, 0.375):
                     add(drums, hat(0.02, 0.5), t0 + s, 0.09, -0.2)
-        if 1.5 <= t0 < 4.5:
+        if 1.5 <= t0 < S[1]:
             add(drums, hat(0.03, 0.6), t0 + 0.25, 0.10, 0.2)
         # clap nos tempos 2 e 4 nas seções mais cheias
-        if b % 2 == 1 and ((10.5 <= t0 < 23.0) or (34.81 <= t0 < 45.0)):
+        if b % 2 == 1 and ((S[2] <= t0 < S[4]) or (G <= t0 < S[7] - 2.0)):
             add(drums, M.clap(), t0, 0.28)
             add(send, M.clap(), t0, 0.12)
     # pulso de baixo em 16 avos (assinatura de trailer), filtro abre por seção
     for k in range(int(tl.DUR / 0.125)):
         t0 = k * 0.125
-        if not groove_on(t0) or (45.0 <= t0 < 47.0):
+        if not groove_on(t0) or kick_rest(t0):
             continue
         root, _, _ = chord_at(t0)
-        cut = 700 if t0 < 16.5 else 1100 if t0 < 32 else 1500
+        cut = 700 if t0 < S[3] else 1100 if t0 < S[5] else 1500
         acc = 1.0 if k % 4 == 2 else 0.6
         add(bass, pulse_note(hz(root + 12), cutoff=cut) * acc, t0, 0.30)
     # arpejo pluck nas cenas do terminal, da prática e no final
     for k in range(int(tl.DUR / 0.25)):
         t0 = k * 0.25
-        if not ((23.0 <= t0 < 32.0) or (40.5 <= t0 < 47.0) or (47.6 <= t0 < 54.0)):
+        if not ((S[4] <= t0 < S[5]) or (S[6] <= t0 < S[7]) or (LOGO <= t0 < tl.DUR - 4)):
             continue
         _, _, arp = chord_at(t0)
         step = k % 8
         m = arp[[0, 1, 2, 3, 2, 1, 3, 2][step]]
-        sparse = t0 >= 47.6
+        sparse = t0 >= LOGO
         if sparse and step % 2:
             continue
         x = M.pluck(hz(m), 0.5, True) * (0.9 if step % 2 == 0 else 0.6)
@@ -177,8 +186,8 @@ def music_bus():
         add(synth, x, t0, 0.16 if not sparse else 0.12, pan)
         add(send, x, t0, 0.14, pan)
     # tensão (azul): tique em 16 avos
-    for k in range(int((34.81 - 32.0) / 0.125)):
-        add(fx, tick(), 32.0 + k * 0.125, 0.07 if k % 4 else 0.12, 0.3)
+    for k in range(int((G - S[5]) / 0.125)):
+        add(fx, tick(), S[5] + k * 0.125, 0.07 if k % 4 else 0.12, 0.3)
     # sidechain do bumbo
     duck = np.ones(N)
     for b in range(int(tl.DUR / tl.BEAT)):
@@ -203,14 +212,14 @@ def music_bus():
         add(send, hit(), ts, 0.25)
         if name in ("cbs", "ibs", "is", "gear"):
             add(fx, sub_drop(1.0), ts, 0.35)
-    for c in (4.5, 10.5, 16.5, 23.0, 40.5):
+    for c in (S[1], S[2], S[3], S[4], S[6]):
         add(fx, tom(80), c, 0.5)
         add(send, tom(80), c, 0.2)
     # rufo de toms antes de 10,5 e de 16,5
-    for c in (10.5, 16.5):
+    for c in (S[2], S[3]):
         for k, d in enumerate((0.375, 0.25, 0.125)):
             add(fx, tom(110 + 20 * k), c - d, 0.28 + 0.08 * k, (-0.4, 0, 0.4)[k])
-    for a, b in ((3.0, 4.5), (30.5, 32.0), (33.6, 34.81), (45.2, 47.0)):
+    for a, b in ((S[1] - 1.5, S[1]), (S[5] - 1.5, S[5]), (G - 1.2, G), (S[7] - 1.8, S[7])):
         x = M.riser(b - a)
         add(fx, x, a, 0.34)
         add(send, x, a, 0.12)
@@ -233,7 +242,7 @@ def music_bus():
     mix = drums + bass + synth + fx + wet * 0.5
     # buraco de silêncio antes da assinatura (47,0–47,6)
     g = np.ones(N)
-    a, b = int(46.95 * SR), int(47.58 * SR)
+    a, b = int((S[7] - 0.05) * SR), int((LOGO - 0.02) * SR)
     g[a:b] = np.linspace(1, 0.08, b - a) ** 2
     mix[:, a:b] *= g[a:b]
     return mix
@@ -338,7 +347,7 @@ def main(path, outdir):
     vo *= 1.0 / np.abs(vo).max()
     mix = mus * (1 - 0.55 * duck) + vo * 0.95
     # fade final
-    i0 = int(54.6 * SR)
+    i0 = int((tl.DUR - 1.4) * SR)
     mix[:, i0:] *= np.cos(np.linspace(0, np.pi / 2, N - i0)) ** 1.5
     y = master(mix)
     M.write_wav(path, y)

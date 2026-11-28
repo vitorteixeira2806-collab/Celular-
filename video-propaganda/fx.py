@@ -2,6 +2,7 @@
 cena (gradiente, piso em perspectiva, feixes, poeira), bloom, aberração
 cromática, flare anamórfico, brilho que varre o texto, cartão 3D e engrenagem."""
 import math
+import random
 import os
 import sys
 from functools import lru_cache
@@ -510,3 +511,169 @@ def gear_mask(size, angle, teeth=12, inner=0.30, root=0.74, tip=0.94, ss=2):
     r2 = 0.58 * c
     d.ellipse((c - r2, c - r2, c + r2, c + r2), outline=0, width=int(0.05 * c))
     return img.resize((size, size), Image.LANCZOS)
+
+
+# ======================================================================= v2: cor e energia
+LW, LH = W // 4, H // 4
+_LY, _LX = np.mgrid[0:LH, 0:LW].astype(np.float32)
+
+
+def aurora_bg(t, c_mid, c_edge, blobs, leak=None):
+    """Fundo colorido vivo: gradiente + manchas de cor que flutuam (baixa resolução,
+    ampliada => sempre suave). blobs = [(cor, raio_rel, fase)]."""
+    nx, ny = _LX / LW, _LY / LH
+    r = np.sqrt(((nx - 0.5) / 0.85) ** 2 + ((ny - 0.42) / 0.62) ** 2)
+    k = np.clip(r, 0, 1)[..., None] ** 1.2
+    img = np.array(c_mid, np.float32) * (1 - k) + np.array(c_edge, np.float32) * k
+    for col, rad, ph in blobs:
+        cx = 0.5 + 0.38 * math.sin(t * 0.37 + ph)
+        cy = 0.45 + 0.30 * math.sin(t * 0.29 + ph * 1.7)
+        d2 = ((nx - cx) / rad) ** 2 + ((ny - cy) / (rad * 0.56)) ** 2
+        img += np.exp(-d2)[..., None] * np.array(col, np.float32) * 0.45
+    if leak is not None:
+        col, amt = leak
+        if amt > 0:
+            d2 = ((nx - 1.05) / 0.55) ** 2 + ((ny + 0.05) / 0.35) ** 2
+            img += np.exp(-d2)[..., None] * np.array(col, np.float32) * amt
+    im = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)).resize((W, H), Image.BILINEAR)
+    return np.asarray(im, np.float32).copy()
+
+
+def background2(t, P, floor=True, dust=1.0, leak=0.0):
+    bg = aurora_bg(t, P["mid"], P["edge"], P["blobs"], (P["acc"], leak))
+    if floor:
+        bg += floor_layer(t, color=P["acc"], strength=0.13)
+    if dust > 0:
+        DUST.draw(bg, t, dust, P.get("dust", (255, 240, 220)))
+    return bg
+
+
+def shockwave(layer, cx, cy, p, color, r0=60, r1=760, th=14):
+    if not 0 <= p < 1:
+        return
+    e = 1 - (1 - p) ** 3
+    r = r0 + (r1 - r0) * e
+    w = max(int(th * (1 - p)) + 1, 1)
+    size = int(2 * r + 2 * w + 4)
+    m = Image.new("L", (size, size), 0)
+    c = size / 2
+    ImageDraw.Draw(m).ellipse((c - r, c - r, c + r, c + r), outline=255, width=w)
+    layer.paste(color, m, cx - c, cy - c, (1 - p) ** 1.5)
+
+
+def speed_lines(layer, cx, cy, p, color, n=22, seed=0):
+    if not 0 <= p < 1:
+        return
+    rng = random.Random(seed)
+    m = Image.new("L", (W, H), 0)
+    d = ImageDraw.Draw(m)
+    for i in range(n):
+        a = 2 * math.pi * (i + rng.random() * 0.6) / n
+        r0 = 150 + 520 * quint_out(p) + rng.uniform(0, 60)
+        ln = (260 + rng.uniform(0, 200)) * (1 - p)
+        w = rng.uniform(3, 9) * (1 - p) + 1
+        ca, sa = math.cos(a), math.sin(a)
+        x0, y0 = cx + ca * r0, cy + sa * r0
+        x1, y1 = cx + ca * (r0 + ln), cy + sa * (r0 + ln)
+        px, py = -sa * w / 2, ca * w / 2
+        d.polygon([(x0 + px, y0 + py), (x1, y1), (x0 - px, y0 - py)], fill=255)
+    layer.paste(color, m, 0, 0, 1 - p * 0.6)
+
+
+class Confetti:
+    def __init__(self, seed, n=80):
+        rng = np.random.default_rng(seed)
+        ang = rng.uniform(-math.pi, 0, n)  # para cima
+        spd = rng.uniform(700, 1700, n)
+        self.v = np.stack([np.cos(ang) * spd * 0.8, np.sin(ang) * spd], 1)
+        self.rot = rng.uniform(0, 6.28, n)
+        self.vr = rng.uniform(-14, 14, n)
+        self.sz = rng.uniform(10, 22, n)
+        self.col = rng.integers(0, 1000, n)
+
+    def draw(self, layer, cx, cy, dt, colors):
+        if dt < 0 or dt > 2.2:
+            return
+        dC = ImageDraw.Draw(layer.C)
+        dA = ImageDraw.Draw(layer.A)
+        g = 2200.0
+        drag = math.exp(-1.2 * dt)
+        for (vx, vy), r, vr, s, c in zip(self.v, self.rot, self.vr, self.sz, self.col):
+            x = cx + vx * (1 - drag) / 1.2
+            y = cy + vy * (1 - drag) / 1.2 + 0.5 * g * dt * dt * 0.45
+            if y > H + 40:
+                continue
+            a = r + vr * dt
+            flip = abs(math.cos(a * 1.7)) * 0.8 + 0.2
+            hw, hh = s / 2, s * 0.32 * flip
+            ca, sa = math.cos(a), math.sin(a)
+            pts = [(x + ca * dx - sa * dy, y + sa * dx + ca * dy) for dx, dy in
+                   ((-hw, -hh), (hw, -hh), (hw, hh), (-hw, hh))]
+            col = colors[int(c) % len(colors)]
+            fade = clamp((2.2 - dt) / 0.5)
+            colf = tuple(int(v * fade) for v in col)
+            dC.polygon(pts, fill=colf)
+            dA.polygon(pts, fill=int(255 * fade))
+
+
+def kinetic(layer, x, base, s, f, color, t, t0, stagger=0.035, dur=0.5, anchor="l", rise=90):
+    """Letras entrando uma a uma com mola (back ease)."""
+    fo = font(*f)
+    tw = fo.getlength(s)
+    if anchor == "c":
+        x -= tw / 2
+    if layer.log is not None:
+        layer.log.append((s, x, x + tw))
+    for i, ch in enumerate(s):
+        if ch == " ":
+            continue
+        p = prog(t, t0 + i * stagger, dur)
+        if p <= 0:
+            continue
+        e = back_out(p, 2.2)
+        layer.text(x + fo.getlength(s[:i]), base + (1 - e) * rise, ch, f, color, clamp(p * 4), check=False)
+    return tw
+
+
+def glitch(arr, t, seed):
+    """Fatias horizontais deslocadas + separação de canais (corte com glitch)."""
+    rng = np.random.default_rng(seed)
+    out = arr.copy()
+    for _ in range(9):
+        y0 = int(rng.integers(0, H - 40))
+        h = int(rng.integers(12, 90))
+        dx = int(rng.integers(-60, 60))
+        out[y0:y0 + h] = np.roll(arr[y0:y0 + h], dx, axis=1)
+    k = int(rng.integers(6, 16))
+    out[:, k:, 0] = out[:, :-k, 0]
+    out[:, :-k, 2] = out[:, k:, 2]
+    return out
+
+
+WIPE_D = 0.6
+WIPE_AT_CUT = 0.553   # progresso em que a última faixa cobre a tela inteira
+
+
+def wipe(img, p, colors, skew=420):
+    """Cortina diagonal de faixas coloridas subindo pela tela (p 0..1). A última
+    faixa cobre a tela inteira em p = WIPE_AT_CUT: o corte acontece por trás dela."""
+    d = ImageDraw.Draw(img)
+    bh = H + 2 * skew
+    for k, col in enumerate(colors):
+        q = clamp((p - k * 0.07) / (1 - 0.07 * (len(colors) - 1)))
+        if q <= 0 or q >= 1:
+            continue
+        e = inout(q)
+        top = H - e * (H + bh + skew)
+        d.polygon([(0, top + skew), (W, top), (W, top + bh), (0, top + bh + skew)], fill=col)
+
+
+def bloom_from(img, src, thresh=120, strength=0.6, radius=9):
+    """Brilho gerado só pelos elementos (src = camada de conteúdo), não pelo fundo."""
+    small = src.resize((W // 6, H // 6), Image.BILINEAR)
+    s = np.asarray(small, np.float32)
+    lum = s.max(axis=2, keepdims=True)
+    s = s * np.clip((lum - thresh) / (255 - thresh), 0, 1)
+    b = Image.fromarray(np.clip(s, 0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(radius))
+    b = np.asarray(b.resize((W, H), Image.BILINEAR), np.float32)
+    return img + b * strength

@@ -8,30 +8,30 @@ BPM = 120
 BEAT = 0.5
 BAR = 2.0
 
-SCENES = [0.0, 4.5, 10.5, 16.5, 23.0, 32.0, 40.5, 47.0]
-DUR = 56.0
-VO_START = [0.8, 4.85, 10.85, 16.85, 23.35, 32.35, 40.85, 47.6]
+SCENES = [0.0, 5.0, 11.5, 17.5, 25.0, 35.0, 44.5, 51.0]
+DUR = 60.0
+VO_START = [0.5, 5.3, 11.8, 17.8, 25.3, 35.3, 44.8, 51.6]
 
 # Falas: (texto exibido, início, fim) relativos ao início do clipe. Os intervalos
 # vieram da análise de energia de cada arquivo (pausas = pontuação).
 VO_LINES = [
-    [("A Receita Federal acaba de fazer algo", 0.10, 2.28), ("inédito.", 2.37, 3.08)],
-    [("Abriu o código da calculadora da reforma tributária.", 0.07, 3.25),
-     ("No GitHub.", 3.39, 4.10), ("De graça.", 4.31, 4.92)],
-    [("Código aberto,", 0.08, 0.98), ("licença MIT,", 1.17, 2.56),
-     ("pronto para qualquer desenvolvedor.", 2.73, 4.51)],
-    [("Ela calcula os novos tributos:", 0.06, 1.82), ("CBS,", 1.92, 3.01), ("IBS", 3.19, 3.85),
-     ("e o Imposto Seletivo.", 4.00, 5.21)],
-    [("São três repositórios:", 0.07, 1.62), ("um para o regime regular,", 1.76, 3.07),
-     ("um para o Simples Nacional,", 3.33, 4.77),
-     ("e um que gera o documento da nota de serviço.", 5.15, 7.52)],
-    [("Mas atenção:", 0.08, 0.84), ("não é um aplicativo.", 0.99, 2.30),
-     ("É o motor oficial de cálculo,", 2.46, 4.10),
-     ("feito para rodar dentro do sistema da sua empresa.", 4.10, 7.19)],
-    [("Rode junto do seu ERP", 0.04, 1.92), ("e confira.", 2.17, 2.88), ("Mesmo item,", 3.14, 4.02),
-     ("mesmo resultado.", 4.30, 5.42)],
-    [("Engrenza.", 0.05, 0.84), ("Tecnologia aplicada à indústria,", 1.06, 3.20),
-     ("sem enrolação.", 3.40, 4.30), ("Siga para mais.", 4.58, 5.59)],
+    [("A Receita Federal acabou de fazer uma coisa", 0.34, 2.95), ("inédita!", 3.05, 3.89)],
+    [("Ela abriu o código da calculadora da reforma tributária.", 0.04, 3.22),
+     ("No GitHub.", 3.70, 4.43), ("E de graça!", 4.89, 5.55)],
+    [("É código aberto,", 0.20, 1.25), ("licença MIT,", 1.59, 2.80),
+     ("e qualquer desenvolvedor pode usar.", 3.23, 5.22)],
+    [("Ela calcula os novos tributos:", 0.18, 2.03), ("a CBS,", 2.49, 3.48), ("o IBS", 3.89, 4.84),
+     ("e o Imposto Seletivo.", 5.13, 6.53)],
+    [("São três repositórios:", 0.12, 1.93), ("um pro regime regular,", 2.35, 3.86),
+     ("um pro Simples Nacional,", 4.37, 5.99),
+     ("e um que gera o documento da nota de serviço.", 6.41, 9.25)],
+    [("Mas atenção:", 0.23, 1.18), ("não é um aplicativo!", 1.58, 3.01),
+     ("É o motor oficial de cálculo,", 3.46, 5.41),
+     ("feito pra rodar dentro do sistema da sua empresa.", 5.77, 8.80)],
+    [("Rode junto do seu ERP", 0.21, 2.15), ("e confira:", 2.29, 3.11), ("mesmo item,", 3.48, 4.32),
+     ("mesmo resultado.", 4.32, 5.58)],
+    [("Engrenza.", 0.05, 0.58), ("Tecnologia aplicada à indústria,", 0.88, 2.56),
+     ("sem enrolação.", 2.72, 3.64), ("Segue a gente pra mais!", 3.99, 5.35)],
 ]
 # como cada sigla foi falada (para pesar a duração das palavras)
 SPOKEN = {"MIT": "ême í tê", "CBS": "cê bê ésse", "IBS": "í bê ésse", "ERP": "ê érre pê",
@@ -114,14 +114,14 @@ def build_chunks(measure):
 # --------------------------------------------------------------- eventos
 L = lambda line, k: phrase_t(line, k)[0]
 
-SLAM = {  # pancadas visuais (som de impacto + tremida + aberração cromática)
-    "inedito": word_t(0, "inédito."),
+SLAM = {  # pancadas visuais (som de impacto + tremida + onda de choque)
+    "inedito": word_t(0, "inédita!"),
     "gratis": L(1, 2),
     "tile1": L(2, 0), "tile2": L(2, 1), "tile3": L(2, 2),
     "cbs": L(3, 1), "ibs": L(3, 2), "is": word_t(3, "Imposto"),
-    "strike": word_t(5, "aplicativo.") + 0.3,
+    "strike": word_t(5, "aplicativo!") + 0.35,
     "gear": L(5, 2),
-    "check": phrase_t(6, 3)[1] - 0.25,
+    "check": phrase_t(6, 3)[1] - 0.3,
     "logo": VO_START[7],
 }
 GITHUB_T = L(1, 1)
@@ -133,11 +133,12 @@ ITEM_T = L(6, 2)
 RESULT_T = L(6, 3)
 TAG_T = L(7, 1)
 BUTTON_T = L(7, 3)
-FLARES = [0.25, 4.5, 47.45]
-WHOOSH = [4.5, 10.5, 16.5, 23.0, 40.5]       # cortes com whoosh (32 e 47 têm braam)
-BRAAMS = [0.0, 32.0]
+FLARES = [0.15, SCENES[1], SCENES[7] + 0.45]
+WHOOSH = [SCENES[k] for k in (1, 2, 3, 4, 6)]  # cortes com whoosh (F e H têm braam)
+BRAAMS = [0.0, SCENES[5]]
 DINGS = [SLAM["check"]]
-FLASH = [0.25, 4.5, 32.0, 34.75, 47.6]
+FLASH = [0.15, SCENES[1], SCENES[5], SLAM["gear"], VO_START[7]]
+CONFETTI = [SLAM["gratis"], SLAM["check"], VO_START[7] + 0.3]
 
 REPOS = [
     ("01", "calculadora-rtc-regime-regular", "// empresas do regime regular"),

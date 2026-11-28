@@ -18,7 +18,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "out")
 FINAL = os.path.join(HERE, "engrenza-propaganda-receita.mp4")
 SRT = os.path.join(HERE, "engrenza-propaganda-receita.srt")
-STILLS = [2.0, 3.5, 6.2, 9.6, 14.6, 21.6, 30.5, 33.8, 38.6, 46.5, 50.0, 53.5]
+STILLS = [2.2, 3.9, 9.0, 10.5, 15.6, 23.6, 33.0, 37.5, 42.8, 50.4, 52.2, 56.5]
 
 
 def contact(paths, times, out, cols=4):
@@ -120,7 +120,7 @@ def check():
                           "-of", "default=nw=1", FINAL], capture_output=True, text=True).stdout)
     d = os.path.join(OUT, "final")
     os.makedirs(d, exist_ok=True)
-    times = [1.2, 3.4, 8.6, 13.9, 19.0, 21.5, 29.5, 33.9, 38.0, 45.6, 46.6, 52.6]
+    times = [1.5, 3.8, 9.3, 15.4, 21.0, 23.7, 32.5, 37.4, 41.0, 49.6, 50.6, 56.4]
     paths = []
     for t in times:
         p = os.path.join(d, f"f_{t:05.2f}.png")
