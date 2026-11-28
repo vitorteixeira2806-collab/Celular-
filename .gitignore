@@ -2,3 +2,5 @@
 out/frames/raw-*.png
 out/**/*.json
 __pycache__/
+video-receita/out/
+video-receita/*.mp4
