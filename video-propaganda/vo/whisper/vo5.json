@@ -1,0 +1,128 @@
+[
+  {
+    "text": "Mas",
+    "start": 0.14,
+    "end": 0.23,
+    "id": "w0"
+  },
+  {
+    "text": "atenção!",
+    "start": 0.23,
+    "end": 0.86,
+    "id": "w1"
+  },
+  {
+    "text": "Não",
+    "start": 1.21,
+    "end": 1.25,
+    "id": "w2"
+  },
+  {
+    "text": "é",
+    "start": 1.25,
+    "end": 1.33,
+    "id": "w3"
+  },
+  {
+    "text": "um",
+    "start": 1.33,
+    "end": 1.49,
+    "id": "w4"
+  },
+  {
+    "text": "aplicativo.",
+    "start": 1.49,
+    "end": 2.6,
+    "id": "w5"
+  },
+  {
+    "text": "É",
+    "start": 2.6,
+    "end": 2.69,
+    "id": "w6"
+  },
+  {
+    "text": "o",
+    "start": 2.69,
+    "end": 2.83,
+    "id": "w7"
+  },
+  {
+    "text": "motor",
+    "start": 2.83,
+    "end": 3.23,
+    "id": "w8"
+  },
+  {
+    "text": "oficial",
+    "start": 3.23,
+    "end": 3.86,
+    "id": "w9"
+  },
+  {
+    "text": "de",
+    "start": 3.86,
+    "end": 4,
+    "id": "w10"
+  },
+  {
+    "text": "cálculo,",
+    "start": 4.08,
+    "end": 4.84,
+    "id": "w11"
+  },
+  {
+    "text": "feito",
+    "start": 4.96,
+    "end": 5.2,
+    "id": "w12"
+  },
+  {
+    "text": "para",
+    "start": 5.2,
+    "end": 5.28,
+    "id": "w13"
+  },
+  {
+    "text": "rodar",
+    "start": 5.28,
+    "end": 5.68,
+    "id": "w14"
+  },
+  {
+    "text": "dentro",
+    "start": 5.68,
+    "end": 6.08,
+    "id": "w15"
+  },
+  {
+    "text": "do",
+    "start": 6.08,
+    "end": 6.19,
+    "id": "w16"
+  },
+  {
+    "text": "sistema",
+    "start": 6.19,
+    "end": 6.58,
+    "id": "w17"
+  },
+  {
+    "text": "da",
+    "start": 6.58,
+    "end": 6.68,
+    "id": "w18"
+  },
+  {
+    "text": "sua",
+    "start": 6.69,
+    "end": 6.82,
+    "id": "w19"
+  },
+  {
+    "text": "empresa.",
+    "start": 6.86,
+    "end": 7.42,
+    "id": "w20"
+  }
+]

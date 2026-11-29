@@ -7,3 +7,6 @@ video-receita/*.mp4
 video-propaganda/out/
 video-propaganda/*.mp4
 __pycache__/
+.hyperframes/
+video-hf/.hyperframes/
+node_modules/

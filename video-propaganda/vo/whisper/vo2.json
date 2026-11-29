@@ -1,0 +1,74 @@
+[
+  {
+    "text": "É",
+    "start": 0.11,
+    "end": 0.19,
+    "id": "w0"
+  },
+  {
+    "text": "código",
+    "start": 0.19,
+    "end": 0.79,
+    "id": "w1"
+  },
+  {
+    "text": "aberto,",
+    "start": 0.79,
+    "end": 1.68,
+    "id": "w2"
+  },
+  {
+    "text": "licença",
+    "start": 1.68,
+    "end": 2.47,
+    "id": "w3"
+  },
+  {
+    "text": "M,",
+    "start": 2.47,
+    "end": 2.63,
+    "id": "w4"
+  },
+  {
+    "text": "I",
+    "start": 2.8,
+    "end": 2.91,
+    "id": "w5"
+  },
+  {
+    "text": "e",
+    "start": 2.91,
+    "end": 3.02,
+    "id": "w6"
+  },
+  {
+    "text": "Te",
+    "start": 3.02,
+    "end": 3.26,
+    "id": "w7"
+  },
+  {
+    "text": "qualquer",
+    "start": 3.36,
+    "end": 3.8,
+    "id": "w8"
+  },
+  {
+    "text": "desenvolvedor",
+    "start": 3.8,
+    "end": 4.67,
+    "id": "w9"
+  },
+  {
+    "text": "pode",
+    "start": 4.67,
+    "end": 4.94,
+    "id": "w10"
+  },
+  {
+    "text": "usar.",
+    "start": 4.94,
+    "end": 5.35,
+    "id": "w11"
+  }
+]
