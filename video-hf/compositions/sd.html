@@ -1,0 +1,52 @@
+<template>
+<style>
+
+@font-face { font-family: 'SG'; font-weight: 700; src: url('assets/fonts/space-grotesk-latin-700-normal.woff') format('woff'); }
+@font-face { font-family: 'SG'; font-weight: 500; src: url('assets/fonts/space-grotesk-latin-500-normal.woff') format('woff'); }
+@font-face { font-family: 'JB'; font-weight: 400; src: url('assets/fonts/jetbrains-mono-latin-400-normal.woff') format('woff'); }
+@font-face { font-family: 'JB'; font-weight: 500; src: url('assets/fonts/jetbrains-mono-latin-500-normal.woff') format('woff'); }
+
+#root { position: absolute; inset: 0; overflow: hidden; background: #FFD23F; font-family: 'SG', sans-serif; }
+.abs { position: absolute; }
+.w { display: inline-block; }
+
+#d-title { left: 120px; top: 318px; color: #0A0A0A; font-size: 94px; font-weight: 700; letter-spacing: -0.03em; }
+.d-sig { position: absolute; left: 120px; color: #0A0A0A; font-size: 200px; font-weight: 700; letter-spacing: -0.05em; line-height: 1; }
+.d-desc { position: absolute; left: 520px; color: #0A0A0A; font-size: 34px; line-height: 1.18; font-weight: 700; }
+.d-tag { display: block; max-width: 250px; margin-top: 10px; font-size: 28px; font-weight: 500; color: #4A3B00; }
+#d-zoom { left: 0; top: 0; width: 1080px; height: 1920px; background: #0A0A0A; }
+
+</style>
+<div id="root" data-composition-id="sd" data-width="1080" data-height="1920">
+<div id="d-title" class="abs"><span class="w" id="d-t0">Os</span> <span class="w" id="d-t1">novos</span> <span class="w" id="d-t2">tributos</span></div>
+<div id="d-s0" class="d-sig" style="top:470px">CBS</div>
+<div id="d-d0" class="d-desc" style="top:500px">Contribuição sobre<br>Bens e Serviços<span class="d-tag">Federal</span></div>
+<div id="d-s1" class="d-sig" style="top:706px">IBS</div>
+<div id="d-d1" class="d-desc" style="top:736px">Imposto sobre Bens<br>e Serviços<span class="d-tag">Estados e municípios</span></div>
+<div id="d-s2" class="d-sig" style="top:942px">IS</div>
+<div id="d-d2" class="d-desc" style="top:972px">Imposto<br>Seletivo<span class="d-tag">Saúde e meio ambiente</span></div>
+<div id="d-zoom" class="abs"></div>
+</div>
+<script>
+const tl = gsap.timeline({ paused: true });
+tl.fromTo("#d-t0", {opacity: 0, filter: "blur(6px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.16, ease: "power2.out"}, 0.020);
+tl.fromTo("#d-t1", {opacity: 0, filter: "blur(6px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.16, ease: "power2.out"}, 0.087);
+tl.fromTo("#d-t2", {opacity: 0, filter: "blur(6px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.16, ease: "power2.out"}, 0.154);
+tl.fromTo("#d-s0", {opacity: 0}, {opacity: 1, duration: 0.05}, 2.66);
+tl.fromTo("#d-s0", {scale: 2.3, transformOrigin: "20% 60%"}, {scale: 1, duration: 0.42, ease: "back.out(1.3)"}, 2.66);
+tl.fromTo("#d-d0", {opacity: 0, filter: "blur(6px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power2.out"}, 2.860);
+tl.fromTo("#d-s1", {opacity: 0}, {opacity: 1, duration: 0.05}, 3.94);
+tl.fromTo("#d-s1", {scale: 2.3, transformOrigin: "20% 60%"}, {scale: 1, duration: 0.42, ease: "back.out(1.3)"}, 3.94);
+tl.fromTo("#d-d1", {opacity: 0, filter: "blur(6px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power2.out"}, 4.140);
+tl.to("#d-s0", {opacity: 0.4, duration: 0.25}, 3.94);
+tl.fromTo("#d-s2", {opacity: 0}, {opacity: 1, duration: 0.05}, 5.531);
+tl.fromTo("#d-s2", {scale: 2.3, transformOrigin: "20% 60%"}, {scale: 1, duration: 0.42, ease: "back.out(1.3)"}, 5.531);
+tl.fromTo("#d-d2", {opacity: 0, filter: "blur(6px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power2.out"}, 5.731);
+tl.to("#d-s1", {opacity: 0.4, duration: 0.25}, 5.531);
+tl.to(["#d-title", "#d-s0", "#d-d0", "#d-s1", "#d-d1", "#d-d2"], {opacity: 0, duration: 0.15, ease: "power2.in"}, 7.230);
+tl.to("#d-s2", {scale: 16, transformOrigin: "34% 52%", duration: 0.42, ease: "power3.in"}, 7.080);
+gsap.set("#d-zoom", {opacity: 0});
+tl.set("#d-zoom", {opacity: 1}, 7.400);
+window.__timelines["sd"] = tl;
+</script>
+</template>

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1080, height=1920" />
+<script src="assets/vendor/gsap.min.js"></script>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: #080B10; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="57.500" data-width="1080" data-height="1920">
+<div id="sa" data-composition-id="sa" data-composition-src="compositions/sa.html" data-start="0.000" data-duration="5.000" data-track-index="0" data-track-kind="graphics" data-width="1080" data-height="1920" style="z-index:1"></div>
+<div id="sb" data-composition-id="sb" data-composition-src="compositions/sb.html" data-start="5.000" data-duration="6.500" data-track-index="0" data-track-kind="graphics" data-width="1080" data-height="1920" style="z-index:1"></div>
+<div id="sc" data-composition-id="sc" data-composition-src="compositions/sc.html" data-start="11.500" data-duration="6.500" data-track-index="0" data-track-kind="graphics" data-width="1080" data-height="1920" style="z-index:1"></div>
+<div id="sd" data-composition-id="sd" data-composition-src="compositions/sd.html" data-start="18.000" data-duration="7.500" data-track-index="0" data-track-kind="graphics" data-width="1080" data-height="1920" style="z-index:1"></div>
+<div id="se" data-composition-id="se" data-composition-src="compositions/se.html" data-start="25.500" data-duration="8.500" data-track-index="0" data-track-kind="graphics" data-width="1080" data-height="1920" style="z-index:1"></div>
+<div id="sf" data-composition-id="sf" data-composition-src="compositions/sf.html" data-start="34.000" data-duration="8.500" data-track-index="0" data-track-kind="graphics" data-width="1080" data-height="1920" style="z-index:1"></div>
+<div id="sg" data-composition-id="sg" data-composition-src="compositions/sg.html" data-start="42.500" data-duration="6.000" data-track-index="0" data-track-kind="graphics" data-width="1080" data-height="1920" style="z-index:1"></div>
+<div id="sh" data-composition-id="sh" data-composition-src="compositions/sh.html" data-start="48.500" data-duration="9.000" data-track-index="0" data-track-kind="graphics" data-width="1080" data-height="1920" style="z-index:1"></div>
+<div id="caps" data-composition-id="caps" data-composition-src="compositions/caps.html" data-start="0" data-duration="57.500" data-track-index="1" data-track-kind="captions" data-width="1080" data-height="1920" style="z-index:5"></div>
+<audio id="mix" class="clip" src="assets/mix.wav" data-start="0" data-duration="57.500" data-track-index="2" data-volume="1"></audio>
+</div>
+<script>
+window.__timelines = window.__timelines || {};
+window.__timelines["main"] = gsap.timeline({ paused: true });
+</script>
+</body>
+</html>

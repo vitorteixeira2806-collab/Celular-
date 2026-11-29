@@ -1,0 +1,56 @@
+<template>
+<style>
+
+@font-face { font-family: 'SG'; font-weight: 700; src: url('assets/fonts/space-grotesk-latin-700-normal.woff') format('woff'); }
+@font-face { font-family: 'SG'; font-weight: 500; src: url('assets/fonts/space-grotesk-latin-500-normal.woff') format('woff'); }
+@font-face { font-family: 'JB'; font-weight: 400; src: url('assets/fonts/jetbrains-mono-latin-400-normal.woff') format('woff'); }
+@font-face { font-family: 'JB'; font-weight: 500; src: url('assets/fonts/jetbrains-mono-latin-500-normal.woff') format('woff'); }
+
+#root { position: absolute; inset: 0; overflow: hidden; background: #F2F0EA; font-family: 'SG', sans-serif; }
+.abs { position: absolute; }
+.w { display: inline-block; }
+
+#c-all { left: 0; top: 0; width: 1080px; height: 1920px; }
+.c-l { position: absolute; left: 120px; color: #D6D2C6; font-size: 112px; font-weight: 700; letter-spacing: -0.035em; line-height: 1; }
+#c-1 { top: 320px; } #c-2 { top: 440px; } #c-3 { top: 561px; } #c-4 { top: 673px; }
+#c-lic { left: 120px; top: 807px; width: 660px; color: #0A0A0A; font-size: 25px; line-height: 1.38; font-weight: 500; }
+#c-flood { left: 0; top: 0; width: 1080px; height: 1920px; background: #FFD23F; }
+
+</style>
+<div id="root" data-composition-id="sc" data-width="1080" data-height="1920">
+
+<div id="c-all" class="abs">
+  <div id="c-1" class="c-l">Código aberto.</div>
+  <div id="c-2" class="c-l"><span class="w" id="c-2w0">Licença</span> <span class="w" id="c-2w1">MIT.</span></div>
+  <div id="c-3" class="c-l"><span class="w" id="c-3w0">Qualquer</span> <span class="w" id="c-3w1">dev</span></div>
+  <div id="c-4" class="c-l"><span class="w" id="c-4w0">pode</span> <span class="w" id="c-4w1">usar.</span></div>
+  <div id="c-lic" class="abs">Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the “Software”), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense…</div>
+</div>
+<div id="c-flood" class="abs"></div>
+
+</div>
+<script>
+const tl = gsap.timeline({ paused: true });
+
+// chega do whip: sobe já borrado e assenta
+tl.fromTo("#c-all", {y: 300, filter: "blur(14px)"}, {y: 0, filter: "blur(0px)", duration: 0.35, ease: "expo.out"}, 0);
+// cada afirmação na hora em que é falada; a anterior recua de tom
+tl.fromTo("#c-1", {color: "#D6D2C6"}, {color: "#0A0A0A", duration: 0.2, ease: "power2.out"}, 0.49);
+tl.fromTo("#c-2w0", {color: "#D6D2C6"}, {color: "#0A0A0A", duration: 0.12}, 1.980);
+tl.fromTo("#c-2w1", {color: "#D6D2C6"}, {color: "#0A0A0A", duration: 0.12}, 2.070);
+tl.to("#c-1", {color: "#7E7A70", duration: 0.3}, 1.98);
+tl.fromTo("#c-3w0", {color: "#D6D2C6"}, {color: "#0A0A0A", duration: 0.12}, 3.660);
+tl.fromTo("#c-3w1", {color: "#D6D2C6"}, {color: "#0A0A0A", duration: 0.12}, 3.750);
+tl.fromTo("#c-4w0", {color: "#D6D2C6"}, {color: "#0A0A0A", duration: 0.12}, 3.860);
+tl.fromTo("#c-4w1", {color: "#D6D2C6"}, {color: "#0A0A0A", duration: 0.12}, 3.950);
+tl.to("#c-2", {color: "#7E7A70", duration: 0.3}, 3.66);
+// o texto real da licença MIT aparece linha a linha, como material
+tl.fromTo("#c-lic", {clipPath: "inset(0 0 100% 0)", opacity: 0.0}, {clipPath: "inset(0 0 0% 0)", opacity: 0.55, duration: 0.9, ease: "power2.out"}, 2.280);
+// inundação de cor: o amarelo da próxima cena sobe por baixo
+gsap.set("#c-flood", {opacity: 0});
+tl.set("#c-flood", {opacity: 1}, 6.040);
+tl.fromTo("#c-flood", {clipPath: "inset(100% 0 0 0)"}, {clipPath: "inset(0% 0 0 0)", duration: 0.45, ease: "power2.inOut"}, 6.050);
+
+window.__timelines["sc"] = tl;
+</script>
+</template>

@@ -1,0 +1,87 @@
+<template>
+<style>
+
+@font-face { font-family: 'SG'; font-weight: 700; src: url('assets/fonts/space-grotesk-latin-700-normal.woff') format('woff'); }
+@font-face { font-family: 'SG'; font-weight: 500; src: url('assets/fonts/space-grotesk-latin-500-normal.woff') format('woff'); }
+@font-face { font-family: 'JB'; font-weight: 400; src: url('assets/fonts/jetbrains-mono-latin-400-normal.woff') format('woff'); }
+@font-face { font-family: 'JB'; font-weight: 500; src: url('assets/fonts/jetbrains-mono-latin-500-normal.woff') format('woff'); }
+
+#root { position: absolute; inset: 0; overflow: hidden; background: #0D1F14; font-family: 'SG', sans-serif; }
+.abs { position: absolute; }
+.w { display: inline-block; }
+
+#e-dip { left: 0; top: 0; width: 1080px; height: 1920px; background: #0A0A0A; }
+#e-title { left: 120px; top: 320px; color: #E8FFE0; font-size: 100px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.02; }
+#e-term { left: 120px; top: 560px; width: 660px; height: 550px; background: #07110A; border: 2px solid #24452F; border-radius: 14px; }
+#e-bar { height: 58px; border-bottom: 2px solid #1A3323; position: relative; }
+.e-dot { position: absolute; top: 21px; width: 16px; height: 16px; border-radius: 50%; }
+#e-tt { position: absolute; width: 100%; text-align: center; top: 12px; font-family: 'JB'; font-size: 28px; color: #6F9A7B; }
+.e-line { position: absolute; left: 30px; font-family: 'JB', monospace; font-size: 28px; white-space: pre; color: #E8FFE0; }
+.e-num { color: #4F7A5C; }
+.e-name { display: inline-block; overflow: hidden; vertical-align: bottom; }
+.e-com { color: #8FB79A; }
+.e-com b { color: #9BFF6A; font-weight: 400; }
+.e-cur { position: absolute; width: 16.8px; height: 34px; background: #9BFF6A; }
+
+</style>
+<div id="root" data-composition-id="se" data-width="1080" data-height="1920">
+<div id="e-title" class="abs"><div id="e-l1">Uma calculadora</div><div id="e-l2" style="color:#9BFF6A">para cada caso.</div></div>
+<div id="e-term" class="abs" data-ui="true"><div id="e-bar"><span class="e-dot" style="left:24px;background:#FF5F56"></span><span class="e-dot" style="left:50px;background:#FFBD2E"></span><span class="e-dot" style="left:76px;background:#27C93F"></span><span id="e-tt">terminal</span></div>
+<div class="e-line" id="e-n0" style="top:96px"><span class="e-num">01 </span><span class="e-name" id="e-nm0" style="width:0px">calculadora-rtc-regime-regular</span></div>
+<div class="e-line e-com" id="e-c0" style="top:140px"><b>//</b> empresas do regime regular</div>
+<div class="e-line" id="e-n1" style="top:246px"><span class="e-num">02 </span><span class="e-name" id="e-nm1" style="width:0px">calculadora-rtc-simples-nacional</span></div>
+<div class="e-line e-com" id="e-c1" style="top:290px"><b>//</b> empresas do Simples Nacional</div>
+<div class="e-line" id="e-n2" style="top:396px"><span class="e-num">03 </span><span class="e-name" id="e-nm2" style="width:0px">calculadora-rtc-gerador-danfse</span></div>
+<div class="e-line e-com" id="e-c2" style="top:440px"><b>//</b> gera o DANFSe, a nota de serviço</div>
+<div class="e-cur" id="e-cur" style="left:80.4px;top:100px"></div>
+
+
+</div>
+<div id="e-dip" class="abs"></div>
+</div>
+<script>
+const tl = gsap.timeline({ paused: true });
+tl.fromTo("#e-title", {opacity: 0, filter: "blur(8px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power2.out"}, 0.02);
+tl.fromTo("#e-term", {opacity: 0, y: 40}, {opacity: 1, y: 0, duration: 0.6, ease: "expo.out"}, 0.2);
+tl.fromTo("#e-n0", {opacity: 0}, {opacity: 1, duration: 0.01}, 2.180);
+tl.fromTo("#e-nm0", {width: 0}, {width: 503.9, duration: 0.75, ease: "steps(30)"}, 2.180);
+tl.fromTo("#e-c0", {opacity: 0, y: 12}, {opacity: 1, y: 0, duration: 0.3, ease: "expo.out"}, 2.980);
+tl.fromTo("#e-n0", {color: "#E8FFE0"}, {color: "#9BFF6A", duration: 0.15}, 2.930);
+tl.to("#e-n0", {color: "#E8FFE0", duration: 0.6}, 3.230);
+tl.fromTo("#e-n1", {opacity: 0}, {opacity: 1, duration: 0.01}, 3.710);
+tl.fromTo("#e-nm1", {width: 0}, {width: 537.5, duration: 0.75, ease: "steps(32)"}, 3.710);
+tl.fromTo("#e-c1", {opacity: 0, y: 12}, {opacity: 1, y: 0, duration: 0.3, ease: "expo.out"}, 4.510);
+tl.fromTo("#e-n1", {color: "#E8FFE0"}, {color: "#9BFF6A", duration: 0.15}, 4.460);
+tl.to("#e-n1", {color: "#E8FFE0", duration: 0.6}, 4.760);
+tl.fromTo("#e-n2", {opacity: 0}, {opacity: 1, duration: 0.01}, 5.240);
+tl.fromTo("#e-nm2", {width: 0}, {width: 503.9, duration: 0.75, ease: "steps(30)"}, 5.240);
+tl.fromTo("#e-c2", {opacity: 0, y: 12}, {opacity: 1, y: 0, duration: 0.3, ease: "expo.out"}, 6.040);
+tl.fromTo("#e-n2", {color: "#E8FFE0"}, {color: "#9BFF6A", duration: 0.15}, 5.990);
+tl.to("#e-n2", {color: "#E8FFE0", duration: 0.6}, 6.290);
+gsap.set("#e-cur", {opacity: 0});
+tl.set("#e-cur", {opacity: 1}, 0.5);
+tl.set("#e-cur", {x: 0, y: 0}, 2.170);
+tl.fromTo("#e-cur", {x: 0}, {x: 503.9, duration: 0.75, ease: "steps(30)"}, 2.180);
+tl.set("#e-cur", {opacity: 0}, 3.250);
+tl.set("#e-cur", {opacity: 1}, 3.500);
+tl.set("#e-cur", {opacity: 0}, 3.750);
+tl.set("#e-cur", {opacity: 1}, 3.690);
+tl.set("#e-cur", {x: 0, y: 150}, 3.700);
+tl.fromTo("#e-cur", {x: 0}, {x: 537.5, duration: 0.75, ease: "steps(32)"}, 3.710);
+tl.set("#e-cur", {opacity: 0}, 5.250);
+tl.set("#e-cur", {opacity: 1}, 5.220);
+tl.set("#e-cur", {x: 0, y: 300}, 5.230);
+tl.fromTo("#e-cur", {x: 0}, {x: 503.9, duration: 0.75, ease: "steps(30)"}, 5.240);
+tl.set("#e-cur", {opacity: 0}, 6.750);
+tl.set("#e-cur", {opacity: 1}, 7.000);
+tl.set("#e-cur", {opacity: 0}, 7.250);
+tl.set("#e-cur", {opacity: 1}, 7.500);
+tl.set("#e-cur", {opacity: 0}, 7.750);
+tl.set("#e-cur", {opacity: 1}, 8.000);
+tl.set("#e-cur", {opacity: 0}, 8.250);
+tl.set("#e-cur", {opacity: 1}, 8.180);
+tl.fromTo("#e-dip", {opacity: 1}, {opacity: 0, duration: 0.3, ease: "power2.out"}, 0);
+tl.to("#e-dip", {opacity: 0.4, duration: 0.01}, 8.400);
+window.__timelines["se"] = tl;
+</script>
+</template>

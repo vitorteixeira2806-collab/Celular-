@@ -10,3 +10,6 @@ __pycache__/
 .hyperframes/
 video-hf/.hyperframes/
 node_modules/
+video-hf/renders/
+video-hf/assets/mix.wav
+video-remotion/node_modules/

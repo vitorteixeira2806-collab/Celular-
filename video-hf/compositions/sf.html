@@ -1,0 +1,87 @@
+<template>
+<style>
+
+@font-face { font-family: 'SG'; font-weight: 700; src: url('assets/fonts/space-grotesk-latin-700-normal.woff') format('woff'); }
+@font-face { font-family: 'SG'; font-weight: 500; src: url('assets/fonts/space-grotesk-latin-500-normal.woff') format('woff'); }
+@font-face { font-family: 'JB'; font-weight: 400; src: url('assets/fonts/jetbrains-mono-latin-400-normal.woff') format('woff'); }
+@font-face { font-family: 'JB'; font-weight: 500; src: url('assets/fonts/jetbrains-mono-latin-500-normal.woff') format('woff'); }
+
+#root { position: absolute; inset: 0; overflow: hidden; background: #E8322E; font-family: 'SG', sans-serif; }
+.abs { position: absolute; }
+.w { display: inline-block; }
+
+#f-red { left: 0; top: 0; width: 1080px; height: 1920px; background: #E8322E; }
+#f-att { left: 120px; top: 320px; color: #FFFFFF; font-size: 120px; font-weight: 700; letter-spacing: -0.02em; }
+#f-t { left: 120px; top: 480px; color: #FFFFFF; font-size: 156px; font-weight: 700; letter-spacing: -0.035em; line-height: 1; }
+#f-strike { left: 112px; top: 714px; width: 802px; height: 26px; background: #0A0A0A; }
+#f-dark { left: 0; top: 0; width: 1080px; height: 1920px; background: #0A0A0A; }
+#f-m { left: 120px; top: 320px; color: #FFFFFF; font-size: 112px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.02; }
+#f-gears { left: 0; top: 0; width: 1080px; height: 1920px; }
+.f-side { position: absolute; background: #FFB020; }
+#f-lab { left: 130px; top: 538px; color: #FFB020; font-size: 30px; font-weight: 700; }
+#f-iris { left: 0; top: 0; width: 1080px; height: 1920px; background: #2E6BFF; }
+
+</style>
+<div id="root" data-composition-id="sf" data-width="1080" data-height="1920">
+
+<div id="f-red" class="abs"></div>
+<div id="f-att" class="abs">Atenção.</div>
+<div id="f-t" class="abs"><div><span class="w" id="f-a0">Não</span> <span class="w" id="f-a1">é</span> <span class="w" id="f-a2">um</span></div><div><span class="w" id="f-b0">aplicativo.</span></div></div>
+<div id="f-strike" class="abs"></div>
+<div id="f-dark" class="abs"></div>
+<div id="f-m" class="abs"><div><span class="w" id="f-m0">O</span> <span class="w" id="f-m1">motor</span> <span class="w" id="f-m2">oficial</span></div><div style="color:#FFB020"><span class="w" id="f-n0">de</span> <span class="w" id="f-n1">cálculo.</span></div></div>
+<svg id="f-gears" class="abs" viewBox="0 0 1080 1920">
+  <g transform="translate(593.8,706.5)"><path id="f-g2" fill="#FF6A2B" fill-rule="evenodd" d="M-35.5,74.5 L-70.6,77.4 L-84.4,62.2 L-77.8,27.5 L-82.3,6.5 L-102.4,-22.5 L-96.0,-42.0 L-62.7,-53.6 L-46.7,-68.0 L-31.7,-99.9 L-11.6,-104.2 L15.0,-81.1 L35.5,-74.5 L70.6,-77.4 L84.4,-62.2 L77.8,-27.5 L82.3,-6.5 L102.4,22.5 L96.0,42.0 L62.7,53.6 L46.7,68.0 L31.7,99.9 L11.6,104.2 L-15.0,81.1 Z M33.4,0.0 A33.4,33.4 0 1 0 -33.4,0.0 A33.4,33.4 0 1 0 33.4,0.0 Z"/></g>
+  <g transform="translate(390.0,890.0)"><path id="f-g1" fill="#FFB020" fill-rule="evenodd" d="M59.0,-147.8 L101.6,-174.7 L118.3,-163.9 L111.0,-114.0 L124.9,-98.5 L175.4,-100.5 L184.4,-82.8 L153.1,-43.2 L157.5,-22.8 L202.1,0.7 L201.1,20.5 L154.2,39.2 L147.8,59.0 L174.7,101.6 L163.9,118.3 L114.0,111.0 L98.5,124.9 L100.5,175.4 L82.8,184.4 L43.2,153.1 L22.8,157.5 L-0.7,202.1 L-20.5,201.1 L-39.2,154.2 L-59.0,147.8 L-101.6,174.7 L-118.3,163.9 L-111.0,114.0 L-124.9,98.5 L-175.4,100.5 L-184.4,82.8 L-153.1,43.2 L-157.5,22.8 L-202.1,-0.7 L-201.1,-20.5 L-154.2,-39.2 L-147.8,-59.0 L-174.7,-101.6 L-163.9,-118.3 L-114.0,-111.0 L-98.5,-124.9 L-100.5,-175.4 L-82.8,-184.4 L-43.2,-153.1 L-22.8,-157.5 L0.7,-202.1 L20.5,-201.1 L39.2,-154.2 Z M64.5,0.0 A64.5,64.5 0 1 0 -64.5,0.0 A64.5,64.5 0 1 0 64.5,0.0 Z"/></g>
+</svg>
+<div id="f-top" class="f-side" style="left:130px;top:590px;width:660px;height:10px"></div>
+<div id="f-rgt" class="f-side" style="left:780px;top:590px;width:10px;height:525px"></div>
+<div id="f-bot" class="f-side" style="left:130px;top:1105px;width:660px;height:10px"></div>
+<div id="f-lft" class="f-side" style="left:130px;top:590px;width:10px;height:525px"></div>
+<div id="f-lab" class="abs">Sistema da sua empresa</div>
+<div id="f-iris" class="abs"></div>
+
+</div>
+<script>
+const tl = gsap.timeline({ paused: true });
+
+tl.fromTo("#f-att", {opacity: 0, filter: "blur(8px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.18, ease: "power2.out"}, 0.02);
+tl.fromTo("#f-a0", {opacity: 0, filter: "blur(6px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.16, ease: "power2.out"}, 1.510);
+tl.fromTo("#f-a1", {opacity: 0, filter: "blur(6px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.16, ease: "power2.out"}, 1.577);
+tl.fromTo("#f-a2", {opacity: 0, filter: "blur(6px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.16, ease: "power2.out"}, 1.644);
+tl.fromTo("#f-b0", {opacity: 0, filter: "blur(6px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.16, ease: "power2.out"}, 1.760);
+// o risco corta "aplicativo" com um tranco
+tl.fromTo("#f-strike", {scaleX: 0, transformOrigin: "0% 50%"}, {scaleX: 1, duration: 0.16, ease: "power4.out"}, 2.363);
+tl.fromTo("#f-t", {x: -14}, {keyframes: [{x: 10, duration: 0.05}, {x: -6, duration: 0.05}, {x: 0, duration: 0.08}]}, 2.483);
+// inundação: o fundo escurece a partir do centro da engrenagem
+gsap.set(["#f-dark", "#f-m", "#f-gears", "#f-lab"], {opacity: 0});
+tl.set("#f-dark", {opacity: 1}, 2.730);
+tl.fromTo("#f-dark", {clipPath: "circle(0px at 390px 890px)"}, {clipPath: "circle(2200px at 390px 890px)", duration: 0.45, ease: "power2.inOut"}, 2.730);
+tl.set(["#f-gears", "#f-m"], {opacity: 1}, 3.13);
+tl.set(["#f-att", "#f-t", "#f-strike", "#f-red"], {opacity: 0}, 3.190);
+tl.fromTo("#f-g1", {scale: 0.2, rotation: -60, transformOrigin: "0px 0px"}, {scale: 1, rotation: 0, duration: 0.7, ease: "back.out(1.5)"}, 3.13);
+tl.fromTo("#f-g2", {scale: 0.2, rotation: 120, transformOrigin: "0px 0px"}, {scale: 1, rotation: 0, duration: 0.7, ease: "back.out(1.5)"}, 3.190);
+// giro constante (linear: é a velocidade que importa); o par engrena (12:6 dentes)
+tl.to("#f-g1", {rotation: 169.2, duration: 5.370, ease: "none"}, 3.830);
+tl.to("#f-g2", {rotation: -338.3, duration: 5.370, ease: "none"}, 3.890);
+tl.fromTo("#f-m0", {opacity: 0, filter: "blur(6px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.16, ease: "power2.out"}, 3.380);
+tl.fromTo("#f-m1", {opacity: 0, filter: "blur(6px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.16, ease: "power2.out"}, 3.447);
+tl.fromTo("#f-m2", {opacity: 0, filter: "blur(6px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.16, ease: "power2.out"}, 3.514);
+tl.fromTo("#f-n0", {opacity: 0, filter: "blur(6px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.16, ease: "power2.out"}, 3.580);
+tl.fromTo("#f-n1", {opacity: 0, filter: "blur(6px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.16, ease: "power2.out"}, 3.647);
+// a moldura do sistema se desenha em volta do motor
+gsap.set(".f-side", {opacity: 0});
+tl.set(".f-side", {opacity: 1}, 5.987);
+tl.fromTo("#f-top", {scaleX: 0, transformOrigin: "0% 50%"}, {scaleX: 1, duration: 0.3, ease: "power2.inOut"}, 5.987);
+tl.fromTo("#f-rgt", {scaleY: 0, transformOrigin: "50% 0%"}, {scaleY: 1, duration: 0.25, ease: "power2.inOut"}, 6.237);
+tl.fromTo("#f-bot", {scaleX: 0, transformOrigin: "100% 50%"}, {scaleX: 1, duration: 0.3, ease: "power2.inOut"}, 6.437);
+tl.fromTo("#f-lft", {scaleY: 0, transformOrigin: "50% 100%"}, {scaleY: 1, duration: 0.25, ease: "power2.inOut"}, 6.687);
+tl.fromTo("#f-lab", {opacity: 0, y: 10}, {opacity: 1, y: 0, duration: 0.35, ease: "expo.out"}, 6.587);
+// íris azul a partir do centro da engrenagem leva à próxima cena
+gsap.set("#f-iris", {opacity: 0});
+tl.set("#f-iris", {opacity: 1}, 8.080);
+tl.fromTo("#f-iris", {clipPath: "circle(0px at 390px 890px)"}, {clipPath: "circle(2200px at 390px 890px)", duration: 0.42, ease: "power3.in"}, 8.080);
+
+window.__timelines["sf"] = tl;
+</script>
+</template>

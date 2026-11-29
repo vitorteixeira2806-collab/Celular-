@@ -1,0 +1,65 @@
+<template>
+<style>
+
+@font-face { font-family: 'SG'; font-weight: 700; src: url('assets/fonts/space-grotesk-latin-700-normal.woff') format('woff'); }
+@font-face { font-family: 'SG'; font-weight: 500; src: url('assets/fonts/space-grotesk-latin-500-normal.woff') format('woff'); }
+@font-face { font-family: 'JB'; font-weight: 400; src: url('assets/fonts/jetbrains-mono-latin-400-normal.woff') format('woff'); }
+@font-face { font-family: 'JB'; font-weight: 500; src: url('assets/fonts/jetbrains-mono-latin-500-normal.woff') format('woff'); }
+
+#root { position: absolute; inset: 0; overflow: hidden; background: #2E6BFF; font-family: 'SG', sans-serif; }
+.abs { position: absolute; }
+.w { display: inline-block; }
+
+#g-title { left: 120px; top: 320px; color: #FFFFFF; font-size: 94px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.02; }
+.g-rec { position: absolute; top: 551px; width: 305px; height: 549px; background: #F7F6F0; padding: 30px 26px; color: #0A0A0A; }
+.g-h { font-size: 30px; font-weight: 700; line-height: 1.1; height: 74px; }
+.g-k { font-family: 'JB', monospace; font-size: 28px; color: #4A4A4A; margin-top: 30px; }
+.g-bar { height: 18px; border-radius: 9px; margin-top: 12px; }
+#g-eq { left: 0; width: 900px; top: 701px; text-align: center; color: #FFFFFF; font-size: 92px; font-weight: 700; line-height: 1; }
+#g-chk { left: 380px; top: 950px; width: 140px; height: 140px; }
+#g-dip { left: 0; top: 0; width: 1080px; height: 1920px; background: #0A0A0A; }
+
+</style>
+<div id="root" data-composition-id="sg" data-width="1080" data-height="1920">
+
+<div id="g-title" class="abs"><div><span class="w" id="g-a0">Rode</span> <span class="w" id="g-a1">junto</span> <span class="w" id="g-a2">do</span></div><div><span class="w" id="g-b0">seu</span> <span class="w" id="g-b1">ERP</span> <span class="w" id="g-b2">e</span> <span class="w" id="g-b3">confira.</span></div></div>
+<div class="g-rec" id="g-r0" style="left:120px"><div class="g-h">Seu ERP</div><div class="g-k" id="g-ik0">Item</div><div class="g-bar" id="g-ib0" style="width:220px;background:#C9C7BD"></div><div class="g-k" id="g-rk0">Resultado</div><div class="g-bar" id="g-rb0" style="width:180px;background:#0A0A0A"></div></div><div class="g-rec" id="g-r1" style="left:475px"><div class="g-h">Calculadora oficial</div><div class="g-k" id="g-ik1">Item</div><div class="g-bar" id="g-ib1" style="width:220px;background:#C9C7BD"></div><div class="g-k" id="g-rk1">Resultado</div><div class="g-bar" id="g-rb1" style="width:180px;background:#0A0A0A"></div></div>
+<div id="g-eq" class="abs">=</div>
+<svg id="g-chk" class="abs" viewBox="0 0 140 140"><circle id="g-cc" cx="70" cy="70" r="68" fill="#34C778"/>
+<path id="g-ck" d="M40 73 L61 93 L101 50" fill="none" stroke="#0A0A0A" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="100" stroke-dashoffset="100"/></svg>
+<div id="g-dip" class="abs"></div>
+
+</div>
+<script>
+const tl = gsap.timeline({ paused: true });
+
+tl.fromTo("#g-a0", {color: "#9DB8FF", opacity: 0}, {color: "#FFFFFF", opacity: 1, duration: 0.12}, 0.020);
+tl.fromTo("#g-a1", {color: "#9DB8FF", opacity: 0}, {color: "#FFFFFF", opacity: 1, duration: 0.12}, 0.100);
+tl.fromTo("#g-a2", {color: "#9DB8FF", opacity: 0}, {color: "#FFFFFF", opacity: 1, duration: 0.12}, 0.180);
+tl.fromTo("#g-b0", {color: "#9DB8FF", opacity: 0}, {color: "#FFFFFF", opacity: 1, duration: 0.12}, 0.260);
+tl.fromTo("#g-b1", {color: "#9DB8FF", opacity: 0}, {color: "#FFFFFF", opacity: 1, duration: 0.12}, 0.340);
+tl.fromTo("#g-b2", {color: "#9DB8FF", opacity: 0}, {color: "#FFFFFF", opacity: 1, duration: 0.12}, 0.420);
+tl.fromTo("#g-b3", {color: "#9DB8FF", opacity: 0}, {color: "#FFFFFF", opacity: 1, duration: 0.12}, 0.500);
+// os dois recibos "imprimem" de cima para baixo
+tl.fromTo("#g-r0", {clipPath: "inset(0 0 100% 0)"}, {clipPath: "inset(0 0 0% 0)", duration: 0.8, ease: "power2.out"}, 0.5);
+tl.fromTo("#g-r1", {clipPath: "inset(0 0 100% 0)"}, {clipPath: "inset(0 0 0% 0)", duration: 0.8, ease: "power2.out"}, 0.65);
+gsap.set(["#g-ik0", "#g-ib0", "#g-ik1", "#g-ib1", "#g-rk0", "#g-rb0", "#g-rk1", "#g-rb1", "#g-eq", "#g-chk"], {opacity: 0});
+// mesmo item, ao mesmo tempo nos dois
+tl.set(["#g-ik0", "#g-ik1", "#g-ib0", "#g-ib1"], {opacity: 1}, 3.27);
+tl.fromTo(["#g-ib0", "#g-ib1"], {scaleX: 0, transformOrigin: "0% 50%"}, {scaleX: 1, duration: 0.45, ease: "expo.out"}, 3.27);
+// mesmo resultado
+tl.set(["#g-rk0", "#g-rk1", "#g-rb0", "#g-rb1"], {opacity: 1}, 4.25);
+tl.fromTo(["#g-rb0", "#g-rb1"], {scaleX: 0, transformOrigin: "0% 50%"}, {scaleX: 1, duration: 0.6, ease: "expo.out"}, 4.25);
+tl.set("#g-eq", {opacity: 1}, 4.650);
+tl.fromTo("#g-eq", {scale: 1.8}, {scale: 1, duration: 0.3, ease: "back.out(1.6)"}, 4.650);
+// check verde com mola + o traço se desenha
+tl.set("#g-chk", {opacity: 1}, 5.04);
+tl.fromTo("#g-cc", {scale: 0, transformOrigin: "70px 70px"}, {scale: 1, duration: 0.45, ease: "back.out(2.2)"}, 5.04);
+tl.to("#g-ck", {strokeDashoffset: 0, duration: 0.3, ease: "power2.out"}, 5.160);
+// corte com mergulho
+gsap.set("#g-dip", {opacity: 0});
+tl.to("#g-dip", {opacity: 0.4, duration: 0.01}, 5.900);
+
+window.__timelines["sg"] = tl;
+</script>
+</template>

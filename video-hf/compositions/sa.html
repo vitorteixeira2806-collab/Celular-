@@ -1,0 +1,43 @@
+<template>
+<style>
+
+@font-face { font-family: 'SG'; font-weight: 700; src: url('assets/fonts/space-grotesk-latin-700-normal.woff') format('woff'); }
+@font-face { font-family: 'SG'; font-weight: 500; src: url('assets/fonts/space-grotesk-latin-500-normal.woff') format('woff'); }
+@font-face { font-family: 'JB'; font-weight: 400; src: url('assets/fonts/jetbrains-mono-latin-400-normal.woff') format('woff'); }
+@font-face { font-family: 'JB'; font-weight: 500; src: url('assets/fonts/jetbrains-mono-latin-500-normal.woff') format('woff'); }
+
+#root { position: absolute; inset: 0; overflow: hidden; background: #FF5A1F; font-family: 'SG', sans-serif; }
+.abs { position: absolute; }
+.w { display: inline-block; }
+
+#a-title { left: 120px; top: 320px; color: #0A0A0A; font-weight: 700; font-size: 178px; line-height: 0.95; letter-spacing: -0.04em; }
+#a-band { left: 0; top: 1012px; width: 1080px; height: 183px; background: #0A0A0A; }
+#a-word { left: 120px; top: 1026px; color: #FF5A1F; font-weight: 700; font-size: 150px; line-height: 1; letter-spacing: -0.04em; }
+#a-flood { left: 0; top: 0; width: 1080px; height: 1920px; background: #080B10; }
+
+</style>
+<div id="root" data-composition-id="sa" data-width="1080" data-height="1920">
+<div id="a-title" class="abs"><div id="a-l0">A Receita</div><div id="a-l1">Federal</div><div id="a-l2">abriu o</div><div id="a-l3">código.</div></div>
+<div id="a-band" class="abs"></div>
+<div id="a-word" class="abs">Inédito.</div>
+<div id="a-flood" class="abs"></div>
+
+</div>
+<script>
+const tl = gsap.timeline({ paused: true });
+
+// quadro 0 já traz o gancho (capa): o título assenta e a notícia escurece até o preto
+tl.fromTo("#a-title", {scale: 1.05, transformOrigin: "0% 0%"}, {scale: 1, duration: 1.1, ease: "expo.out"}, 0);
+tl.fromTo(["#a-l2", "#a-l3"], {color: "#8A2E0A"}, {color: "#0A0A0A", duration: 0.5, ease: "power2.out"}, 0.35);
+// pancada "inédito": a faixa preta abre do centro e a palavra entra por máscara
+tl.fromTo("#a-band", {scaleY: 0}, {scaleY: 1, duration: 0.32, ease: "expo.out"}, 3.55);
+tl.fromTo("#a-word", {clipPath: "inset(0 100% 0 0)"}, {clipPath: "inset(0 0% 0 0)", duration: 0.34, ease: "power3.out"}, 3.630);
+// a faixa vira o mundo seguinte (escuro)
+tl.to("#a-word", {opacity: 0, filter: "blur(10px)", duration: 0.18, ease: "power2.in"}, 4.400);
+gsap.set("#a-flood", {opacity: 0});
+tl.set("#a-flood", {opacity: 1}, 4.440);
+tl.fromTo("#a-flood", {clipPath: "inset(1012px 0px 725px 0px)"}, {clipPath: "inset(0px 0px 0px 0px)", duration: 0.55, ease: "power2.inOut"}, 4.450);
+
+window.__timelines["sa"] = tl;
+</script>
+</template>
