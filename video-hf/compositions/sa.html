@@ -10,9 +10,9 @@
 .abs { position: absolute; }
 .w { display: inline-block; }
 
-#a-title { left: 120px; top: 320px; color: #0A0A0A; font-weight: 700; font-size: 178px; line-height: 0.95; letter-spacing: -0.04em; }
-#a-band { left: 0; top: 1012px; width: 1080px; height: 183px; background: #0A0A0A; }
-#a-word { left: 120px; top: 1026px; color: #FF5A1F; font-weight: 700; font-size: 150px; line-height: 1; letter-spacing: -0.04em; }
+#a-title { left: 120px; top: 320px; color: #0A0A0A; font-weight: 700; font-size: 150px; line-height: 0.95; letter-spacing: -0.04em; }
+#a-band { left: 0; top: 906px; width: 1080px; height: 183px; background: #0A0A0A; }
+#a-word { left: 120px; top: 920px; color: #FF5A1F; font-weight: 700; font-size: 150px; line-height: 1; letter-spacing: -0.04em; }
 #a-flood { left: 0; top: 0; width: 1080px; height: 1920px; background: #080B10; }
 
 </style>
@@ -36,7 +36,7 @@ tl.fromTo("#a-word", {clipPath: "inset(0 100% 0 0)"}, {clipPath: "inset(0 0% 0 0
 tl.to("#a-word", {opacity: 0, filter: "blur(10px)", duration: 0.18, ease: "power2.in"}, 4.400);
 gsap.set("#a-flood", {opacity: 0});
 tl.set("#a-flood", {opacity: 1}, 4.440);
-tl.fromTo("#a-flood", {clipPath: "inset(1012px 0px 725px 0px)"}, {clipPath: "inset(0px 0px 0px 0px)", duration: 0.55, ease: "power2.inOut"}, 4.450);
+tl.fromTo("#a-flood", {clipPath: "inset(906px 0px 831px 0px)"}, {clipPath: "inset(0px 0px 0px 0px)", duration: 0.55, ease: "power2.inOut"}, 4.450);
 
 window.__timelines["sa"] = tl;
 </script>

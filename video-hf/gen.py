@@ -107,7 +107,7 @@ def scene_a():
     k = 0
     d = S[1] - S[0]
     lines = ["A Receita", "Federal", "abriu o", "código."]
-    sz = fit(lines, SX1 - SX0, 200)
+    sz = fit(lines, SX1 - SX0, 150)
     word = "Inédito."
     wsz = fit([word], SX1 - SX0, 150)
     lh = 0.95
@@ -453,8 +453,8 @@ tl.set("#f-dark", {{opacity: 1}}, {tg - 0.4:.3f});
 tl.fromTo("#f-dark", {{clipPath: "circle(0px at {c1[0]}px {c1[1]}px)"}}, {{clipPath: "circle(2200px at {c1[0]}px {c1[1]}px)", duration: 0.45, ease: "power2.inOut"}}, {tg - 0.4:.3f});
 tl.set(["#f-gears", "#f-m"], {{opacity: 1}}, {tg});
 tl.set(["#f-att", "#f-t", "#f-strike", "#f-red"], {{opacity: 0}}, {tg + 0.06:.3f});
-tl.fromTo("#f-g1", {{scale: 0.2, rotation: -60, transformOrigin: "0px 0px"}}, {{scale: 1, rotation: 0, duration: 0.7, ease: "back.out(1.5)"}}, {tg});
-tl.fromTo("#f-g2", {{scale: 0.2, rotation: 120, transformOrigin: "0px 0px"}}, {{scale: 1, rotation: 0, duration: 0.7, ease: "back.out(1.5)"}}, {tg + 0.06:.3f});
+tl.fromTo("#f-g1", {{scale: 0.2, rotation: -60, svgOrigin: "0 0"}}, {{scale: 1, rotation: 0, duration: 0.7, ease: "back.out(1.5)"}}, {tg});
+tl.fromTo("#f-g2", {{scale: 0.2, rotation: 120, svgOrigin: "0 0"}}, {{scale: 1, rotation: 0, duration: 0.7, ease: "back.out(1.5)"}}, {tg + 0.06:.3f});
 // giro constante (linear: é a velocidade que importa); o par engrena (12:6 dentes)
 tl.to("#f-g1", {{rotation: {31.5 * spin_t:.1f}, duration: {spin_t:.3f}, ease: "none"}}, {tg + 0.7:.3f});
 tl.to("#f-g2", {{rotation: {-63 * spin_t:.1f}, duration: {spin_t:.3f}, ease: "none"}}, {tg + 0.76:.3f});
