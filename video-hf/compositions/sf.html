@@ -9,8 +9,8 @@
 #root { position: absolute; inset: 0; overflow: hidden; background: #E8322E; font-family: 'SG', sans-serif; }
 .abs { position: absolute; }
 .w { display: inline-block; }
+.dz { position: absolute; }
 
-#f-red { left: 0; top: 0; width: 1080px; height: 1920px; background: #E8322E; }
 #f-att { left: 120px; top: 320px; color: #FFFFFF; font-size: 120px; font-weight: 700; letter-spacing: -0.02em; }
 #f-t { left: 120px; top: 480px; color: #FFFFFF; font-size: 156px; font-weight: 700; letter-spacing: -0.035em; line-height: 1; }
 #f-strike { left: 112px; top: 714px; width: 802px; height: 26px; background: #0A0A0A; }
@@ -21,10 +21,10 @@
 #f-lab { left: 130px; top: 538px; color: #FFB020; font-size: 30px; font-weight: 700; }
 #f-iris { left: 0; top: 0; width: 1080px; height: 1920px; background: #2E6BFF; }
 
+
 </style>
 <div id="root" data-composition-id="sf" data-width="1080" data-height="1920">
-
-<div id="f-red" class="abs"></div>
+<div id="sf-cam" class="abs" style="left:0;top:0;width:1080px;height:1920px"><div id="sf-shk" class="abs" style="left:0;top:0;width:1080px;height:1920px;background:#E8322E"><div id="sf-bgw" class="dz" data-layout-ignore aria-hidden="true" style="left:0;top:1230px;white-space:nowrap;font-size:560px;font-weight:700;letter-spacing:-0.05em;line-height:1;color:#D52B27">NÃO É APP NÃO É APP</div><div id="sf-sh0" class="dz" data-layout-ignore style="left:-210px;top:1475px;width:1500px;height:90px;background:#FFFFFF"></div><div id="sf-sh1" class="dz" data-layout-ignore style="left:-210px;top:1635px;width:1500px;height:90px;background:#0A0A0A"></div><div id="sf-sh2" class="dz" data-layout-ignore style="left:820px;top:1720px;width:200px;height:200px;border-radius:50%;background:#FFD23F"></div>
 <div id="f-att" class="abs">Atenção.</div>
 <div id="f-t" class="abs"><div><span class="w" id="f-a0">Não</span> <span class="w" id="f-a1">é</span> <span class="w" id="f-a2">um</span></div><div><span class="w" id="f-b0">aplicativo.</span></div></div>
 <div id="f-strike" class="abs"></div>
@@ -40,7 +40,7 @@
 <div id="f-lft" class="f-side" style="left:130px;top:590px;width:10px;height:525px"></div>
 <div id="f-lab" class="abs">Sistema da sua empresa</div>
 <div id="f-iris" class="abs"></div>
-
+<div id="sf-flgear" class="dz" data-layout-ignore style="left:0;top:0;width:1080px;height:1920px;background:#FFB020;opacity:0"></div></div></div>
 </div>
 <script>
 const tl = gsap.timeline({ paused: true });
@@ -58,7 +58,7 @@ gsap.set(["#f-dark", "#f-m", "#f-gears", "#f-lab"], {opacity: 0});
 tl.set("#f-dark", {opacity: 1}, 2.730);
 tl.fromTo("#f-dark", {clipPath: "circle(0px at 390px 890px)"}, {clipPath: "circle(2200px at 390px 890px)", duration: 0.45, ease: "power2.inOut"}, 2.730);
 tl.set(["#f-gears", "#f-m"], {opacity: 1}, 3.13);
-tl.set(["#f-att", "#f-t", "#f-strike", "#f-red"], {opacity: 0}, 3.190);
+tl.set(["#f-att", "#f-t", "#f-strike"], {opacity: 0}, 3.190);
 tl.fromTo("#f-g1", {scale: 0.2, rotation: -60, svgOrigin: "0 0"}, {scale: 1, rotation: 0, duration: 0.7, ease: "back.out(1.5)"}, 3.13);
 tl.fromTo("#f-g2", {scale: 0.2, rotation: 120, svgOrigin: "0 0"}, {scale: 1, rotation: 0, duration: 0.7, ease: "back.out(1.5)"}, 3.190);
 // giro constante (linear: é a velocidade que importa); o par engrena (12:6 dentes)
@@ -82,6 +82,29 @@ gsap.set("#f-iris", {opacity: 0});
 tl.set("#f-iris", {opacity: 1}, 8.080);
 tl.fromTo("#f-iris", {clipPath: "circle(0px at 390px 890px)"}, {clipPath: "circle(2200px at 390px 890px)", duration: 0.42, ease: "power3.in"}, 8.080);
 
+tl.fromTo("#sf-bgw", {x: 60}, {x: -620, duration: 8.500, ease: "none"}, 0);
+tl.fromTo("#sf-sh0", {x: -1400, rotation: -8}, {x: 0, rotation: -8, duration: 0.6, ease: "expo.out"}, 0.1);
+tl.to("#sf-sh0", {x: -120, duration: 7.800, ease: "none"}, 0.700);
+tl.fromTo("#sf-sh1", {x: 1400, rotation: -8}, {x: 0, rotation: -8, duration: 0.6, ease: "expo.out"}, 0.2);
+tl.to("#sf-sh1", {x: 120, duration: 7.700, ease: "none"}, 0.800);
+tl.fromTo("#sf-sh2", {scale: 0}, {scale: 1, duration: 0.55, ease: "back.out(1.8)"}, 0.35);
+tl.fromTo("#sf-sh2", {scale: 1.12}, {scale: 1, duration: 0.4, ease: "expo.out", immediateRender: false}, 2.000);
+tl.fromTo("#sf-sh2", {scale: 1.12}, {scale: 1, duration: 0.4, ease: "expo.out", immediateRender: false}, 4.000);
+tl.fromTo("#sf-sh2", {scale: 1.12}, {scale: 1, duration: 0.4, ease: "expo.out", immediateRender: false}, 6.000);
+tl.fromTo("#sf-sh2", {scale: 1.12}, {scale: 1, duration: 0.4, ease: "expo.out", immediateRender: false}, 8.000);
+tl.fromTo("#sf-flgear", {opacity: 0.7}, {opacity: 0, duration: 0.18, ease: "power2.out", immediateRender: false}, 3.130);
+tl.fromTo("#sf-cam", {scale: 1.011}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 3.500);
+tl.fromTo("#sf-cam", {scale: 1.02}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 4.000);
+tl.fromTo("#sf-cam", {scale: 1.011}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 4.500);
+tl.fromTo("#sf-cam", {scale: 1.011}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 5.000);
+tl.fromTo("#sf-cam", {scale: 1.011}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 5.500);
+tl.fromTo("#sf-cam", {scale: 1.02}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 6.000);
+tl.fromTo("#sf-cam", {scale: 1.011}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 6.500);
+tl.fromTo("#sf-cam", {scale: 1.011}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 7.000);
+tl.fromTo("#sf-cam", {scale: 1.011}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 7.500);
+tl.fromTo("#sf-cam", {scale: 1.02}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 8.000);
+tl.to("#sf-shk", {keyframes: [{x: -12, y: 7.2, rotation: -0.60, scale: 1.035, duration: 0.04}, {x: 9, y: -5.4, rotation: 0.45, scale: 1.028, duration: 0.05}, {x: 6, y: -3.6, rotation: -0.30, scale: 1.02, duration: 0.06}, {x: -3, y: -1.8, rotation: 0.15, scale: 1.01, duration: 0.08}, {x: 0, y: 0, rotation: 0, scale: 1, duration: 0.14, ease: "power2.out"}]}, 2.363);
+tl.to("#sf-shk", {keyframes: [{x: 12, y: -7.2, rotation: 0.60, scale: 1.035, duration: 0.04}, {x: -9, y: -5.4, rotation: -0.45, scale: 1.028, duration: 0.05}, {x: -6, y: -3.6, rotation: 0.30, scale: 1.02, duration: 0.06}, {x: -3, y: -1.8, rotation: -0.15, scale: 1.01, duration: 0.08}, {x: 0, y: 0, rotation: 0, scale: 1, duration: 0.14, ease: "power2.out"}]}, 3.130);
 window.__timelines["sf"] = tl;
 </script>
 </template>

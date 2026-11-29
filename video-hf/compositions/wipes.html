@@ -1,0 +1,38 @@
+<template>
+<style>
+#root { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+</style>
+<div id="root" data-composition-id="wipes" data-width="1080" data-height="1920" data-layout-ignore>
+<div id="wp0_0" style="position:absolute;left:-260px;top:0;width:1600px;height:2600px;background:#FF3D8B"></div>
+<div id="wp0_1" style="position:absolute;left:-260px;top:0;width:1600px;height:2600px;background:#FFD23F"></div>
+<div id="wp0_2" style="position:absolute;left:-260px;top:0;width:1600px;height:2600px;background:#19D3C5"></div>
+<div id="wp1_0" style="position:absolute;left:-260px;top:0;width:1600px;height:2600px;background:#FF3D8B"></div>
+<div id="wp1_1" style="position:absolute;left:-260px;top:0;width:1600px;height:2600px;background:#FFD23F"></div>
+<div id="wp1_2" style="position:absolute;left:-260px;top:0;width:1600px;height:2600px;background:#19D3C5"></div>
+<div id="wp2_0" style="position:absolute;left:-260px;top:0;width:1600px;height:2600px;background:#FF3D8B"></div>
+<div id="wp2_1" style="position:absolute;left:-260px;top:0;width:1600px;height:2600px;background:#FFD23F"></div>
+<div id="wp2_2" style="position:absolute;left:-260px;top:0;width:1600px;height:2600px;background:#19D3C5"></div>
+</div>
+<script>
+const tl = gsap.timeline({ paused: true });
+tl.fromTo("#wp0_0", {y: 2300, rotation: -12}, {y: -2900, rotation: -12, duration: 0.6, ease: "power2.inOut", immediateRender: false}, 11.060);
+gsap.set("#wp0_0", {y: 2300, rotation: -12});
+tl.fromTo("#wp0_1", {y: 2300, rotation: -12}, {y: -2900, rotation: -12, duration: 0.6, ease: "power2.inOut", immediateRender: false}, 11.130);
+gsap.set("#wp0_1", {y: 2300, rotation: -12});
+tl.fromTo("#wp0_2", {y: 2300, rotation: -12}, {y: -2900, rotation: -12, duration: 0.6, ease: "power2.inOut", immediateRender: false}, 11.200);
+gsap.set("#wp0_2", {y: 2300, rotation: -12});
+tl.fromTo("#wp1_0", {y: 2300, rotation: -12}, {y: -2900, rotation: -12, duration: 0.6, ease: "power2.inOut", immediateRender: false}, 33.560);
+gsap.set("#wp1_0", {y: 2300, rotation: -12});
+tl.fromTo("#wp1_1", {y: 2300, rotation: -12}, {y: -2900, rotation: -12, duration: 0.6, ease: "power2.inOut", immediateRender: false}, 33.630);
+gsap.set("#wp1_1", {y: 2300, rotation: -12});
+tl.fromTo("#wp1_2", {y: 2300, rotation: -12}, {y: -2900, rotation: -12, duration: 0.6, ease: "power2.inOut", immediateRender: false}, 33.700);
+gsap.set("#wp1_2", {y: 2300, rotation: -12});
+tl.fromTo("#wp2_0", {y: 2300, rotation: -12}, {y: -2900, rotation: -12, duration: 0.6, ease: "power2.inOut", immediateRender: false}, 48.060);
+gsap.set("#wp2_0", {y: 2300, rotation: -12});
+tl.fromTo("#wp2_1", {y: 2300, rotation: -12}, {y: -2900, rotation: -12, duration: 0.6, ease: "power2.inOut", immediateRender: false}, 48.130);
+gsap.set("#wp2_1", {y: 2300, rotation: -12});
+tl.fromTo("#wp2_2", {y: 2300, rotation: -12}, {y: -2900, rotation: -12, duration: 0.6, ease: "power2.inOut", immediateRender: false}, 48.200);
+gsap.set("#wp2_2", {y: 2300, rotation: -12});
+window.__timelines["wipes"] = tl;
+</script>
+</template>

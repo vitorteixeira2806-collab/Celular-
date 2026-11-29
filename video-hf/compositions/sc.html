@@ -9,6 +9,7 @@
 #root { position: absolute; inset: 0; overflow: hidden; background: #F2F0EA; font-family: 'SG', sans-serif; }
 .abs { position: absolute; }
 .w { display: inline-block; }
+.dz { position: absolute; }
 
 #c-all { left: 0; top: 0; width: 1080px; height: 1920px; }
 .c-l { position: absolute; left: 120px; color: #D6D2C6; font-size: 112px; font-weight: 700; letter-spacing: -0.035em; line-height: 1; }
@@ -16,9 +17,10 @@
 #c-lic { left: 120px; top: 807px; width: 660px; color: #0A0A0A; font-size: 25px; line-height: 1.38; font-weight: 500; }
 #c-flood { left: 0; top: 0; width: 1080px; height: 1920px; background: #FFD23F; }
 
+
 </style>
 <div id="root" data-composition-id="sc" data-width="1080" data-height="1920">
-
+<div id="sc-cam" class="abs" style="left:0;top:0;width:1080px;height:1920px"><div id="sc-shk" class="abs" style="left:0;top:0;width:1080px;height:1920px;background:#F2F0EA"><div id="sc-bgw" class="dz" data-layout-ignore aria-hidden="true" style="left:0;top:1230px;white-space:nowrap;font-size:560px;font-weight:700;letter-spacing:-0.05em;line-height:1;color:#E9E6DC">MIT MIT</div><div id="sc-sh0" class="dz" data-layout-ignore style="left:80px;top:1390px;width:300px;height:300px;border-radius:50%;background:#E8322E"></div><div id="sc-sh1" class="dz" data-layout-ignore style="left:640px;top:1360px;width:240px;height:240px;background:#2E6BFF"></div><div id="sc-sh2" class="dz" data-layout-ignore style="left:430px;top:1647px;width:0;height:0;border-left:130px solid transparent;border-right:130px solid transparent;border-bottom:226px solid #FFD23F"></div><div id="sc-sh3" class="dz" data-layout-ignore style="left:915px;top:145px;width:90px;height:90px;border-radius:50%;background:#0A0A0A"></div>
 <div id="c-all" class="abs">
   <div id="c-1" class="c-l">Código aberto.</div>
   <div id="c-2" class="c-l"><span class="w" id="c-2w0">Licença</span> <span class="w" id="c-2w1">MIT.</span></div>
@@ -27,7 +29,7 @@
   <div id="c-lic" class="abs">Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the “Software”), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense…</div>
 </div>
 <div id="c-flood" class="abs"></div>
-
+</div></div>
 </div>
 <script>
 const tl = gsap.timeline({ paused: true });
@@ -51,6 +53,32 @@ gsap.set("#c-flood", {opacity: 0});
 tl.set("#c-flood", {opacity: 1}, 6.040);
 tl.fromTo("#c-flood", {clipPath: "inset(100% 0 0 0)"}, {clipPath: "inset(0% 0 0 0)", duration: 0.45, ease: "power2.inOut"}, 6.050);
 
+tl.fromTo("#sc-bgw", {x: 60}, {x: -620, duration: 6.500, ease: "none"}, 0);
+tl.fromTo("#sc-sh0", {scale: 0}, {scale: 1, duration: 0.55, ease: "back.out(1.8)"}, 0.15);
+tl.fromTo("#sc-sh0", {scale: 1.12}, {scale: 1, duration: 0.4, ease: "expo.out", immediateRender: false}, 2.500);
+tl.fromTo("#sc-sh0", {scale: 1.12}, {scale: 1, duration: 0.4, ease: "expo.out", immediateRender: false}, 4.500);
+tl.fromTo("#sc-sh1", {scale: 0}, {scale: 1, duration: 0.55, ease: "back.out(1.8)"}, 0.3);
+tl.to("#sc-sh1", {rotation: 117, duration: 6.500, ease: "none"}, 0);
+tl.fromTo("#sc-sh2", {scale: 0}, {scale: 1, duration: 0.55, ease: "back.out(1.8)"}, 0.45);
+tl.to("#sc-sh2", {rotation: -78, duration: 6.500, ease: "none"}, 0);
+tl.fromTo("#sc-sh3", {scale: 0}, {scale: 1, duration: 0.55, ease: "back.out(1.8)"}, 0.6);
+tl.fromTo("#sc-sh3", {scale: 1.12}, {scale: 1, duration: 0.4, ease: "expo.out", immediateRender: false}, 2.500);
+tl.fromTo("#sc-sh3", {scale: 1.12}, {scale: 1, duration: 0.4, ease: "expo.out", immediateRender: false}, 4.500);
+tl.fromTo("#sc-cam", {scale: 1.02}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 0.500);
+tl.fromTo("#sc-cam", {scale: 1.011}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 1.000);
+tl.fromTo("#sc-cam", {scale: 1.011}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 1.500);
+tl.fromTo("#sc-cam", {scale: 1.011}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 2.000);
+tl.fromTo("#sc-cam", {scale: 1.02}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 2.500);
+tl.fromTo("#sc-cam", {scale: 1.011}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 3.000);
+tl.fromTo("#sc-cam", {scale: 1.011}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 3.500);
+tl.fromTo("#sc-cam", {scale: 1.011}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 4.000);
+tl.fromTo("#sc-cam", {scale: 1.02}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 4.500);
+tl.fromTo("#sc-cam", {scale: 1.011}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 5.000);
+tl.fromTo("#sc-cam", {scale: 1.011}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 5.500);
+tl.fromTo("#sc-cam", {scale: 1.011}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 6.000);
+tl.to("#sc-shk", {keyframes: [{x: 12, y: -7.2, rotation: -0.60, scale: 1.035, duration: 0.04}, {x: -9, y: -5.4, rotation: -0.45, scale: 1.028, duration: 0.05}, {x: -6, y: -3.6, rotation: -0.30, scale: 1.02, duration: 0.06}, {x: -3, y: -1.8, rotation: 0.15, scale: 1.01, duration: 0.08}, {x: 0, y: 0, rotation: 0, scale: 1, duration: 0.14, ease: "power2.out"}]}, 0.490);
+tl.to("#sc-shk", {keyframes: [{x: 12, y: 7.2, rotation: 0.60, scale: 1.035, duration: 0.04}, {x: -9, y: 5.4, rotation: -0.45, scale: 1.028, duration: 0.05}, {x: -6, y: -3.6, rotation: -0.30, scale: 1.02, duration: 0.06}, {x: -3, y: 1.8, rotation: -0.15, scale: 1.01, duration: 0.08}, {x: 0, y: 0, rotation: 0, scale: 1, duration: 0.14, ease: "power2.out"}]}, 1.980);
+tl.to("#sc-shk", {keyframes: [{x: 12, y: 7.2, rotation: -0.60, scale: 1.035, duration: 0.04}, {x: 9, y: 5.4, rotation: 0.45, scale: 1.028, duration: 0.05}, {x: -6, y: -3.6, rotation: 0.30, scale: 1.02, duration: 0.06}, {x: 3, y: -1.8, rotation: 0.15, scale: 1.01, duration: 0.08}, {x: 0, y: 0, rotation: 0, scale: 1, duration: 0.14, ease: "power2.out"}]}, 3.660);
 window.__timelines["sc"] = tl;
 </script>
 </template>

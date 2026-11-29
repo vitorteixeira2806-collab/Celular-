@@ -9,6 +9,7 @@
 #root { position: absolute; inset: 0; overflow: hidden; background: #0D1F14; font-family: 'SG', sans-serif; }
 .abs { position: absolute; }
 .w { display: inline-block; }
+.dz { position: absolute; }
 
 #e-dip { left: 0; top: 0; width: 1080px; height: 1920px; background: #0A0A0A; }
 #e-title { left: 120px; top: 320px; color: #E8FFE0; font-size: 100px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.02; }
@@ -23,9 +24,10 @@
 .e-com b { color: #9BFF6A; font-weight: 400; }
 .e-cur { position: absolute; width: 16.8px; height: 34px; background: #9BFF6A; }
 
+
 </style>
 <div id="root" data-composition-id="se" data-width="1080" data-height="1920">
-<div id="e-title" class="abs"><div id="e-l1">Uma calculadora</div><div id="e-l2" style="color:#9BFF6A">para cada caso.</div></div>
+<div id="se-cam" class="abs" style="left:0;top:0;width:1080px;height:1920px"><div id="se-shk" class="abs" style="left:0;top:0;width:1080px;height:1920px;background:#0D1F14"><div id="se-bgw" class="dz" data-layout-ignore aria-hidden="true" style="left:0;top:1230px;white-space:nowrap;font-size:560px;font-weight:700;letter-spacing:-0.05em;line-height:1;color:#11281A">&lt;/&gt; &lt;/&gt;</div><div id="se-sh0" class="dz" data-layout-ignore style="left:135px;top:1435px;width:90px;height:90px;background:#9BFF6A"></div><div id="se-sh1" class="dz" data-layout-ignore style="left:270px;top:1550px;width:60px;height:60px;background:#9BFF6A"></div><div id="se-sh2" class="dz" data-layout-ignore style="left:810px;top:1470px;width:140px;height:140px;background:#19D3C5"></div><div id="se-sh3" class="dz" data-layout-ignore style="left:530px;top:1650px;width:220px;height:220px;border-radius:50%;border:24px solid #9BFF6A"></div><div id="se-sh4" class="dz" data-layout-ignore style="left:935px;top:145px;width:50px;height:50px;background:#9BFF6A"></div><div id="e-title" class="abs"><div id="e-l1">Uma calculadora</div><div id="e-l2" style="color:#9BFF6A">para cada caso.</div></div>
 <div id="e-term" class="abs" data-ui="true"><div id="e-bar"><span class="e-dot" style="left:24px;background:#FF5F56"></span><span class="e-dot" style="left:50px;background:#FFBD2E"></span><span class="e-dot" style="left:76px;background:#27C93F"></span><span id="e-tt">terminal</span></div>
 <div class="e-line" id="e-n0" style="top:96px"><span class="e-num">01 </span><span class="e-name" id="e-nm0" style="width:0px">calculadora-rtc-regime-regular</span></div>
 <div class="e-line e-com" id="e-c0" style="top:140px"><b>//</b> empresas do regime regular</div>
@@ -37,7 +39,7 @@
 
 
 </div>
-<div id="e-dip" class="abs"></div>
+<div id="e-dip" class="abs"></div></div></div>
 </div>
 <script>
 const tl = gsap.timeline({ paused: true });
@@ -82,6 +84,41 @@ tl.set("#e-cur", {opacity: 0}, 8.250);
 tl.set("#e-cur", {opacity: 1}, 8.180);
 tl.fromTo("#e-dip", {opacity: 1}, {opacity: 0, duration: 0.3, ease: "power2.out"}, 0);
 tl.to("#e-dip", {opacity: 0.4, duration: 0.01}, 8.400);
+tl.fromTo("#se-bgw", {x: 60}, {x: -620, duration: 8.500, ease: "none"}, 0);
+tl.fromTo("#se-sh0", {scale: 0}, {scale: 1, duration: 0.55, ease: "back.out(1.8)"}, 0.2);
+tl.fromTo("#se-sh0", {scale: 1.12}, {scale: 1, duration: 0.4, ease: "expo.out", immediateRender: false}, 2.500);
+tl.fromTo("#se-sh0", {scale: 1.12}, {scale: 1, duration: 0.4, ease: "expo.out", immediateRender: false}, 4.500);
+tl.fromTo("#se-sh0", {scale: 1.12}, {scale: 1, duration: 0.4, ease: "expo.out", immediateRender: false}, 6.500);
+tl.fromTo("#se-sh1", {scale: 0}, {scale: 1, duration: 0.55, ease: "back.out(1.8)"}, 0.35);
+tl.fromTo("#se-sh1", {scale: 1.12}, {scale: 1, duration: 0.4, ease: "expo.out", immediateRender: false}, 2.500);
+tl.fromTo("#se-sh1", {scale: 1.12}, {scale: 1, duration: 0.4, ease: "expo.out", immediateRender: false}, 4.500);
+tl.fromTo("#se-sh1", {scale: 1.12}, {scale: 1, duration: 0.4, ease: "expo.out", immediateRender: false}, 6.500);
+tl.fromTo("#se-sh2", {scale: 0}, {scale: 1, duration: 0.55, ease: "back.out(1.8)"}, 0.5);
+tl.to("#se-sh2", {rotation: 128, duration: 8.500, ease: "none"}, 0);
+tl.fromTo("#se-sh3", {scale: 0}, {scale: 1, duration: 0.55, ease: "back.out(1.8)"}, 0.65);
+tl.fromTo("#se-sh3", {scale: 1.12}, {scale: 1, duration: 0.4, ease: "expo.out", immediateRender: false}, 2.500);
+tl.fromTo("#se-sh3", {scale: 1.12}, {scale: 1, duration: 0.4, ease: "expo.out", immediateRender: false}, 4.500);
+tl.fromTo("#se-sh3", {scale: 1.12}, {scale: 1, duration: 0.4, ease: "expo.out", immediateRender: false}, 6.500);
+tl.fromTo("#se-sh4", {scale: 0}, {scale: 1, duration: 0.55, ease: "back.out(1.8)"}, 0.8);
+tl.fromTo("#se-sh4", {scale: 1.12}, {scale: 1, duration: 0.4, ease: "expo.out", immediateRender: false}, 2.500);
+tl.fromTo("#se-sh4", {scale: 1.12}, {scale: 1, duration: 0.4, ease: "expo.out", immediateRender: false}, 4.500);
+tl.fromTo("#se-sh4", {scale: 1.12}, {scale: 1, duration: 0.4, ease: "expo.out", immediateRender: false}, 6.500);
+tl.fromTo("#se-cam", {scale: 1.02}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 0.500);
+tl.fromTo("#se-cam", {scale: 1.011}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 1.000);
+tl.fromTo("#se-cam", {scale: 1.011}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 1.500);
+tl.fromTo("#se-cam", {scale: 1.011}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 2.000);
+tl.fromTo("#se-cam", {scale: 1.02}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 2.500);
+tl.fromTo("#se-cam", {scale: 1.011}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 3.000);
+tl.fromTo("#se-cam", {scale: 1.011}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 3.500);
+tl.fromTo("#se-cam", {scale: 1.011}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 4.000);
+tl.fromTo("#se-cam", {scale: 1.02}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 4.500);
+tl.fromTo("#se-cam", {scale: 1.011}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 5.000);
+tl.fromTo("#se-cam", {scale: 1.011}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 5.500);
+tl.fromTo("#se-cam", {scale: 1.011}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 6.000);
+tl.fromTo("#se-cam", {scale: 1.02}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 6.500);
+tl.fromTo("#se-cam", {scale: 1.011}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 7.000);
+tl.fromTo("#se-cam", {scale: 1.011}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 7.500);
+tl.fromTo("#se-cam", {scale: 1.011}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 8.000);
 window.__timelines["se"] = tl;
 </script>
 </template>

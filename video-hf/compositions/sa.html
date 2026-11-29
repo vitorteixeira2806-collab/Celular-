@@ -9,19 +9,21 @@
 #root { position: absolute; inset: 0; overflow: hidden; background: #FF5A1F; font-family: 'SG', sans-serif; }
 .abs { position: absolute; }
 .w { display: inline-block; }
+.dz { position: absolute; }
 
 #a-title { left: 120px; top: 320px; color: #0A0A0A; font-weight: 700; font-size: 150px; line-height: 0.95; letter-spacing: -0.04em; }
 #a-band { left: 0; top: 906px; width: 1080px; height: 183px; background: #0A0A0A; }
 #a-word { left: 120px; top: 920px; color: #FF5A1F; font-weight: 700; font-size: 150px; line-height: 1; letter-spacing: -0.04em; }
 #a-flood { left: 0; top: 0; width: 1080px; height: 1920px; background: #080B10; }
 
+
 </style>
 <div id="root" data-composition-id="sa" data-width="1080" data-height="1920">
-<div id="a-title" class="abs"><div id="a-l0">A Receita</div><div id="a-l1">Federal</div><div id="a-l2">abriu o</div><div id="a-l3">código.</div></div>
+<div id="sa-cam" class="abs" style="left:0;top:0;width:1080px;height:1920px"><div id="sa-shk" class="abs" style="left:0;top:0;width:1080px;height:1920px;background:#FF5A1F"><div id="sa-bgw" class="dz" data-layout-ignore aria-hidden="true" style="left:0;top:1230px;white-space:nowrap;font-size:560px;font-weight:700;letter-spacing:-0.05em;line-height:1;color:#F26128">CÓDIGO CÓDIGO</div><div id="sa-sh0" class="dz" data-layout-ignore style="left:730px;top:1410px;width:300px;height:300px;border-radius:50%;background:#FF3D8B"></div><div id="sa-sh1" class="dz" data-layout-ignore style="left:85px;top:1355px;width:230px;height:230px;background:#FFD23F"></div><div id="sa-sh2" class="dz" data-layout-ignore style="left:550px;top:1670px;width:180px;height:180px;border-radius:50%;border:20px solid #0A0A0A"></div><div id="sa-sh3" class="dz" data-layout-ignore style="left:900px;top:110px;width:120px;height:120px;border-radius:50%;background:#FFD23F"></div><div id="a-title" class="abs"><div id="a-l0">A Receita</div><div id="a-l1">Federal</div><div id="a-l2">abriu o</div><div id="a-l3">código.</div></div>
 <div id="a-band" class="abs"></div>
 <div id="a-word" class="abs">Inédito.</div>
 <div id="a-flood" class="abs"></div>
-
+<div id="sa-flinedito" class="dz" data-layout-ignore style="left:0;top:0;width:1080px;height:1920px;background:#FFFFFF;opacity:0"></div></div></div>
 </div>
 <script>
 const tl = gsap.timeline({ paused: true });
@@ -38,6 +40,20 @@ gsap.set("#a-flood", {opacity: 0});
 tl.set("#a-flood", {opacity: 1}, 4.440);
 tl.fromTo("#a-flood", {clipPath: "inset(906px 0px 831px 0px)"}, {clipPath: "inset(0px 0px 0px 0px)", duration: 0.55, ease: "power2.inOut"}, 4.450);
 
+tl.fromTo("#sa-bgw", {x: 60}, {x: -620, duration: 5.000, ease: "none"}, 0);
+tl.fromTo("#sa-sh0", {scale: 0}, {scale: 1, duration: 0.55, ease: "back.out(1.8)"}, 0.1);
+tl.fromTo("#sa-sh0", {scale: 1.12}, {scale: 1, duration: 0.4, ease: "expo.out", immediateRender: false}, 2.000);
+tl.fromTo("#sa-sh0", {scale: 1.12}, {scale: 1, duration: 0.4, ease: "expo.out", immediateRender: false}, 4.000);
+tl.fromTo("#sa-sh1", {scale: 0}, {scale: 1, duration: 0.55, ease: "back.out(1.8)"}, 0.25);
+tl.to("#sa-sh1", {rotation: 110, duration: 5.000, ease: "none"}, 0);
+tl.fromTo("#sa-sh2", {scale: 0}, {scale: 1, duration: 0.55, ease: "back.out(1.8)"}, 0.4);
+tl.fromTo("#sa-sh2", {scale: 1.12}, {scale: 1, duration: 0.4, ease: "expo.out", immediateRender: false}, 2.000);
+tl.fromTo("#sa-sh2", {scale: 1.12}, {scale: 1, duration: 0.4, ease: "expo.out", immediateRender: false}, 4.000);
+tl.fromTo("#sa-sh3", {scale: 0}, {scale: 1, duration: 0.55, ease: "back.out(1.8)"}, 0.55);
+tl.fromTo("#sa-sh3", {scale: 1.12}, {scale: 1, duration: 0.4, ease: "expo.out", immediateRender: false}, 2.000);
+tl.fromTo("#sa-sh3", {scale: 1.12}, {scale: 1, duration: 0.4, ease: "expo.out", immediateRender: false}, 4.000);
+tl.fromTo("#sa-flinedito", {opacity: 0.55}, {opacity: 0, duration: 0.18, ease: "power2.out", immediateRender: false}, 3.550);
+tl.to("#sa-shk", {keyframes: [{x: -12, y: -7.2, rotation: 0.60, scale: 1.035, duration: 0.04}, {x: 9, y: 5.4, rotation: -0.45, scale: 1.028, duration: 0.05}, {x: 6, y: 3.6, rotation: 0.30, scale: 1.02, duration: 0.06}, {x: 3, y: -1.8, rotation: 0.15, scale: 1.01, duration: 0.08}, {x: 0, y: 0, rotation: 0, scale: 1, duration: 0.14, ease: "power2.out"}]}, 3.550);
 window.__timelines["sa"] = tl;
 </script>
 </template>

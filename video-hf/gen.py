@@ -74,14 +74,25 @@ def words_line(prefix, text, cls="w"):
     return " ".join(out)
 
 
-def scene(cid, bg, css, body, js):
+def scene(cid, bg, css, body, js, k=None):
+    """Monta a cena. Com k: câmera viva (soquinho na batida + tremida nas pancadas),
+    camada decorativa colorida (formas, palavra gigante ao fundo, confete, flashes)."""
+    deco_html, deco_css, deco_js, front = ("", "", "", "")
+    if k is not None:
+        deco_html, front, deco_css, deco_js = deco_for(k, cid)
+        body = (f'<div id="{cid}-cam" class="abs" style="left:0;top:0;width:{W}px;height:{H}px">'
+                f'<div id="{cid}-shk" class="abs" style="left:0;top:0;width:{W}px;height:{H}px;background:{bg}">'
+                f'{deco_html}{body}{front}</div></div>')
+        js = js + "\n" + deco_js + "\n" + camera_js(k, cid)
     return f"""<template>
 <style>
 {FONTFACE}
 #root {{ position: absolute; inset: 0; overflow: hidden; background: {bg}; font-family: 'SG', sans-serif; }}
 .abs {{ position: absolute; }}
 .w {{ display: inline-block; }}
+.dz {{ position: absolute; }}
 {css}
+{deco_css}
 </style>
 <div id="root" data-composition-id="{cid}" data-width="{W}" data-height="{H}">
 {body}
@@ -93,6 +104,161 @@ window.__timelines["{cid}"] = tl;
 </script>
 </template>
 """
+
+
+# ============================================================== energia: câmera, cor, partículas
+import random as _random
+
+GROOVE = lambda t: (tl.SCENES[1] <= t < tl.SCENES[5]) or (tl.SLAM["gear"] <= t < tl.SCENES[7] - 2.0)
+SLAMS_BY_SCENE = {0: ["inedito"], 1: ["gratis"], 2: ["tile1", "tile2", "tile3"], 3: ["cbs", "ibs", "is"],
+                  5: ["strike", "gear"], 6: ["check"], 7: ["logo"]}
+POP = ["#FF3D8B", "#FFD23F", "#19D3C5", "#9BFF6A", "#2E6BFF", "#FF5A1F", "#FFFFFF"]
+
+
+def camera_js(k, cid):
+    s0, s1 = S[k], S[k + 1]
+    out = []
+    # soquinho de câmera em cada batida (grade de 0,5 s = 120 BPM), só nas partes com ritmo
+    n0 = math.ceil(s0 / tl.BEAT)
+    b = n0
+    while b * tl.BEAT < s1 - 0.35:
+        t = b * tl.BEAT
+        if GROOVE(t) and t - s0 > 0.4:
+            amp = 0.02 if b % 4 == 0 else 0.011
+            out.append(f'tl.fromTo("#{cid}-cam", {{scale: {1 + amp}}}, {{scale: 1, duration: 0.3, ease: "expo.out", '
+                       f'transformOrigin: "50% 42%", immediateRender: false}}, {t - s0:.3f});')
+        b += 1
+    # tremida amortecida em cada pancada (escala cobre as bordas enquanto treme)
+    for name in SLAMS_BY_SCENE.get(k, []):
+        t = tl.SLAM[name] - s0
+        if not (0 <= t < s1 - s0 - 0.3):
+            continue
+        r = _random.Random(sum(map(ord, name)))
+        sg = lambda: r.choice((-1, 1))
+        kf = []
+        for amp, sc, du in ((12, 1.035, 0.04), (9, 1.028, 0.05), (6, 1.02, 0.06), (3, 1.01, 0.08)):
+            kf.append(f'{{x: {sg() * amp}, y: {sg() * amp * 0.6:.1f}, rotation: {sg() * amp * 0.05:.2f}, scale: {sc}, duration: {du}}}')
+        kf.append('{x: 0, y: 0, rotation: 0, scale: 1, duration: 0.14, ease: "power2.out"}')
+        out.append(f'tl.to("#{cid}-shk", {{keyframes: [{", ".join(kf)}]}}, {t:.3f});')
+    return "\n".join(out)
+
+
+def confetti(cid, tag, x, y, t, n=46, seed=1, spread=1.0):
+    """Explosão determinística com gravidade (técnica do bloco "confetti" do catálogo)."""
+    r = _random.Random(seed)
+    html, js = [], []
+    for i in range(n):
+        a = r.uniform(-math.pi * 0.95, -math.pi * 0.05)
+        v = r.uniform(380, 860) * spread
+        vx, vy = math.cos(a) * v, math.sin(a) * v
+        w, h = r.choice(((14, 24), (18, 18), (10, 30), (20, 12)))
+        col = POP[i % len(POP)]
+        rad = "50%" if i % 5 == 0 else "3px"
+        pid = f"{cid}-{tag}{i}"
+        html.append(f'<div id="{pid}" class="dz" data-layout-ignore style="left:{x - w / 2:.0f}px;top:{y - h / 2:.0f}px;'
+                    f'width:{w}px;height:{h}px;background:{col};border-radius:{rad};opacity:0"></div>')
+        rot = r.uniform(240, 900) * r.choice((-1, 1))
+        js.append(f'tl.set("#{pid}", {{opacity: 1}}, {t:.3f});')
+        js.append(f'tl.fromTo("#{pid}", {{x: 0, y: 0, rotation: 0, scale: 0.4}}, {{keyframes: ['
+                  f'{{x: {vx * 0.45:.0f}, y: {vy * 0.45:.0f}, rotation: {rot * 0.3:.0f}, scale: 1, duration: 0.32, ease: "power3.out"}}, '
+                  f'{{x: {vx * 0.75:.0f}, y: {vy * 0.45 + 520:.0f}, rotation: {rot:.0f}, duration: 1.25, ease: "power1.in"}}]}}, {t:.3f});')
+        js.append(f'tl.to("#{pid}", {{opacity: 0, duration: 0.3}}, {t + 1.3:.3f});')
+    return "".join(html), "\n".join(js)
+
+
+def flash(cid, tag, t, color, peak=0.85):
+    fid = f"{cid}-{tag}"
+    return (f'<div id="{fid}" class="dz" data-layout-ignore style="left:0;top:0;width:{W}px;height:{H}px;background:{color};opacity:0"></div>',
+            f'tl.fromTo("#{fid}", {{opacity: {peak}}}, {{opacity: 0, duration: 0.18, ease: "power2.out", immediateRender: false}}, {t:.3f});')
+
+
+# formas por cena: (tipo, cor, cx, cy, tamanho, entrada local, giro em graus/s)
+SHAPES = {
+    0: [("circle", "#FF3D8B", 880, 1560, 300, 0.1, 0), ("square", "#FFD23F", 200, 1470, 230, 0.25, 22),
+        ("ring", "#0A0A0A", 640, 1760, 180, 0.4, 0), ("circle", "#FFD23F", 960, 170, 120, 0.55, 0)],
+    1: [("circle", BLUE, 900, 1580, 340, 0.2, 0), ("ring", "#19D3C5", 230, 1500, 220, 0.4, 0),
+        ("square", "#FF3D8B", 560, 1760, 120, 0.6, -30), ("circle", "#FF3D8B", 150, 180, 70, 0.8, 0)],
+    2: [("circle", "#E8322E", 230, 1540, 300, 0.15, 0), ("square", BLUE, 760, 1480, 240, 0.3, 18),
+        ("tri", "#FFD23F", 560, 1760, 260, 0.45, -12), ("circle", "#0A0A0A", 960, 190, 90, 0.6, 0)],
+    3: [("circle", "#0A0A0A", 860, 1580, 320, 0.15, 0), ("square", "#E8322E", 220, 1520, 200, 0.3, 26),
+        ("ring", "#FFFFFF", 560, 1780, 200, 0.45, 0), ("circle", "#E8322E", 980, 210, 100, 0.6, 0)],
+    4: [("square", "#9BFF6A", 180, 1480, 90, 0.2, 0), ("square", "#9BFF6A", 300, 1580, 60, 0.35, 0),
+        ("square", "#19D3C5", 880, 1540, 140, 0.5, 15), ("ring", "#9BFF6A", 640, 1760, 220, 0.65, 0),
+        ("square", "#9BFF6A", 960, 170, 50, 0.8, 0)],
+    5: [("stripe", "#FFFFFF", 540, 1520, 1500, 0.1, 0), ("stripe", "#0A0A0A", 540, 1680, 1500, 0.2, 0),
+        ("circle", "#FFD23F", 920, 1820, 200, 0.35, 0)],
+    6: [("circle", "#FFD23F", 880, 1560, 300, 0.2, 0), ("square", "#FF3D8B", 210, 1500, 210, 0.35, -20),
+        ("ring", "#FFFFFF", 560, 1770, 200, 0.5, 0), ("circle", "#FF3D8B", 960, 180, 90, 0.65, 0)],
+    7: [("bar", "#48A3EA", 540, 1500, 900, 0.9, 0), ("bar", "#EBEEF5", 540, 1610, 700, 1.0, 0),
+        ("bar", "#2E6BFF", 540, 1720, 820, 1.1, 0)],
+}
+BG_WORD = {0: ("CÓDIGO", "#F26128"), 1: ("GITHUB", "#10151D"), 2: ("MIT", "#E9E6DC"), 3: ("CBS IBS IS", "#F7C934"),
+           4: ("&lt;/&gt;", "#11281A"), 5: ("NÃO É APP", "#D52B27"), 6: ("= = =", "#3A76FF"), 7: ("", "")}
+
+
+def deco_for(k, cid):
+    s0, s1 = S[k], S[k + 1]
+    d = s1 - s0
+    html, front, js, css = [], [], [], ""
+    word, wcol = BG_WORD.get(k, ("", ""))
+    if word:
+        wid = f"{cid}-bgw"
+        html.append(f'<div id="{wid}" class="dz" data-layout-ignore aria-hidden="true" style="left:0;top:1230px;'
+                    f'white-space:nowrap;font-size:560px;font-weight:700;letter-spacing:-0.05em;line-height:1;color:{wcol}">'
+                    f'{word} {word}</div>')
+        js.append(f'tl.fromTo("#{wid}", {{x: 60}}, {{x: -620, duration: {d:.3f}, ease: "none"}}, 0);')
+    for i, (kind, col, cx, cy, sz, t0, spin) in enumerate(SHAPES.get(k, [])):
+        sid = f"{cid}-sh{i}"
+        if kind == "circle":
+            st = f"width:{sz}px;height:{sz}px;border-radius:50%;background:{col}"
+            w, h = sz, sz
+        elif kind == "ring":
+            st = f"width:{sz}px;height:{sz}px;border-radius:50%;border:{max(sz // 9, 14)}px solid {col}"
+            w, h = sz, sz
+        elif kind == "square":
+            st = f"width:{sz}px;height:{sz}px;background:{col}"
+            w, h = sz, sz
+        elif kind == "tri":
+            st = (f"width:0;height:0;border-left:{sz // 2}px solid transparent;border-right:{sz // 2}px solid transparent;"
+                  f"border-bottom:{int(sz * 0.87)}px solid {col}")
+            w, h = sz, int(sz * 0.87)
+        elif kind == "stripe":
+            st = f"width:{sz}px;height:90px;background:{col}"
+            w, h = sz, 90
+        else:  # bar (barras do logo)
+            st = f"width:{sz}px;height:70px;background:{col};clip-path:polygon(6% 0,100% 0,94% 100%,0 100%)"
+            w, h = sz, 70
+        html.append(f'<div id="{sid}" class="dz" data-layout-ignore style="left:{cx - w / 2:.0f}px;top:{cy - h / 2:.0f}px;{st}"></div>')
+        if kind == "stripe":
+            js.append(f'tl.fromTo("#{sid}", {{x: {-1400 if i % 2 == 0 else 1400}, rotation: -8}}, '
+                      f'{{x: 0, rotation: -8, duration: 0.6, ease: "expo.out"}}, {t0});')
+            js.append(f'tl.to("#{sid}", {{x: {-120 if i % 2 == 0 else 120}, duration: {max(d - t0 - 0.6, 0.1):.3f}, ease: "none"}}, {t0 + 0.6:.3f});')
+        elif kind == "bar":
+            js.append(f'tl.fromTo("#{sid}", {{x: {-1100 if i % 2 == 0 else 1100}}}, {{x: 0, duration: 0.7, ease: "expo.out"}}, '
+                      f'{local(tl.SLAM["logo"], k) + t0 - 0.9:.3f});')
+        else:
+            js.append(f'tl.fromTo("#{sid}", {{scale: 0}}, {{scale: 1, duration: 0.55, ease: "back.out(1.8)"}}, {t0});')
+            if spin:
+                js.append(f'tl.to("#{sid}", {{rotation: {spin * d:.0f}, duration: {d:.3f}, ease: "none"}}, 0);')
+            else:  # pulsa no tempo da música (a cada compasso)
+                b = math.ceil((s0 + t0 + 0.6) / tl.BAR) * tl.BAR
+                while b < s1 - 0.4:
+                    js.append(f'tl.fromTo("#{sid}", {{scale: 1.12}}, {{scale: 1, duration: 0.4, ease: "expo.out", immediateRender: false}}, {b - s0:.3f});')
+                    b += tl.BAR
+    # confete e flashes nas pancadas certas
+    burst = {0: [("inedito", None, None, "#FFFFFF")], 1: [("gratis", 500, 420, "#19D3C5")],
+             3: [("cbs", None, None, "#FFFFFF"), ("ibs", None, None, "#FFFFFF"), ("is", None, None, "#FFFFFF")],
+             5: [("gear", None, None, "#FFB020")], 6: [("check", 450, 1020, "#9BFF6A")], 7: [("logo", 450, 420, "#2E6BFF")]}
+    for name, x, y, fcol in burst.get(k, []):
+        t = tl.SLAM[name] - s0
+        fh, fj = flash(cid, f"fl{name}", t, fcol, 0.55 if fcol == "#FFFFFF" else 0.7)
+        front.append(fh)
+        js.append(fj)
+        if x is not None:
+            ch, cj = confetti(cid, f"cf{name}", x, y, t + 0.02, seed=sum(map(ord, name)), spread=1.1 if k == 7 else 1.0)
+            front.append(ch)
+            js.append(cj)
+    return "".join(html), "".join(front), css, "\n".join(js)
 
 
 def blur_words(sel_prefix, n, t0, gap=0.067, dur=0.16, blur=6):
@@ -138,7 +304,7 @@ gsap.set("#a-flood", {{opacity: 0}});
 tl.set("#a-flood", {{opacity: 1}}, {d - 0.56:.3f});
 tl.fromTo("#a-flood", {{clipPath: "inset({btop}px 0px {H - btop - bh}px 0px)"}}, {{clipPath: "inset(0px 0px 0px 0px)", duration: 0.55, ease: "power2.inOut"}}, {d - 0.55:.3f});
 """
-    return scene("sa", "#FF5A1F", css, body, js)
+    return scene("sa", "#FF5A1F", css, body, js, k=0)
 
 
 # ============================================================== B — GitHub
@@ -202,7 +368,7 @@ tl.fromTo("#b-free", {{scale: 1.6, rotation: -10, transformOrigin: "50% 50%"}}, 
 // saída em whip para cima
 tl.to("#b-all", {{y: -300, filter: "blur(16px)", opacity: 0, duration: 0.3, ease: "power3.in"}}, {d - 0.3:.3f});
 """
-    return scene("sb", DARK, css, body, js)
+    return scene("sb", DARK, css, body, js, k=1)
 
 
 # ============================================================== C — aberto
@@ -251,7 +417,7 @@ gsap.set("#c-flood", {{opacity: 0}});
 tl.set("#c-flood", {{opacity: 1}}, {d - 0.46:.3f});
 tl.fromTo("#c-flood", {{clipPath: "inset(100% 0 0 0)"}}, {{clipPath: "inset(0% 0 0 0)", duration: 0.45, ease: "power2.inOut"}}, {d - 0.45:.3f});
 """
-    return scene("sc", "#F2F0EA", css, body, js)
+    return scene("sc", "#F2F0EA", css, body, js, k=2)
 
 
 # ============================================================== D — tributos
@@ -296,7 +462,7 @@ def scene_d():
     js.append('gsap.set("#d-zoom", {opacity: 0});')
     js.append(f'tl.set("#d-zoom", {{opacity: 1}}, {d - 0.1:.3f});')
     css += ""
-    return scene("sd", "#FFD23F", css, "\n".join(body), "\n".join(js))
+    return scene("sd", "#FFD23F", css, "\n".join(body), "\n".join(js), k=3)
 
 
 # ============================================================== E — terminal
@@ -367,7 +533,7 @@ def scene_e():
     # entrada: sai do preto do zoom; saída: corte com mergulho (escurece 40% por 3 quadros)
     js.append('tl.fromTo("#e-dip", {opacity: 1}, {opacity: 0, duration: 0.3, ease: "power2.out"}, 0);')
     js.append(f'tl.to("#e-dip", {{opacity: 0.4, duration: 0.01}}, {d - 0.1:.3f});')
-    return scene("se", "#0D1F14", css, "\n".join(body), "\n".join(js))
+    return scene("se", "#0D1F14", css, "\n".join(body), "\n".join(js), k=4)
 
 
 # ============================================================== F — não é app / motor
@@ -409,7 +575,6 @@ def scene_f():
     g2 = gear_path(0, 0, s2, 6, a2)
     w_app = width(l2, sz)
     css = f"""
-#f-red {{ left: 0; top: 0; width: {W}px; height: {H}px; background: #E8322E; }}
 #f-att {{ left: {SX0}px; top: 320px; color: #FFFFFF; font-size: 120px; font-weight: 700; letter-spacing: -0.02em; }}
 #f-t {{ left: {SX0}px; top: 480px; color: #FFFFFF; font-size: {sz}px; font-weight: 700; letter-spacing: -0.035em; line-height: 1; }}
 #f-strike {{ left: {SX0 - 8}px; top: {480 + int(sz * 1.0 + sz * 0.5)}px; width: {w_app + 16:.0f}px; height: 26px; background: {INK}; }}
@@ -422,7 +587,6 @@ def scene_f():
 """
     bx0, by0, bx1, by1 = 130, 590, 790, 1115
     body = f"""
-<div id="f-red" class="abs"></div>
 <div id="f-att" class="abs">Atenção.</div>
 <div id="f-t" class="abs"><div>{words_line("f-a", l1)}</div><div>{words_line("f-b", l2)}</div></div>
 <div id="f-strike" class="abs"></div>
@@ -452,7 +616,7 @@ gsap.set(["#f-dark", "#f-m", "#f-gears", "#f-lab"], {{opacity: 0}});
 tl.set("#f-dark", {{opacity: 1}}, {tg - 0.4:.3f});
 tl.fromTo("#f-dark", {{clipPath: "circle(0px at {c1[0]}px {c1[1]}px)"}}, {{clipPath: "circle(2200px at {c1[0]}px {c1[1]}px)", duration: 0.45, ease: "power2.inOut"}}, {tg - 0.4:.3f});
 tl.set(["#f-gears", "#f-m"], {{opacity: 1}}, {tg});
-tl.set(["#f-att", "#f-t", "#f-strike", "#f-red"], {{opacity: 0}}, {tg + 0.06:.3f});
+tl.set(["#f-att", "#f-t", "#f-strike"], {{opacity: 0}}, {tg + 0.06:.3f});
 tl.fromTo("#f-g1", {{scale: 0.2, rotation: -60, svgOrigin: "0 0"}}, {{scale: 1, rotation: 0, duration: 0.7, ease: "back.out(1.5)"}}, {tg});
 tl.fromTo("#f-g2", {{scale: 0.2, rotation: 120, svgOrigin: "0 0"}}, {{scale: 1, rotation: 0, duration: 0.7, ease: "back.out(1.5)"}}, {tg + 0.06:.3f});
 // giro constante (linear: é a velocidade que importa); o par engrena (12:6 dentes)
@@ -473,7 +637,7 @@ gsap.set("#f-iris", {{opacity: 0}});
 tl.set("#f-iris", {{opacity: 1}}, {d - 0.42:.3f});
 tl.fromTo("#f-iris", {{clipPath: "circle(0px at {c1[0]}px {c1[1]}px)"}}, {{clipPath: "circle(2200px at {c1[0]}px {c1[1]}px)", duration: 0.42, ease: "power3.in"}}, {d - 0.42:.3f});
 """
-    return scene("sf", "#E8322E", css, body, js)
+    return scene("sf", "#E8322E", css, body, js, k=5)
 
 
 # ============================================================== G — na prática
@@ -530,7 +694,7 @@ tl.to("#g-ck", {{strokeDashoffset: 0, duration: 0.3, ease: "power2.out"}}, {tc +
 gsap.set("#g-dip", {{opacity: 0}});
 tl.to("#g-dip", {{opacity: 0.4, duration: 0.01}}, {d - 0.1:.3f});
 """
-    return scene("sg", BLUE, css, body, js)
+    return scene("sg", BLUE, css, body, js, k=6)
 
 
 # ============================================================== H — assinatura
@@ -588,7 +752,7 @@ tl.fromTo("#h-src", {{opacity: 0}}, {{opacity: 1, duration: 0.4}}, {tb + 0.6:.3f
 // sai para o preto
 tl.fromTo("#h-black", {{opacity: 0}}, {{opacity: 1, duration: 0.8, ease: "power2.in"}}, {d - 0.8:.3f});
 """
-    return scene("sh", DARK, css, body, js)
+    return scene("sh", DARK, css, body, js, k=7)
 
 
 # ============================================================== legendas
@@ -607,6 +771,9 @@ def captions():
     chunks = tl.build_chunks(lambda s: width(s, size))
     # garante no máximo 3 palavras e largura dentro da faixa segura
     body, js = [], []
+    cyc = [("#FF3D8B", "#FFFFFF"), ("#FFD23F", "#0A0A0A"), ("#19D3C5", "#0A0A0A"), ("#9BFF6A", "#0A0A0A"),
+           ("#2E6BFF", "#FFFFFF"), ("#FF5A1F", "#0A0A0A")]
+    wn = 0
     for gi, (t0, t1, words) in enumerate(chunks):
         sc = tl.scene_at(t0)
         key = "5b" if sc == 5 and t0 >= tl.SLAM["gear"] - 0.05 else sc
@@ -623,7 +790,15 @@ def captions():
             nxt = words[j + 1][2] if j + 1 < len(words) else min(we + 0.25, t1 - 0.01)
             off = min(we + 0.05, nxt)
             js.append(f'tl.set("#cw{gi}_{j}", {{opacity: 0.5}}, {t0:.3f});')
-            js.append(f'tl.set("#cw{gi}_{j}", {{opacity: 1, backgroundColor: "{abg}", color: "{atx}"}}, {ws:.3f});')
+            cbg, ctx = cyc[wn % len(cyc)]
+            if cbg.lower() == {"#ff5a1f": "#ff5a1f"}.get(cbg.lower()) and sc == 0:
+                cbg, ctx = "#0A0A0A", "#FF5A1F"
+            if (sc == 6 and cbg == "#2E6BFF") or (sc in (1, 7) and cbg == "#2E6BFF" and False):
+                cbg, ctx = "#0A0A0A", "#FFFFFF"
+            if sc == 3 and cbg == "#FFD23F":
+                cbg, ctx = "#0A0A0A", "#FFD23F"
+            wn += 1
+            js.append(f'tl.set("#cw{gi}_{j}", {{opacity: 1, backgroundColor: "{cbg}", color: "{ctx}"}}, {ws:.3f});')
             js.append(f'tl.fromTo("#cw{gi}_{j}", {{scale: 0.9}}, {{scale: 1, duration: 0.16, ease: "back.out(2)"}}, {ws:.3f});')
             if off < t1 - 0.01:
                 js.append(f'tl.set("#cw{gi}_{j}", {{backgroundColor: "rgba(0,0,0,0)", color: "{ink}"}}, {off:.3f});')
@@ -645,6 +820,37 @@ def captions():
 const tl = gsap.timeline({{ paused: true }});
 {chr(10).join(js)}
 window.__timelines["caps"] = tl;
+</script>
+</template>
+"""
+
+
+# ============================================================== cortinas coloridas
+WIPE_CUTS = [2, 5, 7]
+
+
+def wipes():
+    body, js = [], []
+    cols = ["#FF3D8B", "#FFD23F", "#19D3C5"]
+    for ci, k in enumerate(WIPE_CUTS):
+        c = S[k]
+        for j, col in enumerate(cols):
+            bid = f"wp{ci}_{j}"
+            body.append(f'<div id="{bid}" style="position:absolute;left:-260px;top:0;width:1600px;height:2600px;background:{col}"></div>')
+            t0 = c - 0.3 - (2 - j) * 0.07
+            js.append(f'tl.fromTo("#{bid}", {{y: 2300, rotation: -12}}, {{y: -2900, rotation: -12, duration: 0.6, ease: "power2.inOut", immediateRender: false}}, {t0:.3f});')
+            js.append(f'gsap.set("#{bid}", {{y: 2300, rotation: -12}});')
+    return f"""<template>
+<style>
+#root {{ position: absolute; inset: 0; overflow: hidden; pointer-events: none; }}
+</style>
+<div id="root" data-composition-id="wipes" data-width="{W}" data-height="{H}" data-layout-ignore>
+{chr(10).join(body)}
+</div>
+<script>
+const tl = gsap.timeline({{ paused: true }});
+{chr(10).join(js)}
+window.__timelines["wipes"] = tl;
 </script>
 </template>
 """
@@ -672,7 +878,8 @@ html, body {{ margin: 0; width: {W}px; height: {H}px; overflow: hidden; backgrou
 <div id="root" data-composition-id="main" data-start="0" data-duration="{DUR:.3f}" data-width="{W}" data-height="{H}">
 {chr(10).join(hosts)}
 <div id="caps" data-composition-id="caps" data-composition-src="compositions/caps.html" data-start="0" data-duration="{DUR:.3f}" data-track-index="1" data-track-kind="captions" data-width="{W}" data-height="{H}" style="z-index:5"></div>
-<audio id="mix" class="clip" src="assets/mix.wav" data-start="0" data-duration="{DUR:.3f}" data-track-index="2" data-volume="1"></audio>
+<div id="wipes" data-composition-id="wipes" data-composition-src="compositions/wipes.html" data-start="0" data-duration="{DUR:.3f}" data-track-index="3" data-track-kind="graphics" data-width="{W}" data-height="{H}" style="z-index:4"></div>
+<audio id="mix" class="clip" src="assets/mix.wav" data-start="0" data-duration="{DUR:.3f}" data-track-index="4" data-volume="1"></audio>
 </div>
 <script>
 window.__timelines = window.__timelines || {{}};
@@ -686,7 +893,7 @@ window.__timelines["main"] = gsap.timeline({{ paused: true }});
 def main():
     os.makedirs(os.path.join(HERE, "compositions"), exist_ok=True)
     files = {"sa": scene_a(), "sb": scene_b(), "sc": scene_c(), "sd": scene_d(), "se": scene_e(),
-             "sf": scene_f(), "sg": scene_g(), "sh": scene_h(), "caps": captions()}
+             "sf": scene_f(), "sg": scene_g(), "sh": scene_h(), "caps": captions(), "wipes": wipes()}
     for k, v in files.items():
         with open(os.path.join(HERE, "compositions", f"{k}.html"), "w", encoding="utf-8") as f:
             f.write(v)

@@ -9,6 +9,7 @@
 #root { position: absolute; inset: 0; overflow: hidden; background: #FFD23F; font-family: 'SG', sans-serif; }
 .abs { position: absolute; }
 .w { display: inline-block; }
+.dz { position: absolute; }
 
 #d-title { left: 120px; top: 318px; color: #0A0A0A; font-size: 94px; font-weight: 700; letter-spacing: -0.03em; }
 .d-sig { position: absolute; left: 120px; color: #0A0A0A; font-size: 200px; font-weight: 700; letter-spacing: -0.05em; line-height: 1; }
@@ -16,16 +17,17 @@
 .d-tag { display: block; max-width: 250px; margin-top: 10px; font-size: 28px; font-weight: 500; color: #4A3B00; }
 #d-zoom { left: 0; top: 0; width: 1080px; height: 1920px; background: #0A0A0A; }
 
+
 </style>
 <div id="root" data-composition-id="sd" data-width="1080" data-height="1920">
-<div id="d-title" class="abs"><span class="w" id="d-t0">Os</span> <span class="w" id="d-t1">novos</span> <span class="w" id="d-t2">tributos</span></div>
+<div id="sd-cam" class="abs" style="left:0;top:0;width:1080px;height:1920px"><div id="sd-shk" class="abs" style="left:0;top:0;width:1080px;height:1920px;background:#FFD23F"><div id="sd-bgw" class="dz" data-layout-ignore aria-hidden="true" style="left:0;top:1230px;white-space:nowrap;font-size:560px;font-weight:700;letter-spacing:-0.05em;line-height:1;color:#F7C934">CBS IBS IS CBS IBS IS</div><div id="sd-sh0" class="dz" data-layout-ignore style="left:700px;top:1420px;width:320px;height:320px;border-radius:50%;background:#0A0A0A"></div><div id="sd-sh1" class="dz" data-layout-ignore style="left:120px;top:1420px;width:200px;height:200px;background:#E8322E"></div><div id="sd-sh2" class="dz" data-layout-ignore style="left:460px;top:1680px;width:200px;height:200px;border-radius:50%;border:22px solid #FFFFFF"></div><div id="sd-sh3" class="dz" data-layout-ignore style="left:930px;top:160px;width:100px;height:100px;border-radius:50%;background:#E8322E"></div><div id="d-title" class="abs"><span class="w" id="d-t0">Os</span> <span class="w" id="d-t1">novos</span> <span class="w" id="d-t2">tributos</span></div>
 <div id="d-s0" class="d-sig" style="top:470px">CBS</div>
 <div id="d-d0" class="d-desc" style="top:500px">Contribuição sobre<br>Bens e Serviços<span class="d-tag">Federal</span></div>
 <div id="d-s1" class="d-sig" style="top:706px">IBS</div>
 <div id="d-d1" class="d-desc" style="top:736px">Imposto sobre Bens<br>e Serviços<span class="d-tag">Estados e municípios</span></div>
 <div id="d-s2" class="d-sig" style="top:942px">IS</div>
 <div id="d-d2" class="d-desc" style="top:972px">Imposto<br>Seletivo<span class="d-tag">Saúde e meio ambiente</span></div>
-<div id="d-zoom" class="abs"></div>
+<div id="d-zoom" class="abs"></div><div id="sd-flcbs" class="dz" data-layout-ignore style="left:0;top:0;width:1080px;height:1920px;background:#FFFFFF;opacity:0"></div><div id="sd-flibs" class="dz" data-layout-ignore style="left:0;top:0;width:1080px;height:1920px;background:#FFFFFF;opacity:0"></div><div id="sd-flis" class="dz" data-layout-ignore style="left:0;top:0;width:1080px;height:1920px;background:#FFFFFF;opacity:0"></div></div></div>
 </div>
 <script>
 const tl = gsap.timeline({ paused: true });
@@ -47,6 +49,41 @@ tl.to(["#d-title", "#d-s0", "#d-d0", "#d-s1", "#d-d1", "#d-d2"], {opacity: 0, du
 tl.to("#d-s2", {scale: 16, transformOrigin: "34% 52%", duration: 0.42, ease: "power3.in"}, 7.080);
 gsap.set("#d-zoom", {opacity: 0});
 tl.set("#d-zoom", {opacity: 1}, 7.400);
+tl.fromTo("#sd-bgw", {x: 60}, {x: -620, duration: 7.500, ease: "none"}, 0);
+tl.fromTo("#sd-sh0", {scale: 0}, {scale: 1, duration: 0.55, ease: "back.out(1.8)"}, 0.15);
+tl.fromTo("#sd-sh0", {scale: 1.12}, {scale: 1, duration: 0.4, ease: "expo.out", immediateRender: false}, 2.000);
+tl.fromTo("#sd-sh0", {scale: 1.12}, {scale: 1, duration: 0.4, ease: "expo.out", immediateRender: false}, 4.000);
+tl.fromTo("#sd-sh0", {scale: 1.12}, {scale: 1, duration: 0.4, ease: "expo.out", immediateRender: false}, 6.000);
+tl.fromTo("#sd-sh1", {scale: 0}, {scale: 1, duration: 0.55, ease: "back.out(1.8)"}, 0.3);
+tl.to("#sd-sh1", {rotation: 195, duration: 7.500, ease: "none"}, 0);
+tl.fromTo("#sd-sh2", {scale: 0}, {scale: 1, duration: 0.55, ease: "back.out(1.8)"}, 0.45);
+tl.fromTo("#sd-sh2", {scale: 1.12}, {scale: 1, duration: 0.4, ease: "expo.out", immediateRender: false}, 2.000);
+tl.fromTo("#sd-sh2", {scale: 1.12}, {scale: 1, duration: 0.4, ease: "expo.out", immediateRender: false}, 4.000);
+tl.fromTo("#sd-sh2", {scale: 1.12}, {scale: 1, duration: 0.4, ease: "expo.out", immediateRender: false}, 6.000);
+tl.fromTo("#sd-sh3", {scale: 0}, {scale: 1, duration: 0.55, ease: "back.out(1.8)"}, 0.6);
+tl.fromTo("#sd-sh3", {scale: 1.12}, {scale: 1, duration: 0.4, ease: "expo.out", immediateRender: false}, 2.000);
+tl.fromTo("#sd-sh3", {scale: 1.12}, {scale: 1, duration: 0.4, ease: "expo.out", immediateRender: false}, 4.000);
+tl.fromTo("#sd-sh3", {scale: 1.12}, {scale: 1, duration: 0.4, ease: "expo.out", immediateRender: false}, 6.000);
+tl.fromTo("#sd-flcbs", {opacity: 0.55}, {opacity: 0, duration: 0.18, ease: "power2.out", immediateRender: false}, 2.660);
+tl.fromTo("#sd-flibs", {opacity: 0.55}, {opacity: 0, duration: 0.18, ease: "power2.out", immediateRender: false}, 3.940);
+tl.fromTo("#sd-flis", {opacity: 0.55}, {opacity: 0, duration: 0.18, ease: "power2.out", immediateRender: false}, 5.531);
+tl.fromTo("#sd-cam", {scale: 1.011}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 0.500);
+tl.fromTo("#sd-cam", {scale: 1.011}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 1.000);
+tl.fromTo("#sd-cam", {scale: 1.011}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 1.500);
+tl.fromTo("#sd-cam", {scale: 1.02}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 2.000);
+tl.fromTo("#sd-cam", {scale: 1.011}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 2.500);
+tl.fromTo("#sd-cam", {scale: 1.011}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 3.000);
+tl.fromTo("#sd-cam", {scale: 1.011}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 3.500);
+tl.fromTo("#sd-cam", {scale: 1.02}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 4.000);
+tl.fromTo("#sd-cam", {scale: 1.011}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 4.500);
+tl.fromTo("#sd-cam", {scale: 1.011}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 5.000);
+tl.fromTo("#sd-cam", {scale: 1.011}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 5.500);
+tl.fromTo("#sd-cam", {scale: 1.02}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 6.000);
+tl.fromTo("#sd-cam", {scale: 1.011}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 6.500);
+tl.fromTo("#sd-cam", {scale: 1.011}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 7.000);
+tl.to("#sd-shk", {keyframes: [{x: -12, y: 7.2, rotation: -0.60, scale: 1.035, duration: 0.04}, {x: -9, y: 5.4, rotation: -0.45, scale: 1.028, duration: 0.05}, {x: -6, y: 3.6, rotation: 0.30, scale: 1.02, duration: 0.06}, {x: -3, y: 1.8, rotation: 0.15, scale: 1.01, duration: 0.08}, {x: 0, y: 0, rotation: 0, scale: 1, duration: 0.14, ease: "power2.out"}]}, 2.660);
+tl.to("#sd-shk", {keyframes: [{x: -12, y: 7.2, rotation: 0.60, scale: 1.035, duration: 0.04}, {x: 9, y: -5.4, rotation: 0.45, scale: 1.028, duration: 0.05}, {x: 6, y: 3.6, rotation: 0.30, scale: 1.02, duration: 0.06}, {x: -3, y: 1.8, rotation: -0.15, scale: 1.01, duration: 0.08}, {x: 0, y: 0, rotation: 0, scale: 1, duration: 0.14, ease: "power2.out"}]}, 3.940);
+tl.to("#sd-shk", {keyframes: [{x: -12, y: -7.2, rotation: 0.60, scale: 1.035, duration: 0.04}, {x: 9, y: 5.4, rotation: 0.45, scale: 1.028, duration: 0.05}, {x: 6, y: -3.6, rotation: 0.30, scale: 1.02, duration: 0.06}, {x: -3, y: 1.8, rotation: -0.15, scale: 1.01, duration: 0.08}, {x: 0, y: 0, rotation: 0, scale: 1, duration: 0.14, ease: "power2.out"}]}, 5.531);
 window.__timelines["sd"] = tl;
 </script>
 </template>

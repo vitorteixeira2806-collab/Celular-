@@ -29,3 +29,19 @@
 ## Mais fraco / próximo passo
 - Cena dos recibos: as barras são abstratas (não há valores reais para mostrar sem inventar).
 - A pausa de 0,45 s antes da logo (silêncio dramático) deixa um quadro escuro proposital.
+
+## Rodada 2: "mais animado, mais efeitos e cores" (pedido do cliente)
+O pedido explícito vence as regras de contenção da Taste/Impeccable (a própria Impeccable:
+"the brief wins"). Adicionado, tudo determinístico:
+- câmera viva: soquinho a cada batida (120 BPM) nas partes com ritmo, mais forte no 1º tempo
+  do compasso; tremida amortecida em cada pancada (técnica do componente `camera-shake`);
+- formas coloridas por cena (círculos, quadrados, anéis, triângulo, faixas, barras do logo)
+  entrando com mola, girando ou pulsando por compasso, sempre fora das áreas de texto;
+- palavra gigante tom sobre tom deslizando ao fundo (técnica do `mk-emphasis-type`);
+- confete multicolorido em "De graça", no check e na logo (técnica do `confetti`);
+- flashes coloridos nas pancadas;
+- cortina de faixas rosa/amarelo/ciano em três cortes (camada `wipes`);
+- legenda com a palavra ativa trocando de cor a cada palavra.
+Os componentes originais do catálogo ficaram em `../video-hf-ref/registry-components/`
+como referência (puxam GSAP de CDN, por isso não entram no render).
+Avisos novos mantidos: textos saem 1–5 px da borda segura só nos quadros do soquinho de câmera.
