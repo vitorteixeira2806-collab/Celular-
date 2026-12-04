@@ -44,3 +44,37 @@
 - `hyperframes check`: 0 erros; 1 aviso mantido (início do vídeo da 1ª demo é local à cena).
 - Arquivo: 1080×1920, 1056 quadros, 35,2 s, −14 LUFS, pico real −2,5 dB; voz encontrada no MP4 com
   atraso 0 ms (correlação 0,70). Som medido, não ouvido.
+
+## Rodada 4 (v2): correções do briefing
+- Telas do celular redesenhadas em código, em português e em reais (as demos oficiais eram em
+  inglês e em dólar), com "Tela ilustrativa" embaixo. Texto sempre como camada real.
+- "+20": conta de 0 a 20 em 1 s e para; nomes em grade, inteiros, parados por ~1,6 s.
+- ENGRENZA entra como palavra inteira; CTA "Baixe grátis em muse.ai"; paleta do briefing.
+- Legendas pt-BR em `legendas.srt` (grafia corrigida: Muse, IA, Engrenza).
+
+## Rodada 5 (v3 animada): o que mudou em cada cena (listado antes do render)
+Geral: fonte Inter ExtraBold (títulos) e Inter Regular (apoio); paleta azul #0064E0, amarelo
+#FFD900, rosa #FF2E7E, verde #00E5A0, claro #F7F7F5, escuro #0B0B1A. Títulos entram palavra por
+palavra com mola, no tempo da batida. Troca de cena: zoom 1,05x + desfoque, 12 quadros, com whoosh.
+Formas do fundo flutuam devagar em todas as cenas. Sons: pop, whoosh, ding nos checks, carimbo,
+tique de digitação, confete. Respiro de 0,8 s na voz depois de "ele faz" para todo texto ficar
+legível 1,2 s. Duração: 36,0 s.
+1. Praia: palavras entram como adesivos com sombra; pincel amarelo passa atrás de "Brasil.";
+   raios de sol girando, grãos de areia subindo; selo sobe de baixo. A foto oficial é uma imagem
+   só (o mascote não é recortado), então ela entra com mola e aproxima devagar; mascote, bola e
+   bandeira não se mexem separadamente.
+2. O "M" se desenha; "Não é só um chatbot." em cinza é riscado de rosa e some; "É um agente:" entra
+   em azul com zoom; a caixa "você pede, ele faz." gira -2° e dá um pulinho no "faz".
+3. Celular entra inclinado em 3D e endireita com mola; preços deslizam um por um; selo verde do
+   menor preço solta confete; "✓ com o seu OK" com brilho e duas balançadas; "Aprovado" pulsa verde.
+4. Aviãozinho voa em arco com rastro pontilhado; formas do fundo em parallax; cada item do roteiro
+   ganha check como carimbo. (Sem fundo do Japão: o roteiro agora é Salvador, sem foto disponível.)
+5. Formulário digita sozinho, uma palavra inteira por vez, com cursor piscando; vira um check verde
+   gigante; app fecha e a notificação chega na tela de bloqueio; ao lado do texto, celular desliga
+   e engrenagens seguem girando.
+6. "+20" com mola e brilho azul; nomes vêm em duas correntes de sentidos opostos e param na grade
+   (inteiros, sem corte); confete quando chega em 20; parado ~1,6 s no fim.
+7. Pills entram em cascata com quique, depois flutuam e giram de leve; "dia a dia." ganha destaque
+   amarelo em pincel que pulsa suave (o texto não pisca).
+8. Confete caindo de cima; ENGRENZA entra com zoom e um brilho passa da esquerda para a direita;
+   botão "Baixe grátis em muse.ai" pulsa e uma seta aponta para ele; últimos 2 s parados.

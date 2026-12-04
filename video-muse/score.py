@@ -60,6 +60,62 @@ def pop():
     return np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / 0.035) + bp(RNG.standard_normal(n), 2000, 6000) * np.exp(-t / 0.006) * 0.3
 
 
+def ding():
+    n = int(0.7 * SR)
+    t = tt(n)
+    return (np.sin(2 * np.pi * 1760 * t) + 0.6 * np.sin(2 * np.pi * 2637 * t) + 0.25 * np.sin(2 * np.pi * 3520 * t)) * np.exp(-t / 0.18) * 0.6
+
+
+def stamp():
+    n = int(0.3 * SR)
+    t = tt(n)
+    thud = np.sin(2 * np.pi * np.cumsum(120 * np.exp(-t / 0.04) + 60) / SR) * np.exp(-t / 0.06)
+    click = bp(RNG.standard_normal(n), 1500, 5000) * np.exp(-t / 0.008) * 0.6
+    return np.tanh(1.5 * (thud + click))
+
+
+def tick():
+    n = int(0.03 * SR)
+    return bp(RNG.standard_normal(n), 3000, 7000) * np.exp(-tt(n) / 0.004)
+
+
+def tap():
+    n = int(0.06 * SR)
+    t = tt(n)
+    return lp(RNG.standard_normal(n), 2500) * np.exp(-t / 0.008) + np.sin(2 * np.pi * 300 * t) * np.exp(-t / 0.015) * 0.6
+
+
+def swish():
+    x = M.whoosh(0.22)
+    return x * np.hanning(len(x)) ** 0.5
+
+
+def burst():
+    out = np.zeros(int(0.5 * SR))
+    for i in range(7):
+        p = pop() * (0.5 + 0.08 * i)
+        i0 = int((0.03 * i + 0.004 * (i % 3)) * SR)
+        out[i0:i0 + len(p)] += p[: len(out) - i0]
+    return out * 0.6
+
+
+def boing():
+    n = int(0.35 * SR)
+    t = tt(n)
+    f = 260 + 380 * (t / t[-1]) + 30 * np.sin(2 * np.pi * 18 * t)
+    return np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / 0.14)
+
+
+def shine():
+    n = int(0.6 * SR)
+    t = tt(n)
+    x = np.zeros(n)
+    for i, f in enumerate((3136, 3951, 4699, 5274, 6272)):
+        i0 = int(i * 0.07 * SR)
+        x[i0:] += np.sin(2 * np.pi * f * t[: n - i0]) * np.exp(-t[: n - i0] / 0.09)
+    return x * 0.35
+
+
 def master(mix, target=-14.0):
     """HPF 28 Hz, saturação suave (tanh) e pico real em −2,5 dBTP (folga para o AAC)."""
     import pyloudnorm as pyln
@@ -121,24 +177,21 @@ def main(path):
         duck[i0:i0 + n] = np.minimum(duck[i0:i0 + n], 1 - 0.7 * np.exp(-tt(n) / 0.08))
     bass *= duck
     syn *= 0.6 + 0.4 * duck
-    # efeitos com causa na tela
-    for i, c in enumerate(tl.WHOOSH):        # três variações de whoosh alternadas
-        x = M.whoosh([0.42, 0.5, 0.36][i % 3])
-        st = np.vstack([x * np.linspace(1.2, 0.4, len(x)), x * np.linspace(0.4, 1.2, len(x))]) if i % 2 == 0 else \
-            np.vstack([x * np.linspace(0.4, 1.2, len(x)), x * np.linspace(1.2, 0.4, len(x))])
-        add(fx, st, c - [0.42, 0.5, 0.36][i % 3], 0.3)
-    pp = pop()
-    for name in ("pill", "ok", "vinte", "pt"):
-        add(fx, pp, tl.HITS[name] + 0.033, 0.32)
+    # efeitos com causa na tela: a lista vem de gen.py (sfx.json), um evento por ação visível
+    import json
+    ev = json.load(open(os.path.join(HERE, "sfx.json")))
+    SND = {"pop": pop, "ding": ding, "stamp": stamp, "tick": tick, "tap": tap, "swish": swish, "burst": burst,
+           "boing": boing, "shine": shine}
+    GAIN = {"pop": 0.3, "ding": 0.22, "stamp": 0.4, "tick": 0.18, "tap": 0.25, "swish": 0.22, "burst": 0.3,
+            "boing": 0.22, "shine": 0.16, "whoosh": 0.2}
+    for n, (t, kd) in enumerate(ev):
+        if kd == "whoosh":           # o sopro cresce até o corte
+            x = M.whoosh(0.32)
+            add(fx, x * np.hanning(len(x)) ** 0.3, t - 0.3, GAIN[kd], (-0.3, 0.3)[n % 2])
+        else:
+            add(fx, SND[kd](), t + 0.02, GAIN[kd], ((n * 37) % 9 - 4) / 10)
     for i, t in enumerate(tl.CHIPS):
-        add(fx, pop() * (0.8 + 0.1 * i), t + 0.033, 0.26, (-0.4, -0.1, 0.1, 0.4)[i])
-    # só dois acentos graves: a chegada ao Brasil e o "ele faz"
-    for name in ("brasil", "faz"):
-        add(fx, M.impact()[: int(0.6 * SR)] * 0.5, tl.HITS[name] + 0.033, 0.25)
-    # inundações de cor: um sopro curto e suave em cada troca de chão
-    for k in (3, 4, 5, 6):
-        x = M.whoosh(0.3)
-        add(fx, x * np.hanning(len(x)), tl.S[k] - 0.05, 0.14)
+        add(fx, pop() * (0.8 + 0.1 * i), t + 0.033, 0.22, (-0.4, -0.1, 0.1, 0.4)[i])
     a, b = tl.RISER
     add(fx, M.riser(b - a), a, 0.3)
     add(fx, M.impact(), tl.HITS["mark"] + 0.033, 0.8)
@@ -161,7 +214,12 @@ def main(path):
     x = hp(x, 85, 2)
     x = x + 0.2 * bp(x, 2500, 5000)
     x *= 10 ** ((-16.0 - meter.integrated_loudness(x)) / 20)
-    add(vo, x, tl.VO_START, 1.0)
+    for a, b, dst in tl.VO_SEGMENTS:     # um take só, com os respiros de tl.GAPS
+        seg = x[int(a * SR): (int(b * SR) if b is not None else len(x))].copy()
+        f = int(0.01 * SR)
+        seg[:f] *= np.linspace(0, 1, f)
+        seg[-f:] *= np.linspace(1, 0, f)
+        add(vo, seg, tl.VO_START + dst, 1.0)
     # ducking: a música abaixa enquanto há voz (envelope suave)
     env = np.abs(vo).max(axis=0)
     win = int(0.05 * SR)

@@ -1,25 +1,27 @@
 <template>
 <style>
 
-@font-face { font-family: 'SG'; font-weight: 700; src: url('assets/fonts/space-grotesk-latin-700-normal.woff') format('woff'); }
-@font-face { font-family: 'SG'; font-weight: 500; src: url('assets/fonts/space-grotesk-latin-500-normal.woff') format('woff'); }
+@font-face { font-family: 'UI'; font-weight: 700; src: url('assets/fonts/Inter-ExtraBold.otf') format('opentype'); }
+@font-face { font-family: 'UI'; font-weight: 500; src: url('assets/fonts/Inter-Regular.otf') format('opentype'); }
 
-#root { position: absolute; inset: 0; overflow: hidden; background: #F7F7F5; font-family: 'SG', sans-serif; }
+#root { position: absolute; inset: 0; overflow: hidden; background: #F7F7F5; font-family: 'UI', sans-serif; }
 .abs { position: absolute; }
 .w { display: inline-block; }
 .dz { position: absolute; }
 
 #b-m { left: 124px; top: 300px; width: 330px; }
-#b-t { left: 132px; top: 560px; color: #0A0A0A; font-size: 120px; font-weight: 700; line-height: 1.0; letter-spacing: -0.04em; }
-#b-ag { left: 132px; top: 810px; color: #0064E0; font-size: 108px; font-weight: 700; letter-spacing: -0.04em; }
-#b-faz { left: 132px; top: 938px; background: #0064E0; color: #FFFFFF; font-size: 110px; font-weight: 700; line-height: 1.02; letter-spacing: -0.04em; padding: 16px 32px 26px; }
+#b-t { left: 132px; top: 560px; color: #55555E; font-size: 120px; font-weight: 700; line-height: 1.0; letter-spacing: -0.04em; }
+.b-x { position: absolute; left: -8px; height: 13px; background: #FF2E7E; border-radius: 8px; }
+#b-ag { left: 132px; top: 560px; color: #0064E0; font-size: 104px; font-weight: 700; letter-spacing: -0.04em; }
+#b-faz { left: 132px; top: 704px; background: #0064E0; color: #FFFFFF; font-size: 110px; font-weight: 700; line-height: 1.02; letter-spacing: -0.04em; padding: 16px 32px 26px; box-shadow: 0 14px 0 rgba(10, 10, 10, 0.18); }
 #b-flood { left: 0; top: 0; width: 1080px; height: 1920px; background: #0064E0; }
 
 </style>
 <div id="root" data-composition-id="sb" data-width="1080" data-height="1920">
-<div id="sb-cam" class="abs" style="left:0;top:0;width:1080px;height:1920px"><div id="sb-shk" class="abs" style="left:0;top:0;width:1080px;height:1920px;background:#F7F7F5"><div id="sb-sh0" class="dz" data-layout-ignore style="left:770px;top:1430px;width:260px;height:260px;border-radius:50%;background:#FF2E7E"></div><div id="sb-sh1" class="dz" data-layout-ignore style="left:125px;top:1405px;width:190px;height:190px;background:#FFD900"></div><div id="sb-sh2" class="dz" data-layout-ignore style="left:525px;top:1665px;width:190px;height:190px;border-radius:50%;border:21px solid #0064E0;box-sizing:border-box"></div><div id="sb-sh3" class="dz" data-layout-ignore style="left:885px;top:135px;width:110px;height:110px;border-radius:50%;background:#19D3C5"></div>
+<div id="sb-cam" class="abs" style="left:0;top:0;width:1080px;height:1920px"><div id="sb-shk" class="abs" style="left:0;top:0;width:1080px;height:1920px;background:#F7F7F5"><div id="sb-sh0" class="dz" data-layout-ignore style="left:770px;top:1430px;width:260px;height:260px;border-radius:50%;background:#FF2E7E"></div><div id="sb-sh1" class="dz" data-layout-ignore style="left:125px;top:1405px;width:190px;height:190px;background:#FFD900"></div><div id="sb-sh2" class="dz" data-layout-ignore style="left:525px;top:1665px;width:190px;height:190px;border-radius:50%;border:21px solid #0064E0;box-sizing:border-box"></div><div id="sb-sh3" class="dz" data-layout-ignore style="left:885px;top:135px;width:110px;height:110px;border-radius:50%;background:#00E5A0"></div>
 <img id="b-m" class="abs" src="assets/media/muse_m_t.png" alt="Logo do Muse (imagem: Meta)">
-<div id="b-t" class="abs"><div><span class="w" id="b-a0">Não</span> <span class="w" id="b-a1">é</span> <span class="w" id="b-a2">só</span></div><div><span class="w" id="b-b0">um</span> <span class="w" id="b-b1">chatbot.</span></div></div>
+<div id="b-t" class="abs"><div><span class="w" id="b-a0">Não</span> <span class="w" id="b-a1">é</span> <span class="w" id="b-a2">só</span></div><div><span class="w" id="b-b0">um</span> <span class="w" id="b-b1">chatbot.</span></div>
+<div id="b-x0" class="b-x" style="top:62px;width:495px"></div><div id="b-x1" class="b-x" style="top:182px;width:697px"></div></div>
 <div id="b-ag" class="abs">É um agente:</div>
 <div id="b-faz" class="abs"><div>você pede,</div><div>ele faz.</div></div>
 <div id="b-flood" class="abs"></div>
@@ -28,31 +30,42 @@
 <script>
 const tl = gsap.timeline({ paused: true });
 
-// chega do whip: tudo sobe borrado e assenta; o "M" se desenha da esquerda para a direita
-tl.fromTo("#b-m", {clipPath: "inset(0 100% 0 0)", y: 120, filter: "blur(10px)"}, {clipPath: "inset(0 0% 0 0)", y: 0, filter: "blur(0px)", duration: 0.6, ease: "expo.out"}, 0.0);
-tl.fromTo("#b-a0", {opacity: 0, filter: "blur(6px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.16, ease: "power2.out"}, 0.250);
-tl.fromTo("#b-a1", {opacity: 0, filter: "blur(6px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.16, ease: "power2.out"}, 0.317);
-tl.fromTo("#b-a2", {opacity: 0, filter: "blur(6px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.16, ease: "power2.out"}, 0.384);
-tl.fromTo("#b-b0", {opacity: 0, filter: "blur(6px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.16, ease: "power2.out"}, 0.450);
-tl.fromTo("#b-b1", {opacity: 0, filter: "blur(6px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.16, ease: "power2.out"}, 0.517);
-tl.fromTo("#b-ag", {opacity: 0, x: 40}, {opacity: 1, x: 0, duration: 0.35, ease: "expo.out"}, 1.87);
-tl.fromTo("#b-faz", {opacity: 0}, {opacity: 1, duration: 0.05}, 3.26);
-tl.fromTo("#b-faz", {scale: 1.6, rotation: -6, transformOrigin: "30% 50%"}, {scale: 1, rotation: -2, duration: 0.45, ease: "back.out(1.5)"}, 3.26);
+// o "M" se desenha como um traço, da esquerda para a direita
+tl.fromTo("#b-m", {clipPath: "inset(0 100% 0 0)"}, {clipPath: "inset(0 0% 0 0)", duration: 0.8, ease: "power2.inOut"}, 0.05);
+tl.fromTo("#b-a0", {opacity: 0, scale: 0.5, y: 30}, {opacity: 1, scale: 1, y: 0, duration: 0.45, ease: "back.out(2.2)"}, 0.200);
+tl.fromTo("#b-a1", {opacity: 0, scale: 0.5, y: 30}, {opacity: 1, scale: 1, y: 0, duration: 0.45, ease: "back.out(2.2)"}, 0.290);
+tl.fromTo("#b-a2", {opacity: 0, scale: 0.5, y: 30}, {opacity: 1, scale: 1, y: 0, duration: 0.45, ease: "back.out(2.2)"}, 0.380);
+tl.fromTo("#b-b0", {opacity: 0, scale: 0.5, y: 30}, {opacity: 1, scale: 1, y: 0, duration: 0.45, ease: "back.out(2.2)"}, 0.470);
+tl.fromTo("#b-b1", {opacity: 0, scale: 0.5, y: 30}, {opacity: 1, scale: 1, y: 0, duration: 0.45, ease: "back.out(2.2)"}, 0.560);
+tl.fromTo("#b-x0", {scaleX: 0, transformOrigin: "0% 50%"}, {scaleX: 1, duration: 0.18, ease: "power2.out"}, 1.8);
+tl.fromTo("#b-x1", {scaleX: 0, transformOrigin: "0% 50%"}, {scaleX: 1, duration: 0.18, ease: "power2.out"}, 1.92);
+tl.to("#b-t", {opacity: 0, y: -30, filter: "blur(8px)", duration: 0.25, ease: "power2.in"}, 2.05);
+tl.fromTo("#b-ag", {opacity: 0, scale: 1.7, transformOrigin: "0% 50%"}, {opacity: 1, scale: 1, duration: 0.5, ease: "back.out(1.6)"}, 2.3);
+tl.fromTo("#b-faz", {opacity: 0, scale: 0.4, rotation: -14, transformOrigin: "30% 50%"}, {opacity: 1, scale: 1, rotation: -2, duration: 0.5, ease: "back.out(2)"}, 2.85);
+tl.fromTo("#b-faz", {y: 0}, {keyframes: [{y: -34, duration: 0.16, ease: "power2.out"}, {y: 0, duration: 0.4, ease: "bounce.out"}]}, 3.26);
 // o azul do "M" vira o mundo seguinte
 gsap.set("#b-flood", {opacity: 0});
-tl.set("#b-flood", {opacity: 1}, 3.307);
-tl.fromTo("#b-flood", {clipPath: "circle(0px at 285px 430px)"}, {clipPath: "circle(2300px at 285px 430px)", duration: 0.45, ease: "power3.in"}, 3.317);
+tl.set("#b-flood", {opacity: 1}, 4.107);
+tl.fromTo("#b-flood", {clipPath: "circle(0px at 285px 430px)"}, {clipPath: "circle(2300px at 285px 430px)", duration: 0.45, ease: "power3.in"}, 4.117);
 
 tl.fromTo("#sb-sh0", {scale: 0}, {scale: 1, duration: 0.55, ease: "back.out(1.8)"}, 0.2);
+tl.fromTo("#sb-sh0", {y: 0}, {y: 22, duration: 1.4, ease: "sine.inOut", yoyo: true, repeat: 1}, 0.75);
 tl.fromTo("#sb-sh0", {scale: 1.05}, {scale: 1, duration: 0.6, ease: "sine.out", immediateRender: false}, 2.000);
+tl.fromTo("#sb-sh0", {scale: 1.05}, {scale: 1, duration: 0.6, ease: "sine.out", immediateRender: false}, 4.000);
 tl.fromTo("#sb-sh1", {scale: 0}, {scale: 1, duration: 0.55, ease: "back.out(1.8)"}, 0.35);
-tl.to("#sb-sh1", {rotation: 90, duration: 3.767, ease: "none"}, 0);
+tl.fromTo("#sb-sh1", {y: 0}, {y: -22, duration: 1.65, ease: "sine.inOut", yoyo: true, repeat: 1}, 0.90);
+tl.to("#sb-sh1", {rotation: 110, duration: 4.567, ease: "none"}, 0);
 tl.fromTo("#sb-sh2", {scale: 0}, {scale: 1, duration: 0.55, ease: "back.out(1.8)"}, 0.5);
+tl.fromTo("#sb-sh2", {y: 0}, {y: 22, duration: 1.9, ease: "sine.inOut", yoyo: true, repeat: 0}, 1.05);
 tl.fromTo("#sb-sh2", {scale: 1.05}, {scale: 1, duration: 0.6, ease: "sine.out", immediateRender: false}, 2.000);
+tl.fromTo("#sb-sh2", {scale: 1.05}, {scale: 1, duration: 0.6, ease: "sine.out", immediateRender: false}, 4.000);
 tl.fromTo("#sb-sh3", {scale: 0}, {scale: 1, duration: 0.55, ease: "back.out(1.8)"}, 0.6);
+tl.fromTo("#sb-sh3", {y: 0}, {y: -22, duration: 1.4, ease: "sine.inOut", yoyo: true, repeat: 1}, 1.15);
 tl.fromTo("#sb-sh3", {scale: 1.05}, {scale: 1, duration: 0.6, ease: "sine.out", immediateRender: false}, 2.000);
+tl.fromTo("#sb-sh3", {scale: 1.05}, {scale: 1, duration: 0.6, ease: "sine.out", immediateRender: false}, 4.000);
 
 
+tl.fromTo("#sb-cam", {scale: 1.05, filter: "blur(8px)"}, {scale: 1, filter: "blur(0px)", duration: 0.4, ease: "power2.out"}, 0);
 window.__timelines["sb"] = tl;
 </script>
 </template>

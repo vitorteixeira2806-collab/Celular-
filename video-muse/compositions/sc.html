@@ -1,10 +1,10 @@
 <template>
 <style>
 
-@font-face { font-family: 'SG'; font-weight: 700; src: url('assets/fonts/space-grotesk-latin-700-normal.woff') format('woff'); }
-@font-face { font-family: 'SG'; font-weight: 500; src: url('assets/fonts/space-grotesk-latin-500-normal.woff') format('woff'); }
+@font-face { font-family: 'UI'; font-weight: 700; src: url('assets/fonts/Inter-ExtraBold.otf') format('opentype'); }
+@font-face { font-family: 'UI'; font-weight: 500; src: url('assets/fonts/Inter-Regular.otf') format('opentype'); }
 
-#root { position: absolute; inset: 0; overflow: hidden; background: #0064E0; font-family: 'SG', sans-serif; }
+#root { position: absolute; inset: 0; overflow: hidden; background: #0064E0; font-family: 'UI', sans-serif; }
 .abs { position: absolute; }
 .w { display: inline-block; }
 .dz { position: absolute; }
@@ -41,7 +41,7 @@
 #sc-ph { left: 132px; top: 300px; width: 420px; height: 880px; border-radius: 63px; overflow: hidden; background: #FFFFFF;
   border: 10px solid #0A0A0A; box-sizing: border-box; }
 #sc-lbl { left: 132px; top: 1192px; width: 420px; text-align: center; color: #FFFFFF; opacity: 0.8; font-size: 28px; font-weight: 500; }
-#sc-t { left: 598px; top: 320px; width: 278px; color: #FFFFFF; font-size: 66px; font-weight: 700; line-height: 1.02; letter-spacing: -0.04em; }
+#sc-t { left: 598px; top: 320px; width: 278px; color: #FFFFFF; font-size: 64px; font-weight: 700; line-height: 1.02; letter-spacing: -0.04em; }
 #sc-s { left: 598px; width: 278px; color: #FFFFFF; font-size: 34px; font-weight: 500; line-height: 1.22; }
 
 </style>
@@ -66,32 +66,88 @@
 <div id="sc-lbl" class="abs">Tela ilustrativa</div>
 <div id="sc-txt" class="abs" style="left:0;top:0;width:1080px;height:1920px">
 <div id="sc-t" class="abs"><div><span class="w" id="sc-w0_0">Compara</span></div><div><span class="w" id="sc-w1_0">preços</span> <span class="w" id="sc-w1_1">e</span></div><div><span class="w" id="sc-w2_0">compra.</span></div></div>
-<div id="sc-s" class="abs" style="top:547px">Antes de pagar ou mandar um <span style="white-space:nowrap">e-mail</span>, ele pede a sua aprovação.</div>
-<div id="sc-ok" class="abs" style="left:586px;top:760px;display:flex;align-items:center;gap:14px;background:#FFFFFF;color:#0A0A0A;font-size:40px;font-weight:700;padding:14px 26px 16px 16px;border-radius:999px"><svg width="52" height="52" viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="#34C778"/><path d="M11 21 L17.5 27 L29 14" fill="none" stroke="#0A0A0A" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>com o seu OK</span></div>
+<div id="sc-s" class="abs" style="top:541px">Antes de pagar ou mandar um <span style="white-space:nowrap">e-mail</span>, ele pede a sua aprovação.</div>
+<div id="sc-ok" class="abs" style="left:586px;top:760px;display:flex;align-items:center;gap:14px;background:#FFFFFF;color:#0A0A0A;font-size:40px;font-weight:700;padding:14px 26px 16px 16px;border-radius:999px"><svg width="52" height="52" viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="#34C778"/><path d="M11 21 L17.5 27 L29 14" fill="none" stroke="#0A0A0A" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>com o seu OK</span></div><div id="sc-ck0" class="dz" data-layout-ignore style="left:479px;top:720px;width:14px;height:24px;background:#FF2E7E;border-radius:50%;opacity:0"></div><div id="sc-ck1" class="dz" data-layout-ignore style="left:479px;top:720px;width:14px;height:24px;background:#FFD900;border-radius:3px;opacity:0"></div><div id="sc-ck2" class="dz" data-layout-ignore style="left:477px;top:723px;width:18px;height:18px;background:#00E5A0;border-radius:3px;opacity:0"></div><div id="sc-ck3" class="dz" data-layout-ignore style="left:476px;top:726px;width:20px;height:12px;background:#9BFF6A;border-radius:3px;opacity:0"></div><div id="sc-ck4" class="dz" data-layout-ignore style="left:477px;top:723px;width:18px;height:18px;background:#0064E0;border-radius:3px;opacity:0"></div><div id="sc-ck5" class="dz" data-layout-ignore style="left:477px;top:723px;width:18px;height:18px;background:#FF5A1F;border-radius:50%;opacity:0"></div><div id="sc-ck6" class="dz" data-layout-ignore style="left:477px;top:723px;width:18px;height:18px;background:#FFFFFF;border-radius:3px;opacity:0"></div><div id="sc-ck7" class="dz" data-layout-ignore style="left:481px;top:717px;width:10px;height:30px;background:#FF2E7E;border-radius:3px;opacity:0"></div><div id="sc-ck8" class="dz" data-layout-ignore style="left:479px;top:720px;width:14px;height:24px;background:#FFD900;border-radius:3px;opacity:0"></div><div id="sc-ck9" class="dz" data-layout-ignore style="left:479px;top:720px;width:14px;height:24px;background:#00E5A0;border-radius:3px;opacity:0"></div><div id="sc-ck10" class="dz" data-layout-ignore style="left:476px;top:726px;width:20px;height:12px;background:#9BFF6A;border-radius:50%;opacity:0"></div><div id="sc-ck11" class="dz" data-layout-ignore style="left:479px;top:720px;width:14px;height:24px;background:#0064E0;border-radius:3px;opacity:0"></div><div id="sc-ck12" class="dz" data-layout-ignore style="left:476px;top:726px;width:20px;height:12px;background:#FF5A1F;border-radius:3px;opacity:0"></div><div id="sc-ck13" class="dz" data-layout-ignore style="left:477px;top:723px;width:18px;height:18px;background:#FFFFFF;border-radius:3px;opacity:0"></div><div id="sc-ck14" class="dz" data-layout-ignore style="left:481px;top:717px;width:10px;height:30px;background:#FF2E7E;border-radius:3px;opacity:0"></div><div id="sc-ck15" class="dz" data-layout-ignore style="left:481px;top:717px;width:10px;height:30px;background:#FFD900;border-radius:50%;opacity:0"></div><div id="sc-ck16" class="dz" data-layout-ignore style="left:477px;top:723px;width:18px;height:18px;background:#00E5A0;border-radius:3px;opacity:0"></div><div id="sc-ck17" class="dz" data-layout-ignore style="left:479px;top:720px;width:14px;height:24px;background:#9BFF6A;border-radius:3px;opacity:0"></div>
 </div>
 </div></div>
 </div>
 <script>
 const tl = gsap.timeline({ paused: true });
-tl.fromTo("#sc-ph", {y: 280, opacity: 0, filter: "blur(14px)"}, {y: 0, opacity: 1, filter: "blur(0px)", duration: 0.6, ease: "expo.out"}, 0.05);
-tl.fromTo("#sc-w0_0", {opacity: 0, filter: "blur(6px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.16, ease: "power2.out"}, 0.250);
-tl.fromTo("#sc-w1_0", {opacity: 0, filter: "blur(6px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.16, ease: "power2.out"}, 0.330);
-tl.fromTo("#sc-w1_1", {opacity: 0, filter: "blur(6px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.16, ease: "power2.out"}, 0.397);
-tl.fromTo("#sc-w2_0", {opacity: 0, filter: "blur(6px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.16, ease: "power2.out"}, 0.490);
-tl.fromTo("#sc-s", {opacity: 0, y: 16}, {opacity: 1, y: 0, duration: 0.45, ease: "expo.out"}, 0.82);
+tl.fromTo("#sc-ph", {y: 260, opacity: 0, rotationY: -38, rotationX: 14, transformPerspective: 1400, transformOrigin: "50% 50%"}, {y: 0, opacity: 1, rotationY: 0, rotationX: 0, duration: 0.9, ease: "back.out(1.5)"}, 0.05);
+tl.fromTo("#sc-w0_0", {opacity: 0, scale: 0.5, y: 30}, {opacity: 1, scale: 1, y: 0, duration: 0.45, ease: "back.out(2.2)"}, 0.383);
+tl.fromTo("#sc-w1_0", {opacity: 0, scale: 0.5, y: 30}, {opacity: 1, scale: 1, y: 0, duration: 0.45, ease: "back.out(2.2)"}, 0.473);
+tl.fromTo("#sc-w1_1", {opacity: 0, scale: 0.5, y: 30}, {opacity: 1, scale: 1, y: 0, duration: 0.45, ease: "back.out(2.2)"}, 0.563);
+tl.fromTo("#sc-w2_0", {opacity: 0, scale: 0.5, y: 30}, {opacity: 1, scale: 1, y: 0, duration: 0.45, ease: "back.out(2.2)"}, 0.653);
+tl.fromTo("#sc-s", {opacity: 0, y: 16}, {opacity: 1, y: 0, duration: 0.45, ease: "expo.out"}, 0.95);
 
 tl.fromTo("#sc-ok", {opacity: 0}, {opacity: 1, duration: 0.05}, 3.703);
 tl.fromTo("#sc-ok", {scale: 0.4, transformOrigin: "10% 50%"}, {scale: 1, duration: 0.45, ease: "back.out(1.8)"}, 3.703);
+// brilho e duas balançadas
+tl.fromTo("#sc-ok", {boxShadow: "0 0 0px 0px rgba(255,255,255,0.0)"}, {keyframes: [{boxShadow: "0 0 50px 16px rgba(255,255,255,0.75)", duration: 0.25}, {boxShadow: "0 0 0px 0px rgba(255,255,255,0.0)", duration: 0.6}]}, 3.90);
+tl.fromTo("#sc-ok", {rotation: 0}, {keyframes: [{rotation: -6, duration: 0.1}, {rotation: 6, duration: 0.12}, {rotation: -6, duration: 0.12}, {rotation: 6, duration: 0.12}, {rotation: 0, duration: 0.14}]}, 4.15);
 // aproxima a tela no momento da confirmação da compra
 tl.to("#sc-ph", {scale: 1.06, transformOrigin: "0% 100%", duration: 0.5, ease: "power2.inOut"}, 3.35);
 tl.to("#sc-ph", {scale: 1, duration: 0.4, ease: "power2.inOut"}, 5.280);
 // faixas coloridas levam à próxima cena
-
+tl.set("#sc-ck0", {opacity: 1}, 1.950);
+tl.fromTo("#sc-ck0", {x: 0, y: 0, rotation: 0, scale: 0.4}, {keyframes: [{x: 39, y: -109, rotation: -238, scale: 1, duration: 0.32, ease: "power3.out"}, {x: 66, y: 411, rotation: -795, duration: 1.25, ease: "power1.in"}]}, 1.950);
+tl.to("#sc-ck0", {opacity: 0, duration: 0.3}, 3.250);
+tl.set("#sc-ck1", {opacity: 1}, 1.950);
+tl.fromTo("#sc-ck1", {x: 0, y: 0, rotation: 0, scale: 0.4}, {keyframes: [{x: 52, y: -117, rotation: -146, scale: 1, duration: 0.32, ease: "power3.out"}, {x: 87, y: 403, rotation: -485, duration: 1.25, ease: "power1.in"}]}, 1.950);
+tl.to("#sc-ck1", {opacity: 0, duration: 0.3}, 3.250);
+tl.set("#sc-ck2", {opacity: 1}, 1.950);
+tl.fromTo("#sc-ck2", {x: 0, y: 0, rotation: 0, scale: 0.4}, {keyframes: [{x: -22, y: -64, rotation: -75, scale: 1, duration: 0.32, ease: "power3.out"}, {x: -37, y: 456, rotation: -249, duration: 1.25, ease: "power1.in"}]}, 1.950);
+tl.to("#sc-ck2", {opacity: 0, duration: 0.3}, 3.250);
+tl.set("#sc-ck3", {opacity: 1}, 1.950);
+tl.fromTo("#sc-ck3", {x: 0, y: 0, rotation: 0, scale: 0.4}, {keyframes: [{x: -19, y: -71, rotation: -104, scale: 1, duration: 0.32, ease: "power3.out"}, {x: -32, y: 449, rotation: -345, duration: 1.25, ease: "power1.in"}]}, 1.950);
+tl.to("#sc-ck3", {opacity: 0, duration: 0.3}, 3.250);
+tl.set("#sc-ck4", {opacity: 1}, 1.950);
+tl.fromTo("#sc-ck4", {x: 0, y: 0, rotation: 0, scale: 0.4}, {keyframes: [{x: -91, y: -56, rotation: -98, scale: 1, duration: 0.32, ease: "power3.out"}, {x: -151, y: 464, rotation: -327, duration: 1.25, ease: "power1.in"}]}, 1.950);
+tl.to("#sc-ck4", {opacity: 0, duration: 0.3}, 3.250);
+tl.set("#sc-ck5", {opacity: 1}, 1.950);
+tl.fromTo("#sc-ck5", {x: 0, y: 0, rotation: 0, scale: 0.4}, {keyframes: [{x: -56, y: -52, rotation: 245, scale: 1, duration: 0.32, ease: "power3.out"}, {x: -93, y: 468, rotation: 816, duration: 1.25, ease: "power1.in"}]}, 1.950);
+tl.to("#sc-ck5", {opacity: 0, duration: 0.3}, 3.250);
+tl.set("#sc-ck6", {opacity: 1}, 1.950);
+tl.fromTo("#sc-ck6", {x: 0, y: 0, rotation: 0, scale: 0.4}, {keyframes: [{x: -38, y: -65, rotation: -108, scale: 1, duration: 0.32, ease: "power3.out"}, {x: -63, y: 455, rotation: -360, duration: 1.25, ease: "power1.in"}]}, 1.950);
+tl.to("#sc-ck6", {opacity: 0, duration: 0.3}, 3.250);
+tl.set("#sc-ck7", {opacity: 1}, 1.950);
+tl.fromTo("#sc-ck7", {x: 0, y: 0, rotation: 0, scale: 0.4}, {keyframes: [{x: 123, y: -32, rotation: 76, scale: 1, duration: 0.32, ease: "power3.out"}, {x: 206, y: 488, rotation: 254, duration: 1.25, ease: "power1.in"}]}, 1.950);
+tl.to("#sc-ck7", {opacity: 0, duration: 0.3}, 3.250);
+tl.set("#sc-ck8", {opacity: 1}, 1.950);
+tl.fromTo("#sc-ck8", {x: 0, y: 0, rotation: 0, scale: 0.4}, {keyframes: [{x: -57, y: -42, rotation: -138, scale: 1, duration: 0.32, ease: "power3.out"}, {x: -96, y: 478, rotation: -459, duration: 1.25, ease: "power1.in"}]}, 1.950);
+tl.to("#sc-ck8", {opacity: 0, duration: 0.3}, 3.250);
+tl.set("#sc-ck9", {opacity: 1}, 1.950);
+tl.fromTo("#sc-ck9", {x: 0, y: 0, rotation: 0, scale: 0.4}, {keyframes: [{x: 30, y: -109, rotation: 133, scale: 1, duration: 0.32, ease: "power3.out"}, {x: 51, y: 411, rotation: 445, duration: 1.25, ease: "power1.in"}]}, 1.950);
+tl.to("#sc-ck9", {opacity: 0, duration: 0.3}, 3.250);
+tl.set("#sc-ck10", {opacity: 1}, 1.950);
+tl.fromTo("#sc-ck10", {x: 0, y: 0, rotation: 0, scale: 0.4}, {keyframes: [{x: -5, y: -84, rotation: -166, scale: 1, duration: 0.32, ease: "power3.out"}, {x: -8, y: 436, rotation: -552, duration: 1.25, ease: "power1.in"}]}, 1.950);
+tl.to("#sc-ck10", {opacity: 0, duration: 0.3}, 3.250);
+tl.set("#sc-ck11", {opacity: 1}, 1.950);
+tl.fromTo("#sc-ck11", {x: 0, y: 0, rotation: 0, scale: 0.4}, {keyframes: [{x: -127, y: -42, rotation: 260, scale: 1, duration: 0.32, ease: "power3.out"}, {x: -211, y: 478, rotation: 866, duration: 1.25, ease: "power1.in"}]}, 1.950);
+tl.to("#sc-ck11", {opacity: 0, duration: 0.3}, 3.250);
+tl.set("#sc-ck12", {opacity: 1}, 1.950);
+tl.fromTo("#sc-ck12", {x: 0, y: 0, rotation: 0, scale: 0.4}, {keyframes: [{x: 51, y: -34, rotation: -145, scale: 1, duration: 0.32, ease: "power3.out"}, {x: 84, y: 486, rotation: -482, duration: 1.25, ease: "power1.in"}]}, 1.950);
+tl.to("#sc-ck12", {opacity: 0, duration: 0.3}, 3.250);
+tl.set("#sc-ck13", {opacity: 1}, 1.950);
+tl.fromTo("#sc-ck13", {x: 0, y: 0, rotation: 0, scale: 0.4}, {keyframes: [{x: -15, y: -112, rotation: -96, scale: 1, duration: 0.32, ease: "power3.out"}, {x: -25, y: 408, rotation: -319, duration: 1.25, ease: "power1.in"}]}, 1.950);
+tl.to("#sc-ck13", {opacity: 0, duration: 0.3}, 3.250);
+tl.set("#sc-ck14", {opacity: 1}, 1.950);
+tl.fromTo("#sc-ck14", {x: 0, y: 0, rotation: 0, scale: 0.4}, {keyframes: [{x: 123, y: -46, rotation: 173, scale: 1, duration: 0.32, ease: "power3.out"}, {x: 205, y: 474, rotation: 578, duration: 1.25, ease: "power1.in"}]}, 1.950);
+tl.to("#sc-ck14", {opacity: 0, duration: 0.3}, 3.250);
+tl.set("#sc-ck15", {opacity: 1}, 1.950);
+tl.fromTo("#sc-ck15", {x: 0, y: 0, rotation: 0, scale: 0.4}, {keyframes: [{x: 48, y: -48, rotation: -242, scale: 1, duration: 0.32, ease: "power3.out"}, {x: 80, y: 472, rotation: -807, duration: 1.25, ease: "power1.in"}]}, 1.950);
+tl.to("#sc-ck15", {opacity: 0, duration: 0.3}, 3.250);
+tl.set("#sc-ck16", {opacity: 1}, 1.950);
+tl.fromTo("#sc-ck16", {x: 0, y: 0, rotation: 0, scale: 0.4}, {keyframes: [{x: -25, y: -131, rotation: 139, scale: 1, duration: 0.32, ease: "power3.out"}, {x: -42, y: 389, rotation: 465, duration: 1.25, ease: "power1.in"}]}, 1.950);
+tl.to("#sc-ck16", {opacity: 0, duration: 0.3}, 3.250);
+tl.set("#sc-ck17", {opacity: 1}, 1.950);
+tl.fromTo("#sc-ck17", {x: 0, y: 0, rotation: 0, scale: 0.4}, {keyframes: [{x: 79, y: -32, rotation: 134, scale: 1, duration: 0.32, ease: "power3.out"}, {x: 132, y: 488, rotation: 446, duration: 1.25, ease: "power1.in"}]}, 1.950);
+tl.to("#sc-ck17", {opacity: 0, duration: 0.3}, 3.250);
 tl.fromTo("#sc-q", {opacity: 0, y: 18}, {opacity: 1, y: 0, duration: 0.35, ease: "expo.out"}, 0.550);
 tl.fromTo("#sc-st", {opacity: 0, y: 18}, {opacity: 1, y: 0, duration: 0.35, ease: "expo.out"}, 1.000);
-tl.fromTo("#sc-r0", {opacity: 0, y: 18}, {opacity: 1, y: 0, duration: 0.35, ease: "expo.out"}, 1.250);
-tl.fromTo("#sc-r1", {opacity: 0, y: 18}, {opacity: 1, y: 0, duration: 0.35, ease: "expo.out"}, 1.400);
-tl.fromTo("#sc-r2", {opacity: 0, y: 18}, {opacity: 1, y: 0, duration: 0.35, ease: "expo.out"}, 1.550);
+tl.fromTo("#sc-r0", {opacity: 0, x: 120}, {opacity: 1, x: 0, duration: 0.45, ease: "back.out(1.6)"}, 1.20);
+tl.fromTo("#sc-r1", {opacity: 0, x: 120}, {opacity: 1, x: 0, duration: 0.45, ease: "back.out(1.6)"}, 1.38);
+tl.fromTo("#sc-r2", {opacity: 0, x: 120}, {opacity: 1, x: 0, duration: 0.45, ease: "back.out(1.6)"}, 1.56);
 tl.fromTo("#sc-ck", {opacity: 0, scale: 0.3}, {opacity: 1, scale: 1, duration: 0.35, ease: "back.out(2.2)"}, 1.85);
 tl.fromTo("#sc-dim", {opacity: 0}, {opacity: 1, duration: 0.3}, 2.45);
 gsap.set("#sc-sh", {opacity: 0});
@@ -102,21 +158,28 @@ tl.fromTo("#sc-tap", {opacity: 1, scale: 0.2}, {opacity: 0, scale: 1.8, duration
 tl.fromTo("#sc-yes", {backgroundColor: "#0064E0"}, {backgroundColor: "#12A150", duration: 0.25}, 3.703);
 tl.to("#sc-y1", {opacity: 0, duration: 0.15}, 3.703);
 tl.to("#sc-y2", {opacity: 1, duration: 0.2}, 3.803);
+tl.fromTo("#sc-yes", {scale: 1, boxShadow: "0 0 0px 0px rgba(18,161,80,0)"}, {scale: 1.07, boxShadow: "0 0 26px 6px rgba(18,161,80,0.6)", duration: 0.22, ease: "sine.inOut", yoyo: true, repeat: 3}, 4.003);
 gsap.set("#sc-sh", {y: 360}); gsap.set("#sc-dim", {opacity: 0});
 tl.to("#sc-txt", {opacity: 0, filter: "blur(8px)", duration: 0.2, ease: "power2.in"}, 5.480);
 tl.fromTo("#sc-sh0", {scale: 0}, {scale: 1, duration: 0.55, ease: "back.out(1.8)"}, 0.2);
-tl.fromTo("#sc-sh0", {scale: 1.05}, {scale: 1, duration: 0.6, ease: "sine.out", immediateRender: false}, 2.233);
-tl.fromTo("#sc-sh0", {scale: 1.05}, {scale: 1, duration: 0.6, ease: "sine.out", immediateRender: false}, 4.233);
+tl.fromTo("#sc-sh0", {y: 0}, {y: 22, duration: 1.4, ease: "sine.inOut", yoyo: true, repeat: 2}, 0.75);
+tl.fromTo("#sc-sh0", {scale: 1.05}, {scale: 1, duration: 0.6, ease: "sine.out", immediateRender: false}, 1.433);
+tl.fromTo("#sc-sh0", {scale: 1.05}, {scale: 1, duration: 0.6, ease: "sine.out", immediateRender: false}, 3.433);
 tl.fromTo("#sc-sh1", {scale: 0}, {scale: 1, duration: 0.55, ease: "back.out(1.8)"}, 0.35);
+tl.fromTo("#sc-sh1", {y: 0}, {y: -22, duration: 1.65, ease: "sine.inOut", yoyo: true, repeat: 1}, 0.90);
 tl.to("#sc-sh1", {rotation: -125, duration: 5.700, ease: "none"}, 0);
 tl.fromTo("#sc-sh2", {scale: 0}, {scale: 1, duration: 0.55, ease: "back.out(1.8)"}, 0.5);
-tl.fromTo("#sc-sh2", {scale: 1.05}, {scale: 1, duration: 0.6, ease: "sine.out", immediateRender: false}, 2.233);
-tl.fromTo("#sc-sh2", {scale: 1.05}, {scale: 1, duration: 0.6, ease: "sine.out", immediateRender: false}, 4.233);
+tl.fromTo("#sc-sh2", {y: 0}, {y: 22, duration: 1.9, ease: "sine.inOut", yoyo: true, repeat: 1}, 1.05);
+tl.fromTo("#sc-sh2", {scale: 1.05}, {scale: 1, duration: 0.6, ease: "sine.out", immediateRender: false}, 1.433);
+tl.fromTo("#sc-sh2", {scale: 1.05}, {scale: 1, duration: 0.6, ease: "sine.out", immediateRender: false}, 3.433);
 tl.fromTo("#sc-sh3", {scale: 0}, {scale: 1, duration: 0.55, ease: "back.out(1.8)"}, 0.6);
-tl.fromTo("#sc-sh3", {scale: 1.05}, {scale: 1, duration: 0.6, ease: "sine.out", immediateRender: false}, 2.233);
-tl.fromTo("#sc-sh3", {scale: 1.05}, {scale: 1, duration: 0.6, ease: "sine.out", immediateRender: false}, 4.233);
+tl.fromTo("#sc-sh3", {y: 0}, {y: -22, duration: 1.4, ease: "sine.inOut", yoyo: true, repeat: 2}, 1.15);
+tl.fromTo("#sc-sh3", {scale: 1.05}, {scale: 1, duration: 0.6, ease: "sine.out", immediateRender: false}, 1.433);
+tl.fromTo("#sc-sh3", {scale: 1.05}, {scale: 1, duration: 0.6, ease: "sine.out", immediateRender: false}, 3.433);
 
 
+tl.fromTo("#sc-cam", {scale: 1.05, filter: "blur(8px)"}, {scale: 1, filter: "blur(0px)", duration: 0.4, ease: "power2.out"}, 0);
+tl.to("#sc-cam", {scale: 1.04, filter: "blur(8px)", opacity: 0.85, duration: 0.2, ease: "power2.in"}, 5.500);
 window.__timelines["sc"] = tl;
 </script>
 </template>

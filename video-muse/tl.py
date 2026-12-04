@@ -73,11 +73,26 @@ for i in IDX[1:]:
     S.append(round(VO_START + cut, 3))
 S.append(VO_START + SPEECH_OFF + END_HOLD)
 S = [round(round(float(x) * FPS) / FPS, 4) for x in S]     # cortes no quadro exato
+
+# respiros: silêncio extra inserido no corte da cena k (a cena anterior fica mais longa), para cada
+# frase ficar legível 1,2 s depois de completa. O corte já cai numa pausa da fala, então não há emenda.
+GAPS = {2: 0.8}
+S_SRC = S[:]
+_add = [sum(g for kk, g in GAPS.items() if kk <= k) for k in range(len(S))]
+S = [round(s + a, 4) for s, a in zip(S, _add)]
+# trechos da locução: (início na fonte, fim na fonte, início no vídeo)
+VO_SEGMENTS = []
+for k in range(len(S) - 1):
+    if k == 0 or k in GAPS:
+        VO_SEGMENTS.append([S_SRC[k], None, S[k]])
+for i in range(len(VO_SEGMENTS) - 1):
+    VO_SEGMENTS[i][1] = VO_SEGMENTS[i + 1][0]
 DUR = S[-1]
 SCENE_OF_WORD = []
 for k in range(len(IDX)):
     end = IDX[k + 1] if k + 1 < len(IDX) else len(WORDS)
     SCENE_OF_WORD += [k] * (end - IDX[k])
+WORDS = [dict(w, start=w["start"] + _add[SCENE_OF_WORD[i]], end=w["end"] + _add[SCENE_OF_WORD[i]]) for i, w in enumerate(WORDS)]
 
 
 def wt(k, word, nth=0, end=False):
@@ -107,5 +122,6 @@ RISER = (S[7] - 1.2, S[7])
 
 if __name__ == "__main__":
     print("cenas", S, "duração", DUR)
+    print("trechos de voz", VO_SEGMENTS)
     print("durações", [round(b - a, 2) for a, b in zip(S, S[1:])])
     print({k: round(v, 2) for k, v in HITS.items()})
