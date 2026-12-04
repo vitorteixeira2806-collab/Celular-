@@ -1,0 +1,92 @@
+[
+  {
+    "text": "Ele",
+    "start": 0.19,
+    "end": 0.25,
+    "id": "w0"
+  },
+  {
+    "text": "compara",
+    "start": 0.25,
+    "end": 0.75,
+    "id": "w1"
+  },
+  {
+    "text": "preços",
+    "start": 0.84,
+    "end": 1.29,
+    "id": "w2"
+  },
+  {
+    "text": "e",
+    "start": 1.37,
+    "end": 1.41,
+    "id": "w3"
+  },
+  {
+    "text": "faz",
+    "start": 1.41,
+    "end": 1.66,
+    "id": "w4"
+  },
+  {
+    "text": "compras,",
+    "start": 1.66,
+    "end": 2.4,
+    "id": "w5"
+  },
+  {
+    "text": "mas",
+    "start": 2.44,
+    "end": 2.58,
+    "id": "w6"
+  },
+  {
+    "text": "sempre",
+    "start": 2.58,
+    "end": 2.94,
+    "id": "w7"
+  },
+  {
+    "text": "pede",
+    "start": 2.94,
+    "end": 3.18,
+    "id": "w8"
+  },
+  {
+    "text": "a",
+    "start": 3.18,
+    "end": 3.24,
+    "id": "w9"
+  },
+  {
+    "text": "sua",
+    "start": 3.24,
+    "end": 3.41,
+    "id": "w10"
+  },
+  {
+    "text": "aprovação",
+    "start": 3.43,
+    "end": 4,
+    "id": "w11"
+  },
+  {
+    "text": "antes",
+    "start": 4,
+    "end": 4.41,
+    "id": "w12"
+  },
+  {
+    "text": "de",
+    "start": 4.41,
+    "end": 4.56,
+    "id": "w13"
+  },
+  {
+    "text": "pagar.",
+    "start": 4.56,
+    "end": 5,
+    "id": "w14"
+  }
+]

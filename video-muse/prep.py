@@ -15,12 +15,16 @@ from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC, OUT = os.path.join(HERE, "src"), os.path.join(HERE, "assets", "media")
 
-# demos: (arquivo, recorte do celular x,y,w,h, início na fonte, duração na fonte, velocidade)
-CLIPS = {
-    "shopping": ("Muse_Shopping.mp4", (574, 28, 770, 1614), 9.6, 9.2, 2.0),
-    "japan": ("Muse_Japan.mp4", (288, 16, 384, 804), 5.5, 9.25, 2.5),
-    "fieldtrip": ("Muse_FieldTrip.mp4", (288, 16, 384, 804), 5.6, 9.25, 2.5),
+import tl
+
+# demos: (arquivo, recorte do celular x,y,w,h, início na fonte, duração na fonte, cena)
+# a velocidade é calculada para o trecho preencher a cena (o vídeo entra 0,3 s após o corte)
+_CL = {
+    "shopping": ("Muse_Shopping.mp4", (574, 28, 770, 1614), 9.6, 9.2, 2),
+    "japan": ("Muse_Japan.mp4", (288, 16, 384, 804), 5.5, 9.25, 3),
+    "fieldtrip": ("Muse_FieldTrip.mp4", (288, 16, 384, 804), 5.6, 9.25, 4),
 }
+CLIPS = {n: (f, box, ss, dur, dur / (tl.S[k + 1] - tl.S[k] - 0.3)) for n, (f, box, ss, dur, k) in _CL.items()}
 PHONE_W = 640  # resolução de trabalho (a tela aparece a ~450 px e aproxima 1,4x)
 
 

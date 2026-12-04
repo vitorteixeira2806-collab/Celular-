@@ -17,7 +17,7 @@
 </style>
 <div id="root" data-composition-id="se" data-width="1080" data-height="1920">
 <div id="se-cam" class="abs" style="left:0;top:0;width:1080px;height:1920px"><div id="se-shk" class="abs" style="left:0;top:0;width:1080px;height:1920px;background:#FF5FA2"><div id="se-sh0" class="dz" data-layout-ignore style="left:750px;top:1450px;width:260px;height:260px;border-radius:50%;background:#FFD23F"></div><div id="se-sh1" class="dz" data-layout-ignore style="left:125px;top:1425px;width:190px;height:190px;background:#0169E7"></div><div id="se-sh2" class="dz" data-layout-ignore style="left:505px;top:1665px;width:190px;height:190px;border-radius:50%;border:21px solid #0A0A0A;box-sizing:border-box"></div><div id="se-sh3" class="dz" data-layout-ignore style="left:915px;top:145px;width:90px;height:90px;border-radius:50%;background:#0169E7"></div>
-<div id="se-ph" class="abs"><video id="se-vid" class="clip" src="assets/media/fieldtrip.mp4" muted playsinline data-start="0.3" data-duration="3.70" data-track-index="0"></video></div>
+<div id="se-ph" class="abs"><video id="se-vid" class="clip" src="assets/media/fieldtrip.mp4" muted playsinline data-start="0.3" data-duration="4.45" data-track-index="0"></video></div>
 <div id="se-t" class="abs"><div><span class="w" id="se-w0_0">Preenche</span></div><div><span class="w" id="se-w1_0">formulários.</span></div></div>
 <div id="se-s" class="abs" style="top:448px">E segue trabalhando mesmo com o app fechado.</div>
 
@@ -29,24 +29,26 @@ tl.fromTo("#se-ph", {y: 280, opacity: 0, filter: "blur(14px)"}, {y: 0, opacity: 
 tl.fromTo("#se-w0_0", {opacity: 0, filter: "blur(6px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.16, ease: "power2.out"}, 0.250);
 tl.fromTo("#se-w1_0", {opacity: 0, filter: "blur(6px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.16, ease: "power2.out"}, 0.330);
 tl.fromTo("#se-s", {opacity: 0, y: 16}, {opacity: 1, y: 0, duration: 0.4, ease: "expo.out"}, 0.76);
-tl.fromTo("#se-s", {backgroundColor: "rgba(255,255,255,0)"}, {backgroundColor: "rgba(255,255,255,1)", duration: 0.25}, 1.9);
+tl.fromTo("#se-s", {backgroundColor: "rgba(255,255,255,0)"}, {backgroundColor: "rgba(255,255,255,1)", duration: 0.25}, 3.71);
 tl.fromTo("#se-sh0", {scale: 0}, {scale: 1, duration: 0.55, ease: "back.out(1.8)"}, 0.2);
-tl.fromTo("#se-sh0", {scale: 1.12}, {scale: 1, duration: 0.4, ease: "expo.out", immediateRender: false}, 2.500);
+tl.fromTo("#se-sh0", {scale: 1.12}, {scale: 1, duration: 0.4, ease: "expo.out", immediateRender: false}, 1.000);
+tl.fromTo("#se-sh0", {scale: 1.12}, {scale: 1, duration: 0.4, ease: "expo.out", immediateRender: false}, 3.000);
 tl.fromTo("#se-sh1", {scale: 0}, {scale: 1, duration: 0.55, ease: "back.out(1.8)"}, 0.35);
-tl.to("#se-sh1", {rotation: -80, duration: 4.000, ease: "none"}, 0);
+tl.to("#se-sh1", {rotation: -95, duration: 4.750, ease: "none"}, 0);
 tl.fromTo("#se-sh2", {scale: 0}, {scale: 1, duration: 0.55, ease: "back.out(1.8)"}, 0.5);
-tl.fromTo("#se-sh2", {scale: 1.12}, {scale: 1, duration: 0.4, ease: "expo.out", immediateRender: false}, 2.500);
+tl.fromTo("#se-sh2", {scale: 1.12}, {scale: 1, duration: 0.4, ease: "expo.out", immediateRender: false}, 3.000);
 tl.fromTo("#se-sh3", {scale: 0}, {scale: 1, duration: 0.55, ease: "back.out(1.8)"}, 0.6);
-tl.fromTo("#se-sh3", {scale: 1.12}, {scale: 1, duration: 0.4, ease: "expo.out", immediateRender: false}, 2.500);
+tl.fromTo("#se-sh3", {scale: 1.12}, {scale: 1, duration: 0.4, ease: "expo.out", immediateRender: false}, 3.000);
 
-tl.fromTo("#se-cam", {scale: 1.018}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 0.500);
-tl.fromTo("#se-cam", {scale: 1.009}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 1.000);
+tl.fromTo("#se-cam", {scale: 1.009}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 0.500);
+tl.fromTo("#se-cam", {scale: 1.018}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 1.000);
 tl.fromTo("#se-cam", {scale: 1.009}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 1.500);
 tl.fromTo("#se-cam", {scale: 1.009}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 2.000);
-tl.fromTo("#se-cam", {scale: 1.018}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 2.500);
-tl.fromTo("#se-cam", {scale: 1.009}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 3.000);
+tl.fromTo("#se-cam", {scale: 1.009}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 2.500);
+tl.fromTo("#se-cam", {scale: 1.018}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 3.000);
 tl.fromTo("#se-cam", {scale: 1.009}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 3.500);
-tl.to("#se-shk", {keyframes: [{x: -11, y: -6.6, rotation: 0.55, scale: 1.032, duration: 0.04}, {x: -8, y: 4.8, rotation: 0.40, scale: 1.025, duration: 0.05}, {x: -5, y: -3.0, rotation: -0.25, scale: 1.018, duration: 0.06}, {x: -2, y: -1.2, rotation: 0.10, scale: 1.008, duration: 0.08}, {x: 0, y: 0, rotation: 0, scale: 1, duration: 0.14, ease: "power2.out"}]}, 1.900);
+tl.fromTo("#se-cam", {scale: 1.009}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 4.000);
+tl.to("#se-shk", {keyframes: [{x: -11, y: -6.6, rotation: 0.55, scale: 1.032, duration: 0.04}, {x: -8, y: 4.8, rotation: 0.40, scale: 1.025, duration: 0.05}, {x: -5, y: -3.0, rotation: -0.25, scale: 1.018, duration: 0.06}, {x: -2, y: -1.2, rotation: 0.10, scale: 1.008, duration: 0.08}, {x: 0, y: 0, rotation: 0, scale: 1, duration: 0.14, ease: "power2.out"}]}, 3.710);
 window.__timelines["se"] = tl;
 </script>
 </template>

@@ -1,0 +1,68 @@
+[
+  {
+    "text": "Siga",
+    "start": 0.08,
+    "end": 0.31,
+    "id": "w0"
+  },
+  {
+    "text": "a",
+    "start": 0.31,
+    "end": 0.39,
+    "id": "w1"
+  },
+  {
+    "text": "ingrenza",
+    "start": 0.39,
+    "end": 1,
+    "id": "w2"
+  },
+  {
+    "text": "para",
+    "start": 1,
+    "end": 1.31,
+    "id": "w3"
+  },
+  {
+    "text": "mais",
+    "start": 1.31,
+    "end": 1.61,
+    "id": "w4"
+  },
+  {
+    "text": "e",
+    "start": 1.63,
+    "end": 1.7,
+    "id": "w5"
+  },
+  {
+    "text": "há",
+    "start": 1.7,
+    "end": 1.85,
+    "id": "w6"
+  },
+  {
+    "text": "aplicada",
+    "start": 1.85,
+    "end": 2.47,
+    "id": "w7"
+  },
+  {
+    "text": "ao",
+    "start": 2.47,
+    "end": 2.62,
+    "id": "w8"
+  },
+  {
+    "text": "seu",
+    "start": 2.62,
+    "end": 2.85,
+    "id": "w9"
+  },
+  {
+    "text": "negócio.",
+    "start": 2.85,
+    "end": 3.54,
+    "id": "w10"
+  }
+]

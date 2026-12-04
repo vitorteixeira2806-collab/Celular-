@@ -21,3 +21,11 @@
 ## Limites
 - As telas do app estão em inglês (são as demos oficiais dos EUA); o texto em português do vídeo
   explica cada uma. Preços dos planos pagos no Brasil não foram divulgados, então não aparecem.
+
+## Rodada 2: voz natural
+- Locução natural em PT-BR, sem acelerar a voz: o vídeo passou de 30 s para 37 s.
+- Whisper confirmou as 8 falas; "IA" sai como "i-á" e "Engrenza" com o "En" anasalado
+  (o Whisper escreve "Iada"/"e há"/"Ingrenza", jeito brasileiro de falar, não erro).
+- Arquivo final: 1110 quadros, 37,0 s, −14 LUFS, pico −2,5 dB; as 8 falas encontradas no MP4
+  no tempo previsto (desvio ≤ 1 ms). Aviso mantido: a frase "Antes de pagar…" fica 3,1 s na tela
+  (a voz diz o mesmo ao mesmo tempo).

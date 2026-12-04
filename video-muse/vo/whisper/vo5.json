@@ -1,0 +1,50 @@
+[
+  {
+    "text": "No",
+    "start": 0.17,
+    "end": 0.23,
+    "id": "w0"
+  },
+  {
+    "text": "Brasil,",
+    "start": 0.23,
+    "end": 0.86,
+    "id": "w1"
+  },
+  {
+    "text": "já",
+    "start": 0.86,
+    "end": 0.92,
+    "id": "w2"
+  },
+  {
+    "text": "são",
+    "start": 1.11,
+    "end": 1.29,
+    "id": "w3"
+  },
+  {
+    "text": "mais",
+    "start": 1.29,
+    "end": 1.64,
+    "id": "w4"
+  },
+  {
+    "text": "de",
+    "start": 1.64,
+    "end": 1.81,
+    "id": "w5"
+  },
+  {
+    "text": "20",
+    "start": 1.81,
+    "end": 2.33,
+    "id": "w6"
+  },
+  {
+    "text": "parceiros.",
+    "start": 2.33,
+    "end": 3.27,
+    "id": "w7"
+  }
+]

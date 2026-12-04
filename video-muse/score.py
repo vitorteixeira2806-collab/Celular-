@@ -145,7 +145,30 @@ def main(path):
     ir /= np.sqrt((ir ** 2).sum(axis=1, keepdims=True))
     from scipy import signal
     wet = np.vstack([signal.fftconvolve(send[c], ir[c])[:N] for c in range(2)])
-    mix = drums + bass + syn + fx + wet * 0.45
+    mus = drums + bass + syn + fx + wet * 0.45
+    # locução: cada fala normalizada a −16 LUFS, presença leve, colocada no tempo de tl.py
+    import pyloudnorm as pyln
+    import wave as _w
+    meter = pyln.Meter(SR)
+    vo = stereo()
+    for i, t0 in enumerate(tl.VO_START):
+        with _w.open(os.path.join(HERE, "vo", f"vo{i}.wav")) as w:
+            x = np.frombuffer(w.readframes(w.getnframes()), "<i2").astype(np.float64) / 32768
+        x = hp(x, 85, 2)
+        x = x + 0.2 * bp(x, 2500, 5000)
+        x *= 10 ** ((-16.0 - meter.integrated_loudness(x)) / 20)
+        add(vo, x, t0, 1.0)
+    # ducking: a música abaixa enquanto há voz (envelope suave)
+    env = np.abs(vo).max(axis=0)
+    win = int(0.05 * SR)
+    env = np.convolve(env, np.ones(win) / win, mode="same")
+    env = np.clip(env / (env.max() * 0.25 + 1e-9), 0, 1)
+    rel = int(0.35 * SR)
+    held = np.convolve(env, np.ones(rel) / rel, mode="full")[:len(env)]
+    duck_v = np.clip(np.maximum(env, held * 1.5), 0, 1)
+    mus *= 0.5 / np.abs(mus).max()
+    vo *= 1.0 / np.abs(vo).max()
+    mix = mus * (1 - 0.68 * duck_v) + vo * 0.95
     g = np.ones(N)
     i0 = int((tl.DUR - 1.2) * SR)
     g[i0:] = np.cos(np.linspace(0, np.pi / 2, N - i0)) ** 1.5

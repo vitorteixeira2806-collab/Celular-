@@ -1,0 +1,62 @@
+[
+  {
+    "text": "O",
+    "start": 0.09,
+    "end": 0.18,
+    "id": "w0"
+  },
+  {
+    "text": "Muze,",
+    "start": 0.18,
+    "end": 0.62,
+    "id": "w1"
+  },
+  {
+    "text": "o",
+    "start": 0.62,
+    "end": 0.72,
+    "id": "w2"
+  },
+  {
+    "text": "agente",
+    "start": 0.72,
+    "end": 1.27,
+    "id": "w3"
+  },
+  {
+    "text": "de",
+    "start": 1.27,
+    "end": 1.44,
+    "id": "w4"
+  },
+  {
+    "text": "Iada",
+    "start": 1.45,
+    "end": 1.82,
+    "id": "w5"
+  },
+  {
+    "text": "Meta,",
+    "start": 1.82,
+    "end": 2.3,
+    "id": "w6"
+  },
+  {
+    "text": "chegou",
+    "start": 2.62,
+    "end": 2.89,
+    "id": "w7"
+  },
+  {
+    "text": "ao",
+    "start": 2.89,
+    "end": 3.04,
+    "id": "w8"
+  },
+  {
+    "text": "Brasil.",
+    "start": 3.04,
+    "end": 3.58,
+    "id": "w9"
+  }
+]

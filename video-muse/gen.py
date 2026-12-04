@@ -229,7 +229,7 @@ def sB():
 tl.fromTo("#b-m", {{clipPath: "inset(0 100% 0 0)", y: 120, filter: "blur(10px)"}}, {{clipPath: "inset(0 0% 0 0)", y: 0, filter: "blur(0px)", duration: 0.6, ease: "expo.out"}}, 0.0);
 {blur_in("b-a", 3, 0.25)}
 {blur_in("b-b", 2, 0.45)}
-tl.fromTo("#b-ag", {{opacity: 0, x: -40}}, {{opacity: 1, x: 0, duration: 0.35, ease: "expo.out"}}, {t_ag});
+tl.fromTo("#b-ag", {{opacity: 0, x: 40}}, {{opacity: 1, x: 0, duration: 0.35, ease: "expo.out"}}, {t_ag});
 tl.to("#b-t", {{opacity: 0.35, duration: 0.25}}, {t_ag});
 tl.fromTo("#b-faz", {{opacity: 0}}, {{opacity: 1, duration: 0.05}}, {t_faz});
 tl.fromTo("#b-faz", {{scale: 1.6, rotation: -6, transformOrigin: "30% 50%"}}, {{scale: 1, rotation: -2, duration: 0.45, ease: "back.out(1.5)"}}, {t_faz});
@@ -357,13 +357,14 @@ def sF():
 <div id="f-more" class="abs">E mais marcas em breve.</div>
 """
     js.insert(0, f"""
-tl.fromTo("#f-n", {{opacity: 0, scale: 1.6, transformOrigin: "0% 50%"}}, {{opacity: 1, scale: 1, duration: 0.45, ease: "back.out(1.4)"}}, {tv - 0.4:.2f});
+tl.fromTo("#f-n", {{opacity: 0, scale: 1.6, transformOrigin: "0% 50%"}}, {{opacity: 1, scale: 1, duration: 0.45, ease: "back.out(1.4)"}}, 0.03);
+tl.fromTo("#f-n", {{scale: 1.15}}, {{scale: 1, duration: 0.35, ease: "back.out(2)", immediateRender: false}}, {tv:.2f});
 tl.fromTo("#f-s", {{opacity: 0, y: 20}}, {{opacity: 1, y: 0, duration: 0.4, ease: "expo.out"}}, {tv:.2f});
 tl.fromTo("#f-more", {{opacity: 0}}, {{opacity: 1, duration: 0.4}}, 1.1);
 """)
     # contador 0 → 20 (texto trocado por quadro, determinístico)
-    for i in range(0, 21):
-        js.append(f'tl.set("#f-cnt", {{textContent: "{i}"}}, {tv - 0.4 + i * 0.02:.3f});')
+    for i in range(0, 21):   # conta de 0 a 20 e cai no "vinte" falado
+        js.append(f'tl.set("#f-cnt", {{textContent: "{i}"}}, {0.03 + (tv - 0.03) * (i / 20) ** 0.6:.3f});')
     dh, dj = shapes(cid, k, [("circle", "#FF3D8B", 900, 1600, 240, 0.2, 0), ("square", "#19D3C5", 230, 1560, 170, 0.35, 20),
                              ("ring", "#FFD23F", 600, 1780, 170, 0.5, 0)])
     return scene(cid, k, "#0B1020", css, body, "\n".join(js), deco=dh, deco_js=dj)
@@ -395,8 +396,8 @@ def sG():
     for i, t in enumerate(tl.CHIPS):
         js.append(f'tl.fromTo("#g-c{i}", {{opacity: 0}}, {{opacity: 1, duration: 0.05}}, {loc(t, k)});')
         js.append(f'tl.fromTo("#g-c{i}", {{scale: 0.3}}, {{scale: 1, duration: 0.4, ease: "back.out(2)"}}, {loc(t, k)});')
-    js.append(f'tl.fromTo("#g-free", {{opacity: 0, x: -40}}, {{opacity: 1, x: 0, duration: 0.4, ease: "expo.out"}}, {tg});')
-    js.append(f'tl.fromTo("#g-age", {{opacity: 0}}, {{opacity: 1, duration: 0.4}}, {tg + 0.3:.2f});')
+    js.append(f'tl.fromTo("#g-free", {{opacity: 0, x: 40}}, {{opacity: 1, x: 0, duration: 0.4, ease: "expo.out"}}, {tg - 0.15:.2f});')
+    js.append(f'tl.fromTo("#g-age", {{opacity: 0}}, {{opacity: 1, duration: 0.3}}, {tg + 0.05:.2f});')
     js.append('gsap.set("#g-dip", {opacity: 0});')
     js.append(f'tl.to("#g-dip", {{opacity: 1, duration: 0.2, ease: "power2.in"}}, {d - 0.2:.2f});')
     dh, dj = shapes(cid, k, [("circle", "#FF3D8B", 900, 1580, 250, 0.2, 0), ("square", "#FFD23F", 220, 1520, 180, 0.35, 22),

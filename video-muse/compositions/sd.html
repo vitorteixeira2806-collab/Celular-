@@ -17,7 +17,7 @@
 </style>
 <div id="root" data-composition-id="sd" data-width="1080" data-height="1920">
 <div id="sd-cam" class="abs" style="left:0;top:0;width:1080px;height:1920px"><div id="sd-shk" class="abs" style="left:0;top:0;width:1080px;height:1920px;background:#FFD23F"><div id="sd-sh0" class="dz" data-layout-ignore style="left:735px;top:1455px;width:250px;height:250px;border-radius:50%;background:#0A0A0A"></div><div id="sd-sh1" class="dz" data-layout-ignore style="left:125px;top:1425px;width:190px;height:190px;background:#E8322E"></div><div id="sd-sh2" class="dz" data-layout-ignore style="left:485px;top:1675px;width:190px;height:190px;border-radius:50%;border:21px solid #FFFFFF;box-sizing:border-box"></div><div id="sd-sh3" class="dz" data-layout-ignore style="left:915px;top:155px;width:90px;height:90px;border-radius:50%;background:#E8322E"></div>
-<div id="sd-ph" class="abs"><video id="sd-vid" class="clip" src="assets/media/japan.mp4" muted playsinline data-start="0.3" data-duration="3.70" data-track-index="0"></video></div>
+<div id="sd-ph" class="abs"><video id="sd-vid" class="clip" src="assets/media/japan.mp4" muted playsinline data-start="0.3" data-duration="4.95" data-track-index="0"></video></div>
 <div id="sd-t" class="abs"><div><span class="w" id="sd-w0_0">Planeja</span></div><div><span class="w" id="sd-w1_0">viagens.</span></div></div>
 <div id="sd-s" class="abs" style="top:452px">Voo, hotel, roteiro e até a reserva do jantar.</div>
 
@@ -29,24 +29,29 @@ tl.fromTo("#sd-ph", {y: 280, opacity: 0, filter: "blur(14px)"}, {y: 0, opacity: 
 tl.fromTo("#sd-w0_0", {opacity: 0, filter: "blur(6px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.16, ease: "power2.out"}, 0.250);
 tl.fromTo("#sd-w1_0", {opacity: 0, filter: "blur(6px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.16, ease: "power2.out"}, 0.330);
 tl.fromTo("#sd-s", {opacity: 0, y: 16}, {opacity: 1, y: 0, duration: 0.4, ease: "expo.out"}, 0.76);
-tl.to("#sd-ph", {scale: 1.08, transformOrigin: "100% 60%", duration: 0.5, ease: "power2.inOut"}, 2.10);
+tl.to("#sd-ph", {scale: 1.08, transformOrigin: "100% 60%", duration: 0.5, ease: "power2.inOut"}, 3.93);
 tl.fromTo("#sd-sh0", {scale: 0}, {scale: 1, duration: 0.55, ease: "back.out(1.8)"}, 0.2);
-tl.fromTo("#sd-sh0", {scale: 1.12}, {scale: 1, duration: 0.4, ease: "expo.out", immediateRender: false}, 2.500);
+tl.fromTo("#sd-sh0", {scale: 1.12}, {scale: 1, duration: 0.4, ease: "expo.out", immediateRender: false}, 2.250);
+tl.fromTo("#sd-sh0", {scale: 1.12}, {scale: 1, duration: 0.4, ease: "expo.out", immediateRender: false}, 4.250);
 tl.fromTo("#sd-sh1", {scale: 0}, {scale: 1, duration: 0.55, ease: "back.out(1.8)"}, 0.35);
-tl.to("#sd-sh1", {rotation: 104, duration: 4.000, ease: "none"}, 0);
+tl.to("#sd-sh1", {rotation: 136, duration: 5.250, ease: "none"}, 0);
 tl.fromTo("#sd-sh2", {scale: 0}, {scale: 1, duration: 0.55, ease: "back.out(1.8)"}, 0.5);
-tl.fromTo("#sd-sh2", {scale: 1.12}, {scale: 1, duration: 0.4, ease: "expo.out", immediateRender: false}, 2.500);
+tl.fromTo("#sd-sh2", {scale: 1.12}, {scale: 1, duration: 0.4, ease: "expo.out", immediateRender: false}, 2.250);
+tl.fromTo("#sd-sh2", {scale: 1.12}, {scale: 1, duration: 0.4, ease: "expo.out", immediateRender: false}, 4.250);
 tl.fromTo("#sd-sh3", {scale: 0}, {scale: 1, duration: 0.55, ease: "back.out(1.8)"}, 0.6);
-tl.fromTo("#sd-sh3", {scale: 1.12}, {scale: 1, duration: 0.4, ease: "expo.out", immediateRender: false}, 2.500);
+tl.fromTo("#sd-sh3", {scale: 1.12}, {scale: 1, duration: 0.4, ease: "expo.out", immediateRender: false}, 2.250);
+tl.fromTo("#sd-sh3", {scale: 1.12}, {scale: 1, duration: 0.4, ease: "expo.out", immediateRender: false}, 4.250);
 
-tl.fromTo("#sd-cam", {scale: 1.018}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 0.500);
-tl.fromTo("#sd-cam", {scale: 1.009}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 1.000);
-tl.fromTo("#sd-cam", {scale: 1.009}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 1.500);
-tl.fromTo("#sd-cam", {scale: 1.009}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 2.000);
-tl.fromTo("#sd-cam", {scale: 1.018}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 2.500);
-tl.fromTo("#sd-cam", {scale: 1.009}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 3.000);
-tl.fromTo("#sd-cam", {scale: 1.009}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 3.500);
-tl.to("#sd-shk", {keyframes: [{x: 11, y: -6.6, rotation: -0.55, scale: 1.032, duration: 0.04}, {x: 8, y: -4.8, rotation: -0.40, scale: 1.025, duration: 0.05}, {x: 5, y: 3.0, rotation: 0.25, scale: 1.018, duration: 0.06}, {x: 2, y: -1.2, rotation: 0.10, scale: 1.008, duration: 0.08}, {x: 0, y: 0, rotation: 0, scale: 1, duration: 0.14, ease: "power2.out"}]}, 2.400);
+tl.fromTo("#sd-cam", {scale: 1.009}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 0.750);
+tl.fromTo("#sd-cam", {scale: 1.009}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 1.250);
+tl.fromTo("#sd-cam", {scale: 1.009}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 1.750);
+tl.fromTo("#sd-cam", {scale: 1.018}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 2.250);
+tl.fromTo("#sd-cam", {scale: 1.009}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 2.750);
+tl.fromTo("#sd-cam", {scale: 1.009}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 3.250);
+tl.fromTo("#sd-cam", {scale: 1.009}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 3.750);
+tl.fromTo("#sd-cam", {scale: 1.018}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 4.250);
+tl.fromTo("#sd-cam", {scale: 1.009}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 4.750);
+tl.to("#sd-shk", {keyframes: [{x: 11, y: -6.6, rotation: -0.55, scale: 1.032, duration: 0.04}, {x: 8, y: -4.8, rotation: -0.40, scale: 1.025, duration: 0.05}, {x: 5, y: 3.0, rotation: 0.25, scale: 1.018, duration: 0.06}, {x: 2, y: -1.2, rotation: 0.10, scale: 1.008, duration: 0.08}, {x: 0, y: 0, rotation: 0, scale: 1, duration: 0.14, ease: "power2.out"}]}, 4.230);
 window.__timelines["sd"] = tl;
 </script>
 </template>

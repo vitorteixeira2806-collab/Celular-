@@ -1,0 +1,68 @@
+[
+  {
+    "text": "Eele",
+    "start": 0,
+    "end": 0.41,
+    "id": "w0"
+  },
+  {
+    "text": "não",
+    "start": 0.41,
+    "end": 0.72,
+    "id": "w1"
+  },
+  {
+    "text": "é",
+    "start": 0.72,
+    "end": 0.82,
+    "id": "w2"
+  },
+  {
+    "text": "só",
+    "start": 0.82,
+    "end": 1.03,
+    "id": "w3"
+  },
+  {
+    "text": "um",
+    "start": 1.03,
+    "end": 1.24,
+    "id": "w4"
+  },
+  {
+    "text": "chatbot.",
+    "start": 1.24,
+    "end": 2.31,
+    "id": "w5"
+  },
+  {
+    "text": "Você",
+    "start": 2.31,
+    "end": 2.73,
+    "id": "w6"
+  },
+  {
+    "text": "pede",
+    "start": 2.73,
+    "end": 3.03,
+    "id": "w7"
+  },
+  {
+    "text": "e",
+    "start": 3.03,
+    "end": 3.3,
+    "id": "w8"
+  },
+  {
+    "text": "ele",
+    "start": 3.3,
+    "end": 3.53,
+    "id": "w9"
+  },
+  {
+    "text": "faz.",
+    "start": 3.63,
+    "end": 4.14,
+    "id": "w10"
+  }
+]

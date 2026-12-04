@@ -1,6 +1,6 @@
 # Engrenza — "O Muse chegou ao Brasil" (HyperFrames)
 
-Reels de 30 s (1080×1920, 30 fps) explicando o Muse, agente pessoal de IA da Meta, lançado
+Reels de 37 s (1080×1920, 30 fps), com locução em português explicando o Muse, agente pessoal de IA da Meta, lançado
 no Brasil em 03/12/2026.
 
 - **Fatos**: só da sala de imprensa oficial da Meta — "Introducing Muse" (about.fb.com, set/2026),
@@ -17,3 +17,8 @@ L="node ../.claude/skills/hyperframes/scripts/plugin-cli.mjs"
 HYPERFRAMES_NO_TELEMETRY=1 $L check
 HYPERFRAMES_NO_TELEMETRY=1 $L render --quality delivery -o renders/engrenza-muse.mp4
 ```
+
+## Locução
+8 falas em `vo/` (Qwen TTS, `language: pt`, voz "Andre", instrução de voz natural e conversada),
+conferidas pelo Whisper (`vo/whisper/`). `tl.py` monta as cenas a partir da duração real de cada
+fala e põe cada destaque na palavra falada; a música abaixa sob a voz (`score.py`).
