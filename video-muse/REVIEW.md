@@ -29,3 +29,18 @@
 - Arquivo final: 1110 quadros, 37,0 s, −14 LUFS, pico −2,5 dB; as 8 falas encontradas no MP4
   no tempo previsto (desvio ≤ 1 ms). Aviso mantido: a frase "Antes de pagar…" fica 3,1 s na tela
   (a voz diz o mesmo ao mesmo tempo).
+
+## Rodada 3: mais fluido e natural
+- Voz: um take só, do começo ao fim, no lugar de 8 falas coladas. A entonação não "reinicia" a cada
+  frase e não há buracos entre as falas. Os cortes de cena caem nas pausas reais da fala (Whisper +
+  medição de silêncio), no quadro exato.
+- Câmera calma: sem tremidas e sem os "soquinhos" de escala no tempo da música.
+- As três demos usam o mesmo celular, parado no mesmo lugar; só a tela, o texto e a cor mudam. A nova
+  cor se abre num círculo a partir do celular (azul → amarelo → rosa → escuro dos parceiros), e o
+  mesmo gesto leva ao creme de "Em português" e ao escuro da assinatura. As cortinas de faixas saíram.
+- Textos saem com desfoque suave (0,2 s) em vez de sumir no corte.
+- Trilha mais leve sob a voz: sem palmas e sem semicolcheias de chimbal até a assinatura, arpejo mais
+  baixo, só dois acentos graves (Brasil e "ele faz") e um sopro suave em cada troca de cor.
+- `hyperframes check`: 0 erros; 1 aviso mantido (início do vídeo da 1ª demo é local à cena).
+- Arquivo: 1080×1920, 1056 quadros, 35,2 s, −14 LUFS, pico real −2,5 dB; voz encontrada no MP4 com
+  atraso 0 ms (correlação 0,70). Som medido, não ouvido.

@@ -1,10 +1,9 @@
-"""Linha do tempo do vídeo do Muse, montada a partir da locução (vo/voN.wav) e dos tempos
-de palavra do Whisper (vo/whisper/voN.json). Usada por prep.py, gen.py e score.py.
+"""Linha do tempo do vídeo do Muse a partir da locução contínua (vo_single/take.wav, um único
+take, entonação natural) e dos tempos de palavra do Whisper (vo_single/take.json).
 
-Cada cena dura o tempo da sua fala (+ respiro), na grade de 0,25 s (meio tempo a 120 BPM);
-os destaques visuais caem na palavra falada correspondente."""
+Cada cena começa quando a sua frase começa: o corte cai na pausa real que precede a frase
+(o Whisper indica onde, as pausas medidas no áudio dizem exatamente quando)."""
 import json
-import math
 import os
 import re
 import unicodedata
@@ -15,37 +14,13 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 FPS, W, H = 30, 1080, 1920
 BPM, BEAT, BAR = 120, 0.5, 2.0
-N_SCENES = 8
-LEAD = 0.15          # fala começa 0,15 s depois do corte
-TAIL = 0.3           # respiro depois da fala
-END_HOLD = 0.9       # assinatura fica um pouco mais
+VO_FILE = os.path.join(HERE, "vo_single", "take.wav")
+VO_START = 0.0
+END_HOLD = 1.1
 
-
-def _speech(i):
-    with wave.open(os.path.join(HERE, "vo", f"vo{i}.wav")) as w:
-        x = np.frombuffer(w.readframes(w.getnframes()), "<i2").astype(np.float64) / 32768
-    hop = 441
-    e = np.array([np.sqrt((x[k:k + hop] ** 2).mean()) for k in range(0, len(x) - hop, hop)])
-    db = 20 * np.log10(e + 1e-6)
-    v = np.where(db > db.max() - 35)[0]
-    return v[0] / 100, (v[-1] + 1) / 100, len(x) / 44100
-
-
-SPEECH = [_speech(i) for i in range(N_SCENES)]      # (início, fim, duração do arquivo)
-
-
-def _grid(x, step=0.25):
-    return math.ceil(x / step - 1e-9) * step
-
-
-S = [0.0]
-VO_START = []
-for k, (a, b, _) in enumerate(SPEECH):
-    lead = LEAD if k else 0.2
-    VO_START.append(S[k] + lead - a)
-    extra = END_HOLD if k == N_SCENES - 1 else TAIL + (0.5 if k == 6 else 0.0)   # cena 'Em português' segura a leitura
-    S.append(S[k] + _grid(lead + (b - a) + extra))
-DUR = S[-1]
+# primeiras palavras de cada cena (na ordem), como o Whisper escreve
+SCENE_STARTS = [None, ("e", "ele", "nao"), ("ele", "compara"), ("planeja",), ("preenche",), ("no", "brasil"),
+                ("funciona",), ("siga",)]
 
 
 def _norm(w):
@@ -53,21 +28,69 @@ def _norm(w):
     return re.sub(r"[^a-z0-9]", "", "".join(c for c in w if unicodedata.category(c) != "Mn"))
 
 
+_d = json.load(open(os.path.join(HERE, "vo_single", "take.json"), encoding="utf-8"))
+WORDS = _d if isinstance(_d, list) else _d["words"]
+_TOK = [_norm(x["text"]) for x in WORDS]
+
+
+def _pauses():
+    with wave.open(VO_FILE) as w:
+        x = np.frombuffer(w.readframes(w.getnframes()), "<i2").astype(np.float64) / 32768
+    hop = 441
+    e = np.array([np.sqrt((x[k:k + hop] ** 2).mean()) for k in range(0, len(x) - hop, hop)])
+    v = 20 * np.log10(e + 1e-6) > (20 * np.log10(e.max() + 1e-9) - 35)
+    out, s = [], None
+    for k, b in enumerate(v):
+        if not b and s is None:
+            s = k
+        if b and s is not None:
+            if k - s >= 10:
+                out.append((s / 100, k / 100))
+            s = None
+    on = np.where(v)[0]
+    return out, on[0] / 100, (on[-1] + 1) / 100
+
+
+PAUSES, SPEECH_ON, SPEECH_OFF = _pauses()
+
+# índice da 1ª palavra de cada cena
+IDX = [0]
+for pat in SCENE_STARTS[1:]:
+    i = IDX[-1] + 1
+    while tuple(_TOK[i:i + len(pat)]) != pat:
+        i += 1
+    IDX.append(i)
+
+S = [0.0]
+for i in IDX[1:]:
+    guess = WORDS[i]["start"]
+    near = [p for p in PAUSES if abs((p[0] + p[1]) / 2 - guess) < 0.7]
+    if near:
+        p = min(near, key=lambda p: abs((p[0] + p[1]) / 2 - guess))
+        cut = max(p[0] + 0.04, p[1] - 0.12)       # corte logo antes da frase voltar
+    else:
+        cut = guess - 0.1
+    S.append(round(VO_START + cut, 3))
+S.append(VO_START + SPEECH_OFF + END_HOLD)
+S = [round(round(float(x) * FPS) / FPS, 4) for x in S]     # cortes no quadro exato
+DUR = S[-1]
+SCENE_OF_WORD = []
+for k in range(len(IDX)):
+    end = IDX[k + 1] if k + 1 < len(IDX) else len(WORDS)
+    SCENE_OF_WORD += [k] * (end - IDX[k])
+
+
 def wt(k, word, nth=0, end=False):
-    """Tempo absoluto da palavra `word` na fala k (Whisper), limitado à fala medida."""
-    d = json.load(open(os.path.join(HERE, "vo", "whisper", f"vo{k}.json"), encoding="utf-8"))
-    ws = d if isinstance(d, list) else d["words"]
-    hits = [x for x in ws if _norm(x["text"]) == _norm(word)]
-    x = hits[nth]
-    a, b, _ = SPEECH[k]
-    t = min(max(x["end"] if end else x["start"], a), b)
-    return round(VO_START[k] + t, 3)
+    """Tempo absoluto da palavra `word` dentro da cena k."""
+    hits = [i for i, t in enumerate(_TOK) if SCENE_OF_WORD[i] == k and t == _norm(word)]
+    x = WORDS[hits[nth]]
+    return round(VO_START + (x["end"] if end else x["start"]), 3)
 
 
 HITS = {
     "pill": S[0] + 0.6,
     "brasil": wt(0, "Brasil"),
-    "agente": wt(1, "Você") - 0.15,
+    "agente": wt(1, "você") - 0.15,
     "faz": wt(1, "faz"),
     "ok": wt(2, "aprovação"),
     "booked": wt(3, "jantar"),
@@ -77,13 +100,12 @@ HITS = {
     "gratis": wt(6, "grátis"),
     "mark": S[7],
 }
-CHIPS = [wt(6, "WhatsApp"), wt(6, "celular"), wt(6, "celular") + 0.2, wt(6, "site")]   # WhatsApp, iOS, Android, muse.ai
+CHIPS = [wt(6, "WhatsApp"), wt(6, "celular"), wt(6, "celular") + 0.2, wt(6, "site")]
 PILL_ROWS = 3
-WHOOSH = S[1:8]
-RISER = (S[7] - 1.4, S[7])
+WHOOSH = [S[1], S[5]]            # só onde há movimento rápido (whip e saída das demos)
+RISER = (S[7] - 1.2, S[7])
 
 if __name__ == "__main__":
     print("cenas", S, "duração", DUR)
-    print("falas", [round(v, 2) for v in VO_START])
-    print(HITS)
-    print("chips", CHIPS)
+    print("durações", [round(b - a, 2) for a, b in zip(S, S[1:])])
+    print({k: round(v, 2) for k, v in HITS.items()})

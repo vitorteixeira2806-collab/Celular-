@@ -60,6 +60,7 @@ def blur_in(prefix, n, t0, gap=0.067):
 
 
 # ------------------------------------------------------------------ energia
+SHAKE = False   # versão fluida: sem tremidas nem soquinhos de câmera
 def camera_js(k, cid, punches=True):
     s0, s1 = S[k], S[k + 1]
     out = []
@@ -71,7 +72,7 @@ def camera_js(k, cid, punches=True):
             out.append(f'tl.fromTo("#{cid}-cam", {{scale: {1 + amp}}}, {{scale: 1, duration: 0.3, ease: "expo.out", '
                        f'transformOrigin: "50% 42%", immediateRender: false}}, {t - s0:.3f});')
             b += 1
-    for name, t in tl.HITS.items():
+    for name, t in (tl.HITS.items() if SHAKE else []):
         if s0 <= t < s1 - 0.3:
             r = random.Random(sum(map(ord, name)))
             sg = lambda: r.choice((-1, 1))
@@ -127,14 +128,26 @@ def shapes(cid, k, items):
         else:
             b = math.ceil((s0 + t0 + 0.6) / tl.BAR) * tl.BAR
             while b < s1 - 0.4:
-                js.append(f'tl.fromTo("#{sid}", {{scale: 1.12}}, {{scale: 1, duration: 0.4, ease: "expo.out", immediateRender: false}}, {b - s0:.3f});')
+                js.append(f'tl.fromTo("#{sid}", {{scale: 1.05}}, {{scale: 1, duration: 0.6, ease: "sine.out", immediateRender: false}}, {b - s0:.3f});')
                 b += tl.BAR
     return "".join(html), "\n".join(js)
 
 
-def scene(cid, k, bg, css, body, js, deco="", deco_js="", front="", front_js="", punches=True):
+PHONE_CX, PHONE_CY = SX0 + 210, 300 + 440   # centro do celular (fixo nas três demos)
+
+
+def scene(cid, k, bg, css, body, js, deco="", deco_js="", front="", front_js="", punches=False, flood=None):
+    """flood=(cor_anterior, x, y): a cena começa na cor anterior e a sua cor se abre num círculo
+    a partir de (x, y) em 0,45 s (inundação de cor: o objeto fica, o chão muda)."""
+    base = bg
+    if flood:
+        prev, fx, fy = flood
+        base = prev
+        deco = (f'<div id="{cid}-fl" class="dz" data-layout-ignore style="left:0;top:0;width:{W}px;height:{H}px;background:{bg}"></div>' + deco)
+        deco_js = (f'tl.fromTo("#{cid}-fl", {{clipPath: "circle(0px at {fx}px {fy}px)"}}, '
+                   f'{{clipPath: "circle(2300px at {fx}px {fy}px)", duration: 0.5, ease: "power2.inOut"}}, 0);\n' + deco_js)
     body = (f'<div id="{cid}-cam" class="abs" style="left:0;top:0;width:{W}px;height:{H}px">'
-            f'<div id="{cid}-shk" class="abs" style="left:0;top:0;width:{W}px;height:{H}px;background:{bg}">'
+            f'<div id="{cid}-shk" class="abs" style="left:0;top:0;width:{W}px;height:{H}px;background:{base}">'
             f'{deco}{body}{front}</div></div>')
     js = "\n".join([js, deco_js, front_js, camera_js(k, cid, punches)])
     return f"""<template>
@@ -243,15 +256,17 @@ tl.fromTo("#b-flood", {{clipPath: "circle(0px at 285px 430px)"}}, {{clipPath: "c
     return scene(cid, k, CREAM, css, body, js, deco=dh, deco_js=dj)
 
 
-def demo(k, cid, bg, ink, clip, side, title, sub, extra_t=None, extra_html="", extra_js="", shapes_items=(), out=None):
-    """Cena de demonstração: tela real do Muse num lado, texto no outro."""
+def demo(k, cid, bg, ink, clip, title, sub, first=False, last=False, prev_bg=None, extra_html="", extra_js="", shapes_items=()):
+    """Cena de demonstração: a tela real do Muse fica fixa à esquerda nas três demos; só a tela,
+    o texto e a cor do chão mudam (inundação de cor a partir do celular)."""
     d = S[k + 1] - S[k]
-    pw = 420 if side == "left" else 400
+    pw = 420
     ph = int(pw * 1342 / 640)
-    px = SX0 if side == "left" else SX1_LOW - pw
-    tx0 = (px + pw + 46) if side == "left" else SX0
-    tw = (SX1 - tx0) if side == "left" else (px - 40 - SX0)
+    px = SX0
+    tx0 = px + pw + 46
+    tw = SX1 - tx0
     tsz = fit(title, tw, 72)
+    v0 = 0.3 if first else 0.0
     css = f"""
 #{cid}-ph {{ left: {px}px; top: 300px; width: {pw}px; height: {ph}px; border-radius: {int(pw * 0.15)}px; overflow: hidden; background: #F1F2F7; }}
 #{cid}-vid {{ position: absolute; left: 0; top: 0; width: {pw}px; height: {ph}px; }}
@@ -260,22 +275,30 @@ def demo(k, cid, bg, ink, clip, side, title, sub, extra_t=None, extra_html="", e
 """
     tlines = "".join(f'<div>{words(f"{cid}-w{i}_", l)}</div>' for i, l in enumerate(title))
     body = f"""
-<div id="{cid}-ph" class="abs"><video id="{cid}-vid" class="clip" src="assets/media/{clip}.mp4" muted playsinline data-start="0.3" data-duration="{d - 0.3:.2f}" data-track-index="0"></video></div>
+<div id="{cid}-ph" class="abs"><video id="{cid}-vid" class="clip" src="assets/media/{clip}.mp4" muted playsinline data-start="{v0}" data-duration="{d - v0:.3f}" data-track-index="0"></video></div>
+<div id="{cid}-txt" class="abs" style="left:0;top:0;width:{W}px;height:{H}px">
 <div id="{cid}-t" class="abs">{tlines}</div>
 <div id="{cid}-s" class="abs" style="top:{320 + int(len(title) * 1.02 * tsz) + 26}px">{sub}</div>
 {extra_html}
+</div>
 """
-    js = [f'tl.fromTo("#{cid}-ph", {{y: 280, opacity: 0, filter: "blur(14px)"}}, {{y: 0, opacity: 1, filter: "blur(0px)", duration: 0.55, ease: "expo.out"}}, 0.05);']
+    js = []
+    if first:
+        js.append(f'tl.fromTo("#{cid}-ph", {{y: 280, opacity: 0, filter: "blur(14px)"}}, {{y: 0, opacity: 1, filter: "blur(0px)", duration: 0.6, ease: "expo.out"}}, 0.05);')
     n = 0
+    t0 = 0.25 if first else 0.12
     for i, l in enumerate(title):
-        js.append(blur_in(f"{cid}-w{i}_", len(l.split()), 0.25 + n * 0.08))
+        js.append(blur_in(f"{cid}-w{i}_", len(l.split()), t0 + n * 0.08))
         n += len(l.split())
-    js.append(f'tl.fromTo("#{cid}-s", {{opacity: 0, y: 16}}, {{opacity: 1, y: 0, duration: 0.4, ease: "expo.out"}}, {0.25 + n * 0.08 + 0.35:.2f});')
+    js.append(f'tl.fromTo("#{cid}-s", {{opacity: 0, y: 16}}, {{opacity: 1, y: 0, duration: 0.45, ease: "expo.out"}}, {t0 + n * 0.08 + 0.25:.2f});')
     js.append(extra_js)
-    if out:
-        js.append(out)
+    # saída suave do texto (o celular fica; na última demo ele também sai)
+    js.append(f'tl.to("#{cid}-txt", {{opacity: 0, filter: "blur(8px)", duration: 0.2, ease: "power2.in"}}, {d - 0.22:.3f});')
+    if last:
+        js.append(f'tl.to("#{cid}-ph", {{opacity: 0, scale: 0.9, filter: "blur(8px)", duration: 0.3, ease: "power2.in"}}, {d - 0.32:.3f});')
     dh, dj = shapes(cid, k, list(shapes_items))
-    return scene(cid, k, bg, css, body, "\n".join(js), deco=dh, deco_js=dj)
+    flood = None if first else (prev_bg, PHONE_CX, PHONE_CY)
+    return scene(cid, k, bg, css, body, "\n".join(js), deco=dh, deco_js=dj, flood=flood)
 
 
 def sC():
@@ -289,11 +312,12 @@ tl.fromTo("#sc-ok", {{opacity: 0}}, {{opacity: 1, duration: 0.05}}, {tok});
 tl.fromTo("#sc-ok", {{scale: 0.4, transformOrigin: "10% 50%"}}, {{scale: 1, duration: 0.45, ease: "back.out(1.8)"}}, {tok});
 // aproxima a tela no momento da confirmação da compra
 tl.to("#sc-ph", {{scale: 1.06, transformOrigin: "0% 100%", duration: 0.5, ease: "power2.inOut"}}, {tok - 0.35:.2f});
+tl.to("#sc-ph", {{scale: 1, duration: 0.4, ease: "power2.inOut"}}, {d - 0.42:.3f});
 // faixas coloridas levam à próxima cena
 """
-    return demo(k, cid, MBLUE, "#FFFFFF", "shopping", "left", ["Compara", "preços e", "compra."],
+    return demo(k, cid, MBLUE, "#FFFFFF", "shopping", ["Compara", "preços e", "compra."],
                 'Antes de pagar ou mandar um <span style="white-space:nowrap">e-mail</span>, ele pede a sua aprovação.',
-                extra_html=extra, extra_js=ej,
+                first=True, extra_html=extra, extra_js=ej,
                 shapes_items=[("circle", "#FFD23F", 880, 1580, 260, 0.2, 0), ("square", "#FF3D8B", 220, 1520, 180, 0.35, -22),
                               ("ring", "#FFFFFF", 600, 1760, 180, 0.5, 0), ("circle", "#FFD23F", 960, 190, 90, 0.6, 0)])
 
@@ -301,10 +325,10 @@ tl.to("#sc-ph", {{scale: 1.06, transformOrigin: "0% 100%", duration: 0.5, ease: 
 def sD():
     k, cid = 3, "sd"
     tb = loc(tl.HITS["booked"], k)
-    ej = f'tl.to("#sd-ph", {{scale: 1.08, transformOrigin: "100% 60%", duration: 0.5, ease: "power2.inOut"}}, {tb - 0.3:.2f});'
-    return demo(k, cid, "#FFD23F", INK, "japan", "right", ["Planeja", "viagens."],
+    ej = f'tl.fromTo("#sd-s", {{backgroundColor: "rgba(255,255,255,0)"}}, {{backgroundColor: "rgba(255,255,255,1)", duration: 0.25}}, {tb});'
+    return demo(k, cid, "#FFD23F", INK, "japan", ["Planeja", "viagens."],
                 "Voo, hotel, roteiro e até a reserva do jantar.",
-                extra_js=ej,
+                prev_bg=MBLUE, extra_js=ej,
                 shapes_items=[("circle", INK, 860, 1580, 250, 0.2, 0), ("square", "#E8322E", 220, 1520, 190, 0.35, 26),
                               ("ring", "#FFFFFF", 580, 1770, 190, 0.5, 0), ("circle", "#E8322E", 960, 200, 90, 0.6, 0)])
 
@@ -313,9 +337,9 @@ def sE():
     k, cid = 4, "se"
     tf = loc(tl.HITS["fechado"], k)
     ej = f'tl.fromTo("#se-s", {{backgroundColor: "rgba(255,255,255,0)"}}, {{backgroundColor: "rgba(255,255,255,1)", duration: 0.25}}, {tf});'
-    return demo(k, cid, "#FF5FA2", INK, "fieldtrip", "left", ["Preenche", "formulários."],
+    return demo(k, cid, "#FF5FA2", INK, "fieldtrip", ["Preenche", "formulários."],
                 "E segue trabalhando mesmo com o app fechado.",
-                extra_js=ej,
+                prev_bg="#FFD23F", last=True, extra_js=ej,
                 shapes_items=[("circle", "#FFD23F", 880, 1580, 260, 0.2, 0), ("square", MBLUE, 220, 1520, 190, 0.35, -20),
                               ("ring", INK, 600, 1760, 190, 0.5, 0), ("circle", MBLUE, 960, 190, 90, 0.6, 0)])
 
@@ -357,17 +381,17 @@ def sF():
 <div id="f-more" class="abs">E mais marcas em breve.</div>
 """
     js.insert(0, f"""
-tl.fromTo("#f-n", {{opacity: 0, scale: 1.6, transformOrigin: "0% 50%"}}, {{opacity: 1, scale: 1, duration: 0.45, ease: "back.out(1.4)"}}, 0.03);
+tl.fromTo("#f-n", {{opacity: 0, scale: 1.6, transformOrigin: "0% 50%"}}, {{opacity: 1, scale: 1, duration: 0.45, ease: "back.out(1.4)"}}, 0.3);
 tl.fromTo("#f-n", {{scale: 1.15}}, {{scale: 1, duration: 0.35, ease: "back.out(2)", immediateRender: false}}, {tv:.2f});
 tl.fromTo("#f-s", {{opacity: 0, y: 20}}, {{opacity: 1, y: 0, duration: 0.4, ease: "expo.out"}}, {tv:.2f});
 tl.fromTo("#f-more", {{opacity: 0}}, {{opacity: 1, duration: 0.4}}, 1.1);
 """)
     # contador 0 → 20 (texto trocado por quadro, determinístico)
     for i in range(0, 21):   # conta de 0 a 20 e cai no "vinte" falado
-        js.append(f'tl.set("#f-cnt", {{textContent: "{i}"}}, {0.03 + (tv - 0.03) * (i / 20) ** 0.6:.3f});')
+        js.append(f'tl.set("#f-cnt", {{textContent: "{i}"}}, {0.3 + (tv - 0.3) * (i / 20) ** 0.6:.3f});')
     dh, dj = shapes(cid, k, [("circle", "#FF3D8B", 900, 1600, 240, 0.2, 0), ("square", "#19D3C5", 230, 1560, 170, 0.35, 20),
                              ("ring", "#FFD23F", 600, 1780, 170, 0.5, 0)])
-    return scene(cid, k, "#0B1020", css, body, "\n".join(js), deco=dh, deco_js=dj)
+    return scene(cid, k, "#0B1020", css, body, "\n".join(js), deco=dh, deco_js=dj, flood=("#FF5FA2", PHONE_CX, PHONE_CY))
 
 
 def sG():
@@ -396,13 +420,12 @@ def sG():
     for i, t in enumerate(tl.CHIPS):
         js.append(f'tl.fromTo("#g-c{i}", {{opacity: 0}}, {{opacity: 1, duration: 0.05}}, {loc(t, k)});')
         js.append(f'tl.fromTo("#g-c{i}", {{scale: 0.3}}, {{scale: 1, duration: 0.4, ease: "back.out(2)"}}, {loc(t, k)});')
-    js.append(f'tl.fromTo("#g-free", {{opacity: 0, x: 40}}, {{opacity: 1, x: 0, duration: 0.4, ease: "expo.out"}}, {tg - 0.15:.2f});')
-    js.append(f'tl.fromTo("#g-age", {{opacity: 0}}, {{opacity: 1, duration: 0.3}}, {tg + 0.05:.2f});')
+    js.append(f'tl.fromTo("#g-free", {{opacity: 0, x: 40}}, {{opacity: 1, x: 0, duration: 0.4, ease: "expo.out"}}, {tg - 0.46:.2f});')
+    js.append(f'tl.fromTo("#g-age", {{opacity: 0}}, {{opacity: 1, duration: 0.3}}, {tg - 0.22:.2f});')
     js.append('gsap.set("#g-dip", {opacity: 0});')
-    js.append(f'tl.to("#g-dip", {{opacity: 1, duration: 0.2, ease: "power2.in"}}, {d - 0.2:.2f});')
     dh, dj = shapes(cid, k, [("circle", "#FF3D8B", 900, 1580, 250, 0.2, 0), ("square", "#FFD23F", 220, 1520, 180, 0.35, 22),
                              ("ring", MBLUE, 600, 1760, 180, 0.5, 0), ("circle", "#19D3C5", 960, 190, 100, 0.6, 0)])
-    return scene(cid, k, CREAM, css, "\n".join(body), "\n".join(js), deco=dh, deco_js=dj)
+    return scene(cid, k, CREAM, css, "\n".join(body), "\n".join(js), deco=dh, deco_js=dj, flood=("#0B1020", 540, 700))
 
 
 LOGO_POLYS = [([(25.5, 10), (76.7, 10), (65.0, 25), (13.8, 25)], "#EBEEF5"),
@@ -438,17 +461,16 @@ def sH():
 """
     js = ['gsap.set(["#h-p0", "#h-p1", "#h-p2"], {opacity: 0});']
     for i in range(3):
-        js.append(f'tl.set("#h-p{i}", {{opacity: 1}}, {0.02 + i * 0.08:.2f});')
-        js.append(f'tl.fromTo("#h-p{i}", {{x: {(-1 if i != 1 else 1) * 260}}}, {{x: 0, duration: 0.6, ease: "expo.out"}}, {0.02 + i * 0.08:.2f});')
+        js.append(f'tl.set("#h-p{i}", {{opacity: 1}}, {0.32 + i * 0.08:.2f});')
+        js.append(f'tl.fromTo("#h-p{i}", {{x: {(-1 if i != 1 else 1) * 260}}}, {{x: 0, duration: 0.6, ease: "expo.out"}}, {0.32 + i * 0.08:.2f});')
     for i in range(len(name)):
-        js.append(f'tl.fromTo("#h-c{i}", {{opacity: 0, filter: "blur(6px)"}}, {{opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power2.out"}}, {0.25 + i * 0.05:.2f});')
-    js.append('tl.fromTo("#h-cta", {opacity: 0, y: 24}, {opacity: 1, y: 0, duration: 0.45, ease: "expo.out"}, 0.6);')
-    js.append('tl.fromTo("#h-src", {opacity: 0}, {opacity: 1, duration: 0.3}, 0.75);')
+        js.append(f'tl.fromTo("#h-c{i}", {{opacity: 0, filter: "blur(6px)"}}, {{opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power2.out"}}, {0.5 + i * 0.05:.2f});')
+    js.append('tl.fromTo("#h-cta", {opacity: 0, y: 24}, {opacity: 1, y: 0, duration: 0.45, ease: "expo.out"}, 0.85);')
+    js.append('tl.fromTo("#h-src", {opacity: 0}, {opacity: 1, duration: 0.3}, 1.0);')
     js.append('gsap.set("#h-black", {opacity: 0});')
     js.append(f'tl.to("#h-black", {{opacity: 1, duration: 0.3, ease: "power2.in"}}, {d - 0.3:.2f});')
-    ch, cj = confetti(cid, "cf", cx, 450, 0.05, seed=9, spread=1.1)
-    fh, fj = flash(cid, "fl", 0.0, MBLUE, 0.7)
-    return scene(cid, k, DARK, css, body, "\n".join(js), front=ch + fh, front_js=cj + "\n" + fj, punches=False)
+    ch, cj = confetti(cid, "cf", cx, 450, 0.38, seed=9, spread=1.1)
+    return scene(cid, k, DARK, css, body, "\n".join(js), front=ch, front_js=cj, flood=(CREAM, 540, 520))
 
 
 # ================================================================== cortinas
@@ -499,7 +521,6 @@ html, body {{ margin: 0; width: {W}px; height: {H}px; overflow: hidden; backgrou
 <body>
 <div id="root" data-composition-id="main" data-start="0" data-duration="{DUR:.2f}" data-width="{W}" data-height="{H}">
 {hosts}
-<div id="wipes" data-composition-id="wipes" data-composition-src="compositions/wipes.html" data-start="0" data-duration="{DUR:.2f}" data-track-index="1" data-track-kind="graphics" data-width="{W}" data-height="{H}" style="z-index:4"></div>
 <audio id="music" class="clip" src="assets/music.wav" data-start="0" data-duration="{DUR:.2f}" data-track-index="2" data-volume="1"></audio>
 </div>
 <script>
@@ -512,7 +533,7 @@ window.__timelines["main"] = gsap.timeline({{ paused: true }});
 
 
 def main():
-    files = {"sa": sA(), "sb": sB(), "sc": sC(), "sd": sD(), "se": sE(), "sf": sF(), "sg": sG(), "sh": sH(), "wipes": wipes()}
+    files = {"sa": sA(), "sb": sB(), "sc": sC(), "sd": sD(), "se": sE(), "sf": sF(), "sg": sG(), "sh": sH()}
     for k, v in files.items():
         with open(os.path.join(HERE, "compositions", f"{k}.html"), "w", encoding="utf-8") as f:
             f.write(v)

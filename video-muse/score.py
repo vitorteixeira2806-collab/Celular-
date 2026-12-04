@@ -94,12 +94,11 @@ def main(path):
         t0 = b * tl.BEAT
         if t0 < end_groove or t0 >= tl.HITS["mark"]:
             if t0 < tl.DUR - 1.5:
-                add(drums, kk, t0, 0.6)
-                add(drums, M.hat(0.045, 1.0), t0 + 0.25, 0.14, 0.25)
-                for s in (0.125, 0.375):
-                    add(drums, M.hat(0.02, 0.5), t0 + s, 0.08, -0.2)
-                if b % 2 == 1:
-                    add(drums, M.clap(), t0, 0.26)
+                # groove leve sob a voz: bumbo macio + chimbal no contratempo (sem palmas nem semicolcheias)
+                add(drums, kk, t0, 0.5)
+                add(drums, M.hat(0.045, 1.0), t0 + 0.25, 0.1, 0.25)
+                if t0 >= tl.HITS["mark"] and b % 2 == 1:
+                    add(drums, M.clap(), t0, 0.2)
                     add(send, M.clap(), t0, 0.1)
         # baixo no contratempo
         if t0 < end_groove and t0 >= 0.0:
@@ -113,7 +112,7 @@ def main(path):
         _, _, arp = chord(t0)
         step = k % 8
         x = M.pluck(hz(arp[[0, 1, 2, 3, 2, 1, 3, 2][step]]), 0.45, True) * (0.9 if step % 2 == 0 else 0.6)
-        add(syn, x, t0, 0.15, -0.3 if step % 2 == 0 else 0.3)
+        add(syn, x, t0, 0.11, -0.3 if step % 2 == 0 else 0.3)
         add(send, x, t0, 0.12)
     duck = np.ones(N)
     for b in range(int(tl.DUR / tl.BEAT)):
@@ -127,14 +126,19 @@ def main(path):
         x = M.whoosh([0.42, 0.5, 0.36][i % 3])
         st = np.vstack([x * np.linspace(1.2, 0.4, len(x)), x * np.linspace(0.4, 1.2, len(x))]) if i % 2 == 0 else \
             np.vstack([x * np.linspace(0.4, 1.2, len(x)), x * np.linspace(1.2, 0.4, len(x))])
-        add(fx, st, c - [0.42, 0.5, 0.36][i % 3], 0.45)
+        add(fx, st, c - [0.42, 0.5, 0.36][i % 3], 0.3)
     pp = pop()
     for name in ("pill", "ok", "vinte", "pt"):
-        add(fx, pp, tl.HITS[name] + 0.033, 0.5)
+        add(fx, pp, tl.HITS[name] + 0.033, 0.32)
     for i, t in enumerate(tl.CHIPS):
-        add(fx, pop() * (0.8 + 0.1 * i), t + 0.033, 0.4, (-0.4, -0.1, 0.1, 0.4)[i])
-    for name in ("agente", "faz", "booked", "fechado", "gratis", "brasil"):
-        add(fx, M.impact()[: int(0.6 * SR)] * 0.5, tl.HITS[name] + 0.033, 0.35)
+        add(fx, pop() * (0.8 + 0.1 * i), t + 0.033, 0.26, (-0.4, -0.1, 0.1, 0.4)[i])
+    # só dois acentos graves: a chegada ao Brasil e o "ele faz"
+    for name in ("brasil", "faz"):
+        add(fx, M.impact()[: int(0.6 * SR)] * 0.5, tl.HITS[name] + 0.033, 0.25)
+    # inundações de cor: um sopro curto e suave em cada troca de chão
+    for k in (3, 4, 5, 6):
+        x = M.whoosh(0.3)
+        add(fx, x * np.hanning(len(x)), tl.S[k] - 0.05, 0.14)
     a, b = tl.RISER
     add(fx, M.riser(b - a), a, 0.3)
     add(fx, M.impact(), tl.HITS["mark"] + 0.033, 0.8)
@@ -146,18 +150,18 @@ def main(path):
     from scipy import signal
     wet = np.vstack([signal.fftconvolve(send[c], ir[c])[:N] for c in range(2)])
     mus = drums + bass + syn + fx + wet * 0.45
-    # locução: cada fala normalizada a −16 LUFS, presença leve, colocada no tempo de tl.py
+    # locução normalizada a −16 LUFS, presença leve
     import pyloudnorm as pyln
     import wave as _w
     meter = pyln.Meter(SR)
     vo = stereo()
-    for i, t0 in enumerate(tl.VO_START):
-        with _w.open(os.path.join(HERE, "vo", f"vo{i}.wav")) as w:
-            x = np.frombuffer(w.readframes(w.getnframes()), "<i2").astype(np.float64) / 32768
-        x = hp(x, 85, 2)
-        x = x + 0.2 * bp(x, 2500, 5000)
-        x *= 10 ** ((-16.0 - meter.integrated_loudness(x)) / 20)
-        add(vo, x, t0, 1.0)
+    # um único take contínuo (entonação natural de ponta a ponta)
+    with _w.open(tl.VO_FILE) as w:
+        x = np.frombuffer(w.readframes(w.getnframes()), "<i2").astype(np.float64) / 32768
+    x = hp(x, 85, 2)
+    x = x + 0.2 * bp(x, 2500, 5000)
+    x *= 10 ** ((-16.0 - meter.integrated_loudness(x)) / 20)
+    add(vo, x, tl.VO_START, 1.0)
     # ducking: a música abaixa enquanto há voz (envelope suave)
     env = np.abs(vo).max(axis=0)
     win = int(0.05 * SR)
@@ -168,7 +172,7 @@ def main(path):
     duck_v = np.clip(np.maximum(env, held * 1.5), 0, 1)
     mus *= 0.5 / np.abs(mus).max()
     vo *= 1.0 / np.abs(vo).max()
-    mix = mus * (1 - 0.68 * duck_v) + vo * 0.95
+    mix = mus * (1 - 0.7 * duck_v) + vo * 0.95
     g = np.ones(N)
     i0 = int((tl.DUR - 1.2) * SR)
     g[i0:] = np.cos(np.linspace(0, np.pi / 2, N - i0)) ** 1.5

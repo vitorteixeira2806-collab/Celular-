@@ -24,7 +24,8 @@ _CL = {
     "japan": ("Muse_Japan.mp4", (288, 16, 384, 804), 5.5, 9.25, 3),
     "fieldtrip": ("Muse_FieldTrip.mp4", (288, 16, 384, 804), 5.6, 9.25, 4),
 }
-CLIPS = {n: (f, box, ss, dur, dur / (tl.S[k + 1] - tl.S[k] - 0.3)) for n, (f, box, ss, dur, k) in _CL.items()}
+# a 1ª demo começa 0,3 s depois do corte (entrada do celular); as outras ocupam a cena inteira
+CLIPS = {n: (f, box, ss, dur, dur / (tl.S[k + 1] - tl.S[k] - (0.3 if k == 2 else 0.0))) for n, (f, box, ss, dur, k) in _CL.items()}
 PHONE_W = 640  # resolução de trabalho (a tela aparece a ~450 px e aproxima 1,4x)
 
 
