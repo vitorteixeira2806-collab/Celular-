@@ -1,0 +1,7 @@
+node_modules/
+output/teste*.png
+output/qa/
+.remotion/
+audio/vozes/
+.venv-audio/
+src/qa/

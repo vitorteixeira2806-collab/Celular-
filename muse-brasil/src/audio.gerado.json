@@ -1,0 +1,86 @@
+{
+  "aviso": "Arquivo gerado por audio/build_audio.py. Não edite à mão.",
+  "bpm": 120,
+  "lufsNarracao": -16.0,
+  "lufsMusica": -19.1,
+  "musica": "audio/musica.wav",
+  "sfx": {
+    "pop": "audio/pop.wav",
+    "whoosh": "audio/whoosh.wav",
+    "ding": "audio/ding.wav"
+  },
+  "narracao": [
+    {
+      "cena": 1,
+      "arquivo": "audio/narracao-c1.wav",
+      "inicioLocal": 3,
+      "quadros": 103,
+      "segundos": 3.421,
+      "lengthScale": 0.86,
+      "textoFalado": "O Miúz chegou ao Brasil! O novo agente de i-á da Meta."
+    },
+    {
+      "cena": 2,
+      "arquivo": "audio/narracao-c2.wav",
+      "inicioLocal": 1,
+      "quadros": 119,
+      "segundos": 3.961,
+      "lengthScale": 0.86,
+      "textoFalado": "Não é só um tchetibót. É um agente: você pede, ele faz."
+    },
+    {
+      "cena": 3,
+      "arquivo": "audio/narracao-c3.wav",
+      "inicioLocal": 8,
+      "quadros": 125,
+      "segundos": 4.156,
+      "lengthScale": 0.86,
+      "textoFalado": "Compara preços e compra. E, antes de pagar, pede o seu ôkêi."
+    },
+    {
+      "cena": 4,
+      "arquivo": "audio/narracao-c4.wav",
+      "inicioLocal": 4,
+      "quadros": 110,
+      "segundos": 3.642,
+      "lengthScale": 0.86,
+      "textoFalado": "Planeja viagens: voo, hotel, roteiro e até o jantar."
+    },
+    {
+      "cena": 5,
+      "arquivo": "audio/narracao-c5.wav",
+      "inicioLocal": 4,
+      "quadros": 80,
+      "segundos": 2.654,
+      "lengthScale": 0.86,
+      "textoFalado": "Preenche formulários, mesmo com o app fechado."
+    },
+    {
+      "cena": 6,
+      "arquivo": "audio/narracao-c6.wav",
+      "inicioLocal": 4,
+      "quadros": 64,
+      "segundos": 2.132,
+      "lengthScale": 0.86,
+      "textoFalado": "Já são mais de vinte parceiros no Brasil."
+    },
+    {
+      "cena": 7,
+      "arquivo": "audio/narracao-c7.wav",
+      "inicioLocal": 4,
+      "quadros": 156,
+      "segundos": 5.185,
+      "lengthScale": 0.86,
+      "textoFalado": "Tudo em português: no Uótsap, ai-ó-és e Andróid. E é grátis para o dia a dia."
+    },
+    {
+      "cena": 8,
+      "arquivo": "audio/narracao-c8.wav",
+      "inicioLocal": 2,
+      "quadros": 114,
+      "segundos": 3.77,
+      "lengthScale": 0.86,
+      "textoFalado": "Siga a Engrenza: inteligência artificial aplicada ao seu negócio."
+    }
+  ]
+}

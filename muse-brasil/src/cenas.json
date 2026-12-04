@@ -1,0 +1,10 @@
+[
+  {"id": 1, "nome": "Praia, Rio", "inicio": 0, "duracao": 120},
+  {"id": 2, "nome": "Não é só um chatbot", "inicio": 120, "duracao": 120},
+  {"id": 3, "nome": "Compara preços e compra", "inicio": 240, "duracao": 150},
+  {"id": 4, "nome": "Planeja viagens", "inicio": 390, "duracao": 150},
+  {"id": 5, "nome": "Preenche formulários", "inicio": 540, "duracao": 120},
+  {"id": 6, "nome": "Parceiros", "inicio": 660, "duracao": 90},
+  {"id": 7, "nome": "Em português", "inicio": 750, "duracao": 180},
+  {"id": 8, "nome": "Final", "inicio": 930, "duracao": 120}
+]
