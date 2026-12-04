@@ -4,20 +4,66 @@
 @font-face { font-family: 'SG'; font-weight: 700; src: url('assets/fonts/space-grotesk-latin-700-normal.woff') format('woff'); }
 @font-face { font-family: 'SG'; font-weight: 500; src: url('assets/fonts/space-grotesk-latin-500-normal.woff') format('woff'); }
 
-#root { position: absolute; inset: 0; overflow: hidden; background: #0169E7; font-family: 'SG', sans-serif; }
+#root { position: absolute; inset: 0; overflow: hidden; background: #0064E0; font-family: 'SG', sans-serif; }
 .abs { position: absolute; }
 .w { display: inline-block; }
 .dz { position: absolute; }
 
-#sc-ph { left: 132px; top: 300px; width: 420px; height: 880px; border-radius: 63px; overflow: hidden; background: #F1F2F7; }
-#sc-vid { position: absolute; left: 0; top: 0; width: 420px; height: 880px; }
+#sc-scr { position: absolute; left: 0; top: 0; width: 400px; height: 860px; padding: 26px 22px; box-sizing: border-box;
+  display: flex; flex-direction: column; gap: 14px; color: #0A0A0A; font-size: 28px; line-height: 1.2; }
+#sc-hd { display: flex; align-items: center; gap: 12px; padding-bottom: 12px; border-bottom: 2px solid #E6E6EC; }
+#sc-hd img { width: 58px; }
+#sc-hd b { font-size: 32px; }
+.sc-me { align-self: flex-end; max-width: 300px; background: #0064E0; color: #FFFFFF; padding: 12px 18px 14px;
+  border-radius: 26px 26px 6px 26px; font-weight: 500; }
+.sc-ai { align-self: flex-start; max-width: 330px; background: #F1F1F5; padding: 12px 18px 14px;
+  border-radius: 26px 26px 26px 6px; font-weight: 500; }
+.sc-card { background: #FFFFFF; border: 2px solid #E6E6EC; border-radius: 22px; padding: 14px 18px; }
+
+.sc-row { display: flex; align-items: center; gap: 14px; padding: 10px 18px; }
+.sc-row b { margin-left: auto; }
+#sc-st { font-weight: 500; color: #5C5C66; }
+#sc-ck { display: flex; margin-right: -6px; }
+#sc-r2 { border-color: #12A150; }
+#sc-dim { position: absolute; left: 0; top: 0; width: 400px; height: 860px; background: rgba(10, 10, 10, 0.35); }
+#sc-sh { position: absolute; left: 0; top: 560px; width: 400px; height: 300px; font-size: 28px; line-height: 1.2; color: #0A0A0A; background: #FFFFFF; border-radius: 36px 36px 0 0;
+  padding: 18px 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; }
+#sc-sh-h { align-self: center; width: 70px; height: 8px; border-radius: 4px; background: #E6E6EC; }
+#sc-sh-t { font-size: 32px; line-height: 1.1; }
+#sc-sh-p { font-weight: 500; }
+#sc-sh-b { display: flex; gap: 14px; margin-top: 6px; }
+#sc-sh-b span { flex: 1; height: 72px; border-radius: 999px; display: flex; align-items: center; justify-content: center; font-weight: 700; position: relative; }
+#sc-no { background: #ECECF0; }
+#sc-yes { background: #0064E0; color: #FFFFFF; }
+#sc-yes i { position: absolute; font-style: normal; }
+#sc-tap { position: absolute; left: 270px; top: 228px; width: 80px; height: 80px; margin: -40px 0 0 -40px; border-radius: 50%; background: rgba(255, 255, 255, 0.7); }
+
+#sc-ph { left: 132px; top: 300px; width: 420px; height: 880px; border-radius: 63px; overflow: hidden; background: #FFFFFF;
+  border: 10px solid #0A0A0A; box-sizing: border-box; }
+#sc-lbl { left: 132px; top: 1192px; width: 420px; text-align: center; color: #FFFFFF; opacity: 0.8; font-size: 28px; font-weight: 500; }
 #sc-t { left: 598px; top: 320px; width: 278px; color: #FFFFFF; font-size: 66px; font-weight: 700; line-height: 1.02; letter-spacing: -0.04em; }
 #sc-s { left: 598px; width: 278px; color: #FFFFFF; font-size: 34px; font-weight: 500; line-height: 1.22; }
 
 </style>
 <div id="root" data-composition-id="sc" data-width="1080" data-height="1920">
-<div id="sc-cam" class="abs" style="left:0;top:0;width:1080px;height:1920px"><div id="sc-shk" class="abs" style="left:0;top:0;width:1080px;height:1920px;background:#0169E7"><div id="sc-sh0" class="dz" data-layout-ignore style="left:750px;top:1450px;width:260px;height:260px;border-radius:50%;background:#FFD23F"></div><div id="sc-sh1" class="dz" data-layout-ignore style="left:130px;top:1430px;width:180px;height:180px;background:#FF3D8B"></div><div id="sc-sh2" class="dz" data-layout-ignore style="left:510px;top:1670px;width:180px;height:180px;border-radius:50%;border:20px solid #FFFFFF;box-sizing:border-box"></div><div id="sc-sh3" class="dz" data-layout-ignore style="left:915px;top:145px;width:90px;height:90px;border-radius:50%;background:#FFD23F"></div>
-<div id="sc-ph" class="abs"><video id="sc-vid" class="clip" src="assets/media/shopping.mp4" muted playsinline data-start="0.3" data-duration="5.400" data-track-index="0"></video></div>
+<div id="sc-cam" class="abs" style="left:0;top:0;width:1080px;height:1920px"><div id="sc-shk" class="abs" style="left:0;top:0;width:1080px;height:1920px;background:#0064E0"><div id="sc-sh0" class="dz" data-layout-ignore style="left:750px;top:1450px;width:260px;height:260px;border-radius:50%;background:#FFD900"></div><div id="sc-sh1" class="dz" data-layout-ignore style="left:130px;top:1430px;width:180px;height:180px;background:#FF2E7E"></div><div id="sc-sh2" class="dz" data-layout-ignore style="left:510px;top:1670px;width:180px;height:180px;border-radius:50%;border:20px solid #FFFFFF;box-sizing:border-box"></div><div id="sc-sh3" class="dz" data-layout-ignore style="left:915px;top:145px;width:90px;height:90px;border-radius:50%;background:#FFD900"></div>
+<div id="sc-ph" class="abs">
+<div id="sc-scr">
+<div id="sc-hd"><img src="assets/media/muse_m_t.png" alt="Logo do Muse (imagem: Meta)"><b>Muse</b></div>
+<div id="sc-q" class="sc-me">Acha um carrinho de bebê até R$ 600</div>
+<div id="sc-st">Comparei 3 lojas:</div>
+<div id="sc-r0" class="sc-card sc-row"><span>Loja A</span><b>R$ 589,00</b></div><div id="sc-r1" class="sc-card sc-row"><span>Loja B</span><b>R$ 512,90</b></div><div id="sc-r2" class="sc-card sc-row"><span>Loja C</span><b>R$ 479,90</b><span id="sc-ck"><svg width="40" height="40" viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="#12A150"/><path d="M11 21 L17.5 27 L29 14" fill="none" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+</div>
+<div id="sc-dim"></div>
+<div id="sc-sh">
+<div id="sc-sh-h"></div>
+<b id="sc-sh-t">Posso finalizar a compra?</b>
+<div id="sc-sh-p">Carrinho dobrável<br><b>Total: R$ 479,90</b></div>
+<div id="sc-sh-b"><span id="sc-no">Recusar</span><span id="sc-yes"><i id="sc-y1">Aprovar</i><i id="sc-y2">Aprovado</i></span></div>
+<div id="sc-tap"></div>
+</div>
+</div>
+<div id="sc-lbl" class="abs">Tela ilustrativa</div>
 <div id="sc-txt" class="abs" style="left:0;top:0;width:1080px;height:1920px">
 <div id="sc-t" class="abs"><div><span class="w" id="sc-w0_0">Compara</span></div><div><span class="w" id="sc-w1_0">preços</span> <span class="w" id="sc-w1_1">e</span></div><div><span class="w" id="sc-w2_0">compra.</span></div></div>
 <div id="sc-s" class="abs" style="top:547px">Antes de pagar ou mandar um <span style="white-space:nowrap">e-mail</span>, ele pede a sua aprovação.</div>
@@ -41,6 +87,22 @@ tl.to("#sc-ph", {scale: 1.06, transformOrigin: "0% 100%", duration: 0.5, ease: "
 tl.to("#sc-ph", {scale: 1, duration: 0.4, ease: "power2.inOut"}, 5.280);
 // faixas coloridas levam à próxima cena
 
+tl.fromTo("#sc-q", {opacity: 0, y: 18}, {opacity: 1, y: 0, duration: 0.35, ease: "expo.out"}, 0.550);
+tl.fromTo("#sc-st", {opacity: 0, y: 18}, {opacity: 1, y: 0, duration: 0.35, ease: "expo.out"}, 1.000);
+tl.fromTo("#sc-r0", {opacity: 0, y: 18}, {opacity: 1, y: 0, duration: 0.35, ease: "expo.out"}, 1.250);
+tl.fromTo("#sc-r1", {opacity: 0, y: 18}, {opacity: 1, y: 0, duration: 0.35, ease: "expo.out"}, 1.400);
+tl.fromTo("#sc-r2", {opacity: 0, y: 18}, {opacity: 1, y: 0, duration: 0.35, ease: "expo.out"}, 1.550);
+tl.fromTo("#sc-ck", {opacity: 0, scale: 0.3}, {opacity: 1, scale: 1, duration: 0.35, ease: "back.out(2.2)"}, 1.85);
+tl.fromTo("#sc-dim", {opacity: 0}, {opacity: 1, duration: 0.3}, 2.45);
+gsap.set("#sc-sh", {opacity: 0});
+tl.set("#sc-sh", {opacity: 1}, 2.45);
+tl.fromTo("#sc-sh", {y: 360}, {y: 0, duration: 0.5, ease: "expo.out"}, 2.45);
+gsap.set(["#sc-tap", "#sc-y2"], {opacity: 0});
+tl.fromTo("#sc-tap", {opacity: 1, scale: 0.2}, {opacity: 0, scale: 1.8, duration: 0.45, ease: "power2.out"}, 3.603);
+tl.fromTo("#sc-yes", {backgroundColor: "#0064E0"}, {backgroundColor: "#12A150", duration: 0.25}, 3.703);
+tl.to("#sc-y1", {opacity: 0, duration: 0.15}, 3.703);
+tl.to("#sc-y2", {opacity: 1, duration: 0.2}, 3.803);
+gsap.set("#sc-sh", {y: 360}); gsap.set("#sc-dim", {opacity: 0});
 tl.to("#sc-txt", {opacity: 0, filter: "blur(8px)", duration: 0.2, ease: "power2.in"}, 5.480);
 tl.fromTo("#sc-sh0", {scale: 0}, {scale: 1, duration: 0.55, ease: "back.out(1.8)"}, 0.2);
 tl.fromTo("#sc-sh0", {scale: 1.05}, {scale: 1, duration: 0.6, ease: "sine.out", immediateRender: false}, 2.233);

@@ -4,21 +4,21 @@
 @font-face { font-family: 'SG'; font-weight: 700; src: url('assets/fonts/space-grotesk-latin-700-normal.woff') format('woff'); }
 @font-face { font-family: 'SG'; font-weight: 500; src: url('assets/fonts/space-grotesk-latin-500-normal.woff') format('woff'); }
 
-#root { position: absolute; inset: 0; overflow: hidden; background: #FAF9F5; font-family: 'SG', sans-serif; }
+#root { position: absolute; inset: 0; overflow: hidden; background: #F7F7F5; font-family: 'SG', sans-serif; }
 .abs { position: absolute; }
 .w { display: inline-block; }
 .dz { position: absolute; }
 
 #b-m { left: 124px; top: 300px; width: 330px; }
 #b-t { left: 132px; top: 560px; color: #0A0A0A; font-size: 120px; font-weight: 700; line-height: 1.0; letter-spacing: -0.04em; }
-#b-ag { left: 132px; top: 810px; color: #0169E7; font-size: 108px; font-weight: 700; letter-spacing: -0.04em; }
-#b-faz { left: 132px; top: 938px; background: #0169E7; color: #FFFFFF; font-size: 110px; font-weight: 700; line-height: 1.02; letter-spacing: -0.04em; padding: 16px 32px 26px; }
-#b-flood { left: 0; top: 0; width: 1080px; height: 1920px; background: #0169E7; }
+#b-ag { left: 132px; top: 810px; color: #0064E0; font-size: 108px; font-weight: 700; letter-spacing: -0.04em; }
+#b-faz { left: 132px; top: 938px; background: #0064E0; color: #FFFFFF; font-size: 110px; font-weight: 700; line-height: 1.02; letter-spacing: -0.04em; padding: 16px 32px 26px; }
+#b-flood { left: 0; top: 0; width: 1080px; height: 1920px; background: #0064E0; }
 
 </style>
 <div id="root" data-composition-id="sb" data-width="1080" data-height="1920">
-<div id="sb-cam" class="abs" style="left:0;top:0;width:1080px;height:1920px"><div id="sb-shk" class="abs" style="left:0;top:0;width:1080px;height:1920px;background:#FAF9F5"><div id="sb-sh0" class="dz" data-layout-ignore style="left:770px;top:1430px;width:260px;height:260px;border-radius:50%;background:#FF3D8B"></div><div id="sb-sh1" class="dz" data-layout-ignore style="left:125px;top:1405px;width:190px;height:190px;background:#FFD23F"></div><div id="sb-sh2" class="dz" data-layout-ignore style="left:525px;top:1665px;width:190px;height:190px;border-radius:50%;border:21px solid #0169E7;box-sizing:border-box"></div><div id="sb-sh3" class="dz" data-layout-ignore style="left:885px;top:135px;width:110px;height:110px;border-radius:50%;background:#19D3C5"></div>
-<img id="b-m" class="abs" src="assets/media/muse_m.png" alt="Logo do Muse (imagem: Meta)">
+<div id="sb-cam" class="abs" style="left:0;top:0;width:1080px;height:1920px"><div id="sb-shk" class="abs" style="left:0;top:0;width:1080px;height:1920px;background:#F7F7F5"><div id="sb-sh0" class="dz" data-layout-ignore style="left:770px;top:1430px;width:260px;height:260px;border-radius:50%;background:#FF2E7E"></div><div id="sb-sh1" class="dz" data-layout-ignore style="left:125px;top:1405px;width:190px;height:190px;background:#FFD900"></div><div id="sb-sh2" class="dz" data-layout-ignore style="left:525px;top:1665px;width:190px;height:190px;border-radius:50%;border:21px solid #0064E0;box-sizing:border-box"></div><div id="sb-sh3" class="dz" data-layout-ignore style="left:885px;top:135px;width:110px;height:110px;border-radius:50%;background:#19D3C5"></div>
+<img id="b-m" class="abs" src="assets/media/muse_m_t.png" alt="Logo do Muse (imagem: Meta)">
 <div id="b-t" class="abs"><div><span class="w" id="b-a0">Não</span> <span class="w" id="b-a1">é</span> <span class="w" id="b-a2">só</span></div><div><span class="w" id="b-b0">um</span> <span class="w" id="b-b1">chatbot.</span></div></div>
 <div id="b-ag" class="abs">É um agente:</div>
 <div id="b-faz" class="abs"><div>você pede,</div><div>ele faz.</div></div>
@@ -36,7 +36,6 @@ tl.fromTo("#b-a2", {opacity: 0, filter: "blur(6px)"}, {opacity: 1, filter: "blur
 tl.fromTo("#b-b0", {opacity: 0, filter: "blur(6px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.16, ease: "power2.out"}, 0.450);
 tl.fromTo("#b-b1", {opacity: 0, filter: "blur(6px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.16, ease: "power2.out"}, 0.517);
 tl.fromTo("#b-ag", {opacity: 0, x: 40}, {opacity: 1, x: 0, duration: 0.35, ease: "expo.out"}, 1.87);
-tl.to("#b-t", {opacity: 0.35, duration: 0.25}, 1.87);
 tl.fromTo("#b-faz", {opacity: 0}, {opacity: 1, duration: 0.05}, 3.26);
 tl.fromTo("#b-faz", {scale: 1.6, rotation: -6, transformOrigin: "30% 50%"}, {scale: 1, rotation: -2, duration: 0.45, ease: "back.out(1.5)"}, 3.26);
 // o azul do "M" vira o mundo seguinte

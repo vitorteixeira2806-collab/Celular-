@@ -4,20 +4,60 @@
 @font-face { font-family: 'SG'; font-weight: 700; src: url('assets/fonts/space-grotesk-latin-700-normal.woff') format('woff'); }
 @font-face { font-family: 'SG'; font-weight: 500; src: url('assets/fonts/space-grotesk-latin-500-normal.woff') format('woff'); }
 
-#root { position: absolute; inset: 0; overflow: hidden; background: #FF5FA2; font-family: 'SG', sans-serif; }
+#root { position: absolute; inset: 0; overflow: hidden; background: #FF2E7E; font-family: 'SG', sans-serif; }
 .abs { position: absolute; }
 .w { display: inline-block; }
 .dz { position: absolute; }
 
-#se-ph { left: 132px; top: 300px; width: 420px; height: 880px; border-radius: 63px; overflow: hidden; background: #F1F2F7; }
-#se-vid { position: absolute; left: 0; top: 0; width: 420px; height: 880px; }
+#se-scr { position: absolute; left: 0; top: 0; width: 400px; height: 860px; padding: 26px 22px; box-sizing: border-box;
+  display: flex; flex-direction: column; gap: 14px; color: #0A0A0A; font-size: 28px; line-height: 1.2; }
+#se-hd { display: flex; align-items: center; gap: 12px; padding-bottom: 12px; border-bottom: 2px solid #E6E6EC; }
+#se-hd img { width: 58px; }
+#se-hd b { font-size: 32px; }
+.se-me { align-self: flex-end; max-width: 300px; background: #0064E0; color: #FFFFFF; padding: 12px 18px 14px;
+  border-radius: 26px 26px 6px 26px; font-weight: 500; }
+.se-ai { align-self: flex-start; max-width: 330px; background: #F1F1F5; padding: 12px 18px 14px;
+  border-radius: 26px 26px 26px 6px; font-weight: 500; }
+.se-card { background: #FFFFFF; border: 2px solid #E6E6EC; border-radius: 22px; padding: 14px 18px; }
+
+#se-fm { display: flex; flex-direction: column; gap: 10px; }
+#se-ft { font-size: 30px; }
+.se-f { display: flex; flex-direction: column; border-top: 2px solid #E6E6EC; padding-top: 8px; }
+.se-f span { color: #5C5C66; font-weight: 500; }
+#se-send { align-self: stretch; height: 72px; border-radius: 999px; background: #0064E0; color: #FFFFFF; font-weight: 700;
+  display: flex; align-items: center; justify-content: center; }
+#se-lock { position: absolute; left: 0; top: 0; width: 400px; height: 860px; background: linear-gradient(180deg, #1D3B73 0%, #0A0F1C 100%);
+  color: #FFFFFF; font-size: 28px; line-height: 1.2; }
+#se-hr { position: absolute; left: 0; top: 110px; width: 400px; text-align: center; font-size: 120px; font-weight: 500; letter-spacing: -0.04em; }
+#se-nt { position: absolute; left: 20px; top: 330px; width: 360px; box-sizing: border-box; background: rgba(255, 255, 255, 0.95);
+  color: #0A0A0A; border-radius: 28px; padding: 16px 20px 20px; font-weight: 500; }
+#se-nh { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+#se-ni { width: 44px; height: 32px; background: url(assets/media/muse_m_t.png) center / contain no-repeat; }
+#se-nh span { margin-left: auto; color: #5C5C66; }
+
+#se-ph { left: 132px; top: 300px; width: 420px; height: 880px; border-radius: 63px; overflow: hidden; background: #FFFFFF;
+  border: 10px solid #0A0A0A; box-sizing: border-box; }
+#se-lbl { left: 132px; top: 1192px; width: 420px; text-align: center; color: #0A0A0A; opacity: 0.8; font-size: 28px; font-weight: 500; }
 #se-t { left: 598px; top: 320px; width: 278px; color: #0A0A0A; font-size: 50px; font-weight: 700; line-height: 1.02; letter-spacing: -0.04em; }
 #se-s { left: 598px; width: 278px; color: #0A0A0A; font-size: 34px; font-weight: 500; line-height: 1.22; }
 
 </style>
 <div id="root" data-composition-id="se" data-width="1080" data-height="1920">
-<div id="se-cam" class="abs" style="left:0;top:0;width:1080px;height:1920px"><div id="se-shk" class="abs" style="left:0;top:0;width:1080px;height:1920px;background:#FFD23F"><div id="se-fl" class="dz" data-layout-ignore style="left:0;top:0;width:1080px;height:1920px;background:#FF5FA2"></div><div id="se-sh0" class="dz" data-layout-ignore style="left:750px;top:1450px;width:260px;height:260px;border-radius:50%;background:#FFD23F"></div><div id="se-sh1" class="dz" data-layout-ignore style="left:125px;top:1425px;width:190px;height:190px;background:#0169E7"></div><div id="se-sh2" class="dz" data-layout-ignore style="left:505px;top:1665px;width:190px;height:190px;border-radius:50%;border:21px solid #0A0A0A;box-sizing:border-box"></div><div id="se-sh3" class="dz" data-layout-ignore style="left:915px;top:145px;width:90px;height:90px;border-radius:50%;background:#0169E7"></div>
-<div id="se-ph" class="abs"><video id="se-vid" class="clip" src="assets/media/fieldtrip.mp4" muted playsinline data-start="0.0" data-duration="4.167" data-track-index="0"></video></div>
+<div id="se-cam" class="abs" style="left:0;top:0;width:1080px;height:1920px"><div id="se-shk" class="abs" style="left:0;top:0;width:1080px;height:1920px;background:#FFD900"><div id="se-fl" class="dz" data-layout-ignore style="left:0;top:0;width:1080px;height:1920px;background:#FF2E7E"></div><div id="se-sh0" class="dz" data-layout-ignore style="left:750px;top:1450px;width:260px;height:260px;border-radius:50%;background:#FFD900"></div><div id="se-sh1" class="dz" data-layout-ignore style="left:125px;top:1425px;width:190px;height:190px;background:#0064E0"></div><div id="se-sh2" class="dz" data-layout-ignore style="left:505px;top:1665px;width:190px;height:190px;border-radius:50%;border:21px solid #0A0A0A;box-sizing:border-box"></div><div id="se-sh3" class="dz" data-layout-ignore style="left:915px;top:145px;width:90px;height:90px;border-radius:50%;background:#0064E0"></div>
+<div id="se-ph" class="abs">
+<div id="se-scr">
+<div id="se-hd"><img src="assets/media/muse_m_t.png" alt="Logo do Muse (imagem: Meta)"><b>Muse</b></div>
+<div id="se-a" class="se-ai">Já preenchi para você:</div>
+<div id="se-fm" class="se-card"><b id="se-ft">Autorização de passeio</b><div class="se-f"><span>Aluno</span><b id="se-v0">Lucas Silva</b></div><div class="se-f"><span>Data</span><b id="se-v1">12 de dezembro</b></div><div class="se-f"><span>Assinatura</span><b id="se-v2">Assinada</b></div></div>
+<div id="se-send">Enviar</div>
+</div>
+<div id="se-lock">
+<div id="se-hr">9:41</div>
+<div id="se-nt"><div id="se-nh"><i id="se-ni"></i><b>Muse</b><span>agora</span></div>
+<div>Autorização enviada para a escola.</div></div>
+</div>
+</div>
+<div id="se-lbl" class="abs">Tela ilustrativa</div>
 <div id="se-txt" class="abs" style="left:0;top:0;width:1080px;height:1920px">
 <div id="se-t" class="abs"><div><span class="w" id="se-w0_0">Preenche</span></div><div><span class="w" id="se-w1_0">formulários.</span></div></div>
 <div id="se-s" class="abs" style="top:448px">E segue trabalhando mesmo com o app fechado.</div>
@@ -31,8 +71,20 @@ tl.fromTo("#se-w0_0", {opacity: 0, filter: "blur(6px)"}, {opacity: 1, filter: "b
 tl.fromTo("#se-w1_0", {opacity: 0, filter: "blur(6px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.16, ease: "power2.out"}, 0.200);
 tl.fromTo("#se-s", {opacity: 0, y: 16}, {opacity: 1, y: 0, duration: 0.45, ease: "expo.out"}, 0.53);
 tl.fromTo("#se-s", {backgroundColor: "rgba(255,255,255,0)"}, {backgroundColor: "rgba(255,255,255,1)", duration: 0.25}, 3.513);
+tl.fromTo("#se-scr", {opacity: 0, y: 30}, {opacity: 1, y: 0, duration: 0.3, ease: "expo.out"}, 0.000);
+tl.fromTo("#se-a", {opacity: 0, y: 18}, {opacity: 1, y: 0, duration: 0.35, ease: "expo.out"}, 0.250);
+tl.fromTo("#se-fm", {opacity: 0, y: 18}, {opacity: 1, y: 0, duration: 0.35, ease: "expo.out"}, 0.600);
+tl.fromTo("#se-v0", {opacity: 0, filter: "blur(6px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.25, ease: "power2.out"}, 0.850);
+tl.fromTo("#se-v1", {opacity: 0, filter: "blur(6px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.25, ease: "power2.out"}, 1.070);
+tl.fromTo("#se-v2", {opacity: 0, filter: "blur(6px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.25, ease: "power2.out"}, 1.290);
+tl.fromTo("#se-send", {opacity: 0, y: 18}, {opacity: 1, y: 0, duration: 0.35, ease: "expo.out"}, 1.450);
+tl.fromTo("#se-send", {scale: 1}, {scale: 0.94, duration: 0.1, yoyo: true, repeat: 1, ease: "power1.inOut"}, 1.75);
+tl.to("#se-scr", {scale: 0.86, opacity: 0, duration: 0.3, ease: "power2.in"}, 2.0);
+gsap.set("#se-lock", {opacity: 0});
+tl.to("#se-lock", {opacity: 1, duration: 0.3, ease: "power2.out"}, 2.05);
+tl.fromTo("#se-nt", {opacity: 0, y: -60}, {opacity: 1, y: 0, duration: 0.45, ease: "expo.out"}, 2.25);
 tl.to("#se-txt", {opacity: 0, filter: "blur(8px)", duration: 0.2, ease: "power2.in"}, 3.947);
-tl.to("#se-ph", {opacity: 0, scale: 0.9, filter: "blur(8px)", duration: 0.3, ease: "power2.in"}, 3.847);
+tl.to(["#se-ph", "#se-lbl"], {opacity: 0, scale: 0.9, filter: "blur(8px)", duration: 0.25, ease: "power2.in"}, 3.917);
 tl.fromTo("#se-fl", {clipPath: "circle(0px at 342px 740px)"}, {clipPath: "circle(2300px at 342px 740px)", duration: 0.5, ease: "power2.inOut"}, 0);
 tl.fromTo("#se-sh0", {scale: 0}, {scale: 1, duration: 0.55, ease: "back.out(1.8)"}, 0.2);
 tl.fromTo("#se-sh0", {scale: 1.05}, {scale: 1, duration: 0.6, ease: "sine.out", immediateRender: false}, 2.233);

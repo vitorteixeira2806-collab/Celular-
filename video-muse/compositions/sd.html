@@ -4,20 +4,45 @@
 @font-face { font-family: 'SG'; font-weight: 700; src: url('assets/fonts/space-grotesk-latin-700-normal.woff') format('woff'); }
 @font-face { font-family: 'SG'; font-weight: 500; src: url('assets/fonts/space-grotesk-latin-500-normal.woff') format('woff'); }
 
-#root { position: absolute; inset: 0; overflow: hidden; background: #FFD23F; font-family: 'SG', sans-serif; }
+#root { position: absolute; inset: 0; overflow: hidden; background: #FFD900; font-family: 'SG', sans-serif; }
 .abs { position: absolute; }
 .w { display: inline-block; }
 .dz { position: absolute; }
 
-#sd-ph { left: 132px; top: 300px; width: 420px; height: 880px; border-radius: 63px; overflow: hidden; background: #F1F2F7; }
-#sd-vid { position: absolute; left: 0; top: 0; width: 420px; height: 880px; }
+#sd-scr { position: absolute; left: 0; top: 0; width: 400px; height: 860px; padding: 26px 22px; box-sizing: border-box;
+  display: flex; flex-direction: column; gap: 14px; color: #0A0A0A; font-size: 28px; line-height: 1.2; }
+#sd-hd { display: flex; align-items: center; gap: 12px; padding-bottom: 12px; border-bottom: 2px solid #E6E6EC; }
+#sd-hd img { width: 58px; }
+#sd-hd b { font-size: 32px; }
+.sd-me { align-self: flex-end; max-width: 300px; background: #0064E0; color: #FFFFFF; padding: 12px 18px 14px;
+  border-radius: 26px 26px 6px 26px; font-weight: 500; }
+.sd-ai { align-self: flex-start; max-width: 330px; background: #F1F1F5; padding: 12px 18px 14px;
+  border-radius: 26px 26px 26px 6px; font-weight: 500; }
+.sd-card { background: #FFFFFF; border: 2px solid #E6E6EC; border-radius: 22px; padding: 14px 18px; }
+
+.sd-it { display: flex; align-items: center; gap: 16px; font-weight: 500; }
+.sd-it b { font-weight: 700; }
+.sd-ic { flex: none; width: 22px; height: 64px; border-radius: 11px; }
+#sd-ok { margin-left: auto; display: flex; }
+
+#sd-ph { left: 132px; top: 300px; width: 420px; height: 880px; border-radius: 63px; overflow: hidden; background: #FFFFFF;
+  border: 10px solid #0A0A0A; box-sizing: border-box; }
+#sd-lbl { left: 132px; top: 1192px; width: 420px; text-align: center; color: #0A0A0A; opacity: 0.8; font-size: 28px; font-weight: 500; }
 #sd-t { left: 598px; top: 320px; width: 278px; color: #0A0A0A; font-size: 72px; font-weight: 700; line-height: 1.02; letter-spacing: -0.04em; }
 #sd-s { left: 598px; width: 278px; color: #0A0A0A; font-size: 34px; font-weight: 500; line-height: 1.22; }
 
 </style>
 <div id="root" data-composition-id="sd" data-width="1080" data-height="1920">
-<div id="sd-cam" class="abs" style="left:0;top:0;width:1080px;height:1920px"><div id="sd-shk" class="abs" style="left:0;top:0;width:1080px;height:1920px;background:#0169E7"><div id="sd-fl" class="dz" data-layout-ignore style="left:0;top:0;width:1080px;height:1920px;background:#FFD23F"></div><div id="sd-sh0" class="dz" data-layout-ignore style="left:735px;top:1455px;width:250px;height:250px;border-radius:50%;background:#0A0A0A"></div><div id="sd-sh1" class="dz" data-layout-ignore style="left:125px;top:1425px;width:190px;height:190px;background:#E8322E"></div><div id="sd-sh2" class="dz" data-layout-ignore style="left:485px;top:1675px;width:190px;height:190px;border-radius:50%;border:21px solid #FFFFFF;box-sizing:border-box"></div><div id="sd-sh3" class="dz" data-layout-ignore style="left:915px;top:155px;width:90px;height:90px;border-radius:50%;background:#E8322E"></div>
-<div id="sd-ph" class="abs"><video id="sd-vid" class="clip" src="assets/media/japan.mp4" muted playsinline data-start="0.0" data-duration="4.300" data-track-index="0"></video></div>
+<div id="sd-cam" class="abs" style="left:0;top:0;width:1080px;height:1920px"><div id="sd-shk" class="abs" style="left:0;top:0;width:1080px;height:1920px;background:#0064E0"><div id="sd-fl" class="dz" data-layout-ignore style="left:0;top:0;width:1080px;height:1920px;background:#FFD900"></div><div id="sd-sh0" class="dz" data-layout-ignore style="left:735px;top:1455px;width:250px;height:250px;border-radius:50%;background:#0A0A0A"></div><div id="sd-sh1" class="dz" data-layout-ignore style="left:125px;top:1425px;width:190px;height:190px;background:#E8322E"></div><div id="sd-sh2" class="dz" data-layout-ignore style="left:485px;top:1675px;width:190px;height:190px;border-radius:50%;border:21px solid #FFFFFF;box-sizing:border-box"></div><div id="sd-sh3" class="dz" data-layout-ignore style="left:915px;top:155px;width:90px;height:90px;border-radius:50%;background:#E8322E"></div>
+<div id="sd-ph" class="abs">
+<div id="sd-scr">
+<div id="sd-hd"><img src="assets/media/muse_m_t.png" alt="Logo do Muse (imagem: Meta)"><b>Muse</b></div>
+<div id="sd-q" class="sd-me">Planeja 4 dias em Salvador em dezembro</div>
+<div id="sd-a" class="sd-ai">Pronto! Montei tudo:</div>
+<div id="sd-i0" class="sd-card sd-it"><span class="sd-ic" style="background:#0064E0"></span><div><b>Voo</b><div>De São Paulo a Salvador</div></div></div><div id="sd-i1" class="sd-card sd-it"><span class="sd-ic" style="background:#FFB800"></span><div><b>Hotel</b><div>3 noites na Barra</div></div></div><div id="sd-i2" class="sd-card sd-it"><span class="sd-ic" style="background:#FF2E7E"></span><div><b>Roteiro</b><div>Pelourinho e Itapuã</div></div></div><div id="sd-i3" class="sd-card sd-it"><span class="sd-ic" style="background:#12A150"></span><div><b>Jantar</b><div>Sábado, 20h30</div></div><span id="sd-ok"><svg width="44" height="44" viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="#12A150"/><path d="M11 21 L17.5 27 L29 14" fill="none" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+</div>
+</div>
+<div id="sd-lbl" class="abs">Tela ilustrativa</div>
 <div id="sd-txt" class="abs" style="left:0;top:0;width:1080px;height:1920px">
 <div id="sd-t" class="abs"><div><span class="w" id="sd-w0_0">Planeja</span></div><div><span class="w" id="sd-w1_0">viagens.</span></div></div>
 <div id="sd-s" class="abs" style="top:492px">Voo, hotel, roteiro e até a reserva do jantar.</div>
@@ -31,6 +56,14 @@ tl.fromTo("#sd-w0_0", {opacity: 0, filter: "blur(6px)"}, {opacity: 1, filter: "b
 tl.fromTo("#sd-w1_0", {opacity: 0, filter: "blur(6px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.16, ease: "power2.out"}, 0.200);
 tl.fromTo("#sd-s", {opacity: 0, y: 16}, {opacity: 1, y: 0, duration: 0.45, ease: "expo.out"}, 0.53);
 tl.fromTo("#sd-s", {backgroundColor: "rgba(255,255,255,0)"}, {backgroundColor: "rgba(255,255,255,1)", duration: 0.25}, 3.483);
+tl.fromTo("#sd-scr", {opacity: 0, y: 30}, {opacity: 1, y: 0, duration: 0.3, ease: "expo.out"}, 0.000);
+tl.fromTo("#sd-q", {opacity: 0, y: 18}, {opacity: 1, y: 0, duration: 0.35, ease: "expo.out"}, 0.250);
+tl.fromTo("#sd-a", {opacity: 0, y: 18}, {opacity: 1, y: 0, duration: 0.35, ease: "expo.out"}, 0.800);
+tl.fromTo("#sd-i0", {opacity: 0, y: 18}, {opacity: 1, y: 0, duration: 0.35, ease: "expo.out"}, 1.283);
+tl.fromTo("#sd-i1", {opacity: 0, y: 18}, {opacity: 1, y: 0, duration: 0.35, ease: "expo.out"}, 1.703);
+tl.fromTo("#sd-i2", {opacity: 0, y: 18}, {opacity: 1, y: 0, duration: 0.35, ease: "expo.out"}, 2.313);
+tl.fromTo("#sd-i3", {opacity: 0, y: 18}, {opacity: 1, y: 0, duration: 0.35, ease: "expo.out"}, 2.813);
+tl.fromTo("#sd-ok", {opacity: 0, scale: 0.3}, {opacity: 1, scale: 1, duration: 0.4, ease: "back.out(2.2)"}, 3.533);
 tl.to("#sd-txt", {opacity: 0, filter: "blur(8px)", duration: 0.2, ease: "power2.in"}, 4.080);
 tl.fromTo("#sd-fl", {clipPath: "circle(0px at 342px 740px)"}, {clipPath: "circle(2300px at 342px 740px)", duration: 0.5, ease: "power2.inOut"}, 0);
 tl.fromTo("#sd-sh0", {scale: 0}, {scale: 1, duration: 0.55, ease: "back.out(1.8)"}, 0.2);

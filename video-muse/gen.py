@@ -10,14 +10,15 @@ import random
 from PIL import ImageFont
 
 import tl
+import phone
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 W, H = tl.W, tl.H
 S, DUR = tl.S, tl.DUR
 SX0, SX1, SX1_LOW, SY0, SY1 = 132, 876, 772, 300, 1240   # 12 px de folga p/ o soquinho de câmera
 
-INK, CREAM, MBLUE, DARK = "#0A0A0A", "#FAF9F5", "#0169E7", "#080B10"
-POP = ["#FF3D8B", "#FFD23F", "#19D3C5", "#9BFF6A", MBLUE, "#FF5A1F", "#FFFFFF"]
+INK, CREAM, MBLUE, DARK = "#0A0A0A", "#F7F7F5", "#0064E0", "#080B10"
+POP = ["#FF2E7E", "#FFD900", "#19D3C5", "#9BFF6A", MBLUE, "#FF5A1F", "#FFFFFF"]
 
 FONT_FILES = {700: "space-grotesk-latin-700-normal.woff", 500: "space-grotesk-latin-500-normal.woff"}
 _F = {}
@@ -231,7 +232,7 @@ def sB():
 #b-flood {{ left: 0; top: 0; width: {W}px; height: {H}px; background: {MBLUE}; }}
 """
     body = f"""
-<img id="b-m" class="abs" src="assets/media/muse_m.png" alt="Logo do Muse (imagem: Meta)">
+<img id="b-m" class="abs" src="assets/media/muse_m_t.png" alt="Logo do Muse (imagem: Meta)">
 <div id="b-t" class="abs"><div>{words("b-a", l1)}</div><div>{words("b-b", l2)}</div></div>
 <div id="b-ag" class="abs">{ag}</div>
 <div id="b-faz" class="abs"><div>{f1}</div><div>{f2}</div></div>
@@ -243,7 +244,6 @@ tl.fromTo("#b-m", {{clipPath: "inset(0 100% 0 0)", y: 120, filter: "blur(10px)"}
 {blur_in("b-a", 3, 0.25)}
 {blur_in("b-b", 2, 0.45)}
 tl.fromTo("#b-ag", {{opacity: 0, x: 40}}, {{opacity: 1, x: 0, duration: 0.35, ease: "expo.out"}}, {t_ag});
-tl.to("#b-t", {{opacity: 0.35, duration: 0.25}}, {t_ag});
 tl.fromTo("#b-faz", {{opacity: 0}}, {{opacity: 1, duration: 0.05}}, {t_faz});
 tl.fromTo("#b-faz", {{scale: 1.6, rotation: -6, transformOrigin: "30% 50%"}}, {{scale: 1, rotation: -2, duration: 0.45, ease: "back.out(1.5)"}}, {t_faz});
 // o azul do "M" vira o mundo seguinte
@@ -251,12 +251,13 @@ gsap.set("#b-flood", {{opacity: 0}});
 tl.set("#b-flood", {{opacity: 1}}, {d - 0.46:.3f});
 tl.fromTo("#b-flood", {{clipPath: "circle(0px at 285px 430px)"}}, {{clipPath: "circle(2300px at 285px 430px)", duration: 0.45, ease: "power3.in"}}, {d - 0.45:.3f});
 """
-    dh, dj = shapes(cid, k, [("circle", "#FF3D8B", 900, 1560, 260, 0.2, 0), ("square", "#FFD23F", 220, 1500, 190, 0.35, 24),
+    dh, dj = shapes(cid, k, [("circle", "#FF2E7E", 900, 1560, 260, 0.2, 0), ("square", "#FFD900", 220, 1500, 190, 0.35, 24),
                              ("ring", MBLUE, 620, 1760, 190, 0.5, 0), ("circle", "#19D3C5", 940, 190, 110, 0.6, 0)])
     return scene(cid, k, CREAM, css, body, js, deco=dh, deco_js=dj)
 
 
-def demo(k, cid, bg, ink, clip, title, sub, first=False, last=False, prev_bg=None, extra_html="", extra_js="", shapes_items=()):
+def demo(k, cid, bg, ink, clip, title, sub, first=False, last=False, prev_bg=None, extra_html="", extra_js="", shapes_items=(),
+         screen_hits=None):
     """Cena de demonstração: a tela real do Muse fica fixa à esquerda nas três demos; só a tela,
     o texto e a cor do chão mudam (inundação de cor a partir do celular)."""
     d = S[k + 1] - S[k]
@@ -266,16 +267,18 @@ def demo(k, cid, bg, ink, clip, title, sub, first=False, last=False, prev_bg=Non
     tx0 = px + pw + 46
     tw = SX1 - tx0
     tsz = fit(title, tw, 72)
-    v0 = 0.3 if first else 0.0
-    css = f"""
-#{cid}-ph {{ left: {px}px; top: 300px; width: {pw}px; height: {ph}px; border-radius: {int(pw * 0.15)}px; overflow: hidden; background: #F1F2F7; }}
-#{cid}-vid {{ position: absolute; left: 0; top: 0; width: {pw}px; height: {ph}px; }}
+    shtml, scss, sjs = phone.screen(clip, cid, d, screen_hits or {})
+    css = scss + f"""
+#{cid}-ph {{ left: {px}px; top: 300px; width: {pw}px; height: {ph}px; border-radius: {int(pw * 0.15)}px; overflow: hidden; background: #FFFFFF;
+  border: 10px solid #0A0A0A; box-sizing: border-box; }}
+#{cid}-lbl {{ left: {px}px; top: {300 + ph + 12}px; width: {pw}px; text-align: center; color: {ink}; opacity: 0.8; font-size: 28px; font-weight: 500; }}
 #{cid}-t {{ left: {tx0}px; top: 320px; width: {tw}px; color: {ink}; font-size: {tsz}px; font-weight: 700; line-height: 1.02; letter-spacing: -0.04em; }}
 #{cid}-s {{ left: {tx0}px; width: {tw}px; color: {ink}; font-size: 34px; font-weight: 500; line-height: 1.22; }}
 """
     tlines = "".join(f'<div>{words(f"{cid}-w{i}_", l)}</div>' for i, l in enumerate(title))
     body = f"""
-<div id="{cid}-ph" class="abs"><video id="{cid}-vid" class="clip" src="assets/media/{clip}.mp4" muted playsinline data-start="{v0}" data-duration="{d - v0:.3f}" data-track-index="0"></video></div>
+<div id="{cid}-ph" class="abs">{shtml}</div>
+<div id="{cid}-lbl" class="abs">Tela ilustrativa</div>
 <div id="{cid}-txt" class="abs" style="left:0;top:0;width:{W}px;height:{H}px">
 <div id="{cid}-t" class="abs">{tlines}</div>
 <div id="{cid}-s" class="abs" style="top:{320 + int(len(title) * 1.02 * tsz) + 26}px">{sub}</div>
@@ -292,10 +295,11 @@ def demo(k, cid, bg, ink, clip, title, sub, first=False, last=False, prev_bg=Non
         n += len(l.split())
     js.append(f'tl.fromTo("#{cid}-s", {{opacity: 0, y: 16}}, {{opacity: 1, y: 0, duration: 0.45, ease: "expo.out"}}, {t0 + n * 0.08 + 0.25:.2f});')
     js.append(extra_js)
+    js += sjs
     # saída suave do texto (o celular fica; na última demo ele também sai)
     js.append(f'tl.to("#{cid}-txt", {{opacity: 0, filter: "blur(8px)", duration: 0.2, ease: "power2.in"}}, {d - 0.22:.3f});')
     if last:
-        js.append(f'tl.to("#{cid}-ph", {{opacity: 0, scale: 0.9, filter: "blur(8px)", duration: 0.3, ease: "power2.in"}}, {d - 0.32:.3f});')
+        js.append(f'tl.to(["#{cid}-ph", "#{cid}-lbl"], {{opacity: 0, scale: 0.9, filter: "blur(8px)", duration: 0.25, ease: "power2.in"}}, {d - 0.25:.3f});')
     dh, dj = shapes(cid, k, list(shapes_items))
     flood = None if first else (prev_bg, PHONE_CX, PHONE_CY)
     return scene(cid, k, bg, css, body, "\n".join(js), deco=dh, deco_js=dj, flood=flood)
@@ -317,18 +321,19 @@ tl.to("#sc-ph", {{scale: 1, duration: 0.4, ease: "power2.inOut"}}, {d - 0.42:.3f
 """
     return demo(k, cid, MBLUE, "#FFFFFF", "shopping", ["Compara", "preços e", "compra."],
                 'Antes de pagar ou mandar um <span style="white-space:nowrap">e-mail</span>, ele pede a sua aprovação.',
-                first=True, extra_html=extra, extra_js=ej,
-                shapes_items=[("circle", "#FFD23F", 880, 1580, 260, 0.2, 0), ("square", "#FF3D8B", 220, 1520, 180, 0.35, -22),
-                              ("ring", "#FFFFFF", 600, 1760, 180, 0.5, 0), ("circle", "#FFD23F", 960, 190, 90, 0.6, 0)])
+                first=True, extra_html=extra, extra_js=ej, screen_hits={"ok": tok},
+                shapes_items=[("circle", "#FFD900", 880, 1580, 260, 0.2, 0), ("square", "#FF2E7E", 220, 1520, 180, 0.35, -22),
+                              ("ring", "#FFFFFF", 600, 1760, 180, 0.5, 0), ("circle", "#FFD900", 960, 190, 90, 0.6, 0)])
 
 
 def sD():
     k, cid = 3, "sd"
     tb = loc(tl.HITS["booked"], k)
     ej = f'tl.fromTo("#sd-s", {{backgroundColor: "rgba(255,255,255,0)"}}, {{backgroundColor: "rgba(255,255,255,1)", duration: 0.25}}, {tb});'
-    return demo(k, cid, "#FFD23F", INK, "japan", ["Planeja", "viagens."],
+    hs = {key: loc(tl.wt(k, w), k) for key, w in (("voo", "voo"), ("hotel", "hotel"), ("roteiro", "roteiro"), ("jantar", "jantar"))}
+    return demo(k, cid, "#FFD900", INK, "travel", ["Planeja", "viagens."],
                 "Voo, hotel, roteiro e até a reserva do jantar.",
-                prev_bg=MBLUE, extra_js=ej,
+                prev_bg=MBLUE, extra_js=ej, screen_hits=hs,
                 shapes_items=[("circle", INK, 860, 1580, 250, 0.2, 0), ("square", "#E8322E", 220, 1520, 190, 0.35, 26),
                               ("ring", "#FFFFFF", 580, 1770, 190, 0.5, 0), ("circle", "#E8322E", 960, 200, 90, 0.6, 0)])
 
@@ -337,10 +342,10 @@ def sE():
     k, cid = 4, "se"
     tf = loc(tl.HITS["fechado"], k)
     ej = f'tl.fromTo("#se-s", {{backgroundColor: "rgba(255,255,255,0)"}}, {{backgroundColor: "rgba(255,255,255,1)", duration: 0.25}}, {tf});'
-    return demo(k, cid, "#FF5FA2", INK, "fieldtrip", ["Preenche", "formulários."],
+    return demo(k, cid, "#FF2E7E", INK, "form", ["Preenche", "formulários."],
                 "E segue trabalhando mesmo com o app fechado.",
-                prev_bg="#FFD23F", last=True, extra_js=ej,
-                shapes_items=[("circle", "#FFD23F", 880, 1580, 260, 0.2, 0), ("square", MBLUE, 220, 1520, 190, 0.35, -20),
+                prev_bg="#FFD900", last=True, extra_js=ej,
+                shapes_items=[("circle", "#FFD900", 880, 1580, 260, 0.2, 0), ("square", MBLUE, 220, 1520, 190, 0.35, -20),
                               ("ring", INK, 600, 1760, 190, 0.5, 0), ("circle", MBLUE, 960, 190, 90, 0.6, 0)])
 
 
@@ -349,49 +354,43 @@ PARTNERS = ["Magalu", "Shopee", "Renner", "Boticário", "Natura", "Avon", "Carre
 
 
 def sF():
+    """+20 parceiros: conta de 0 a 20 em 1 s e para; os nomes ficam todos inteiros na tela (grade, sem
+    letreiro cortado nas bordas) e seguram parados até o fim da cena."""
     k, cid = 5, "sf"
     d = S[6] - S[5]
-    tv = loc(tl.HITS["vinte"], k)
+    t_land = 1.3
     sub = "parceiros no Brasil"
     ssz = fit([sub], SX1 - SX0, 80)
     css = f"""
-#f-n {{ left: {SX0}px; top: 360px; color: #FFFFFF; font-size: 300px; font-weight: 700; line-height: 0.95; letter-spacing: -0.06em; }}
-#f-s {{ left: {SX0}px; top: 650px; color: #FFD23F; font-size: {ssz}px; font-weight: 700; letter-spacing: -0.03em; }}
-.f-row {{ position: absolute; left: 0; white-space: nowrap; }}
-.f-p {{ display: inline-block; margin-right: 18px; padding: 14px 30px 18px; border-radius: 999px; font-size: 40px; font-weight: 700; }}
-#f-more {{ left: {SX0}px; top: 1080px; width: {SX1_LOW - SX0}px; color: #C9D2E3; font-size: 34px; font-weight: 500; }}
+#f-n {{ left: {SX0}px; top: 300px; color: #FFFFFF; font-size: 240px; font-weight: 700; line-height: 0.95; letter-spacing: -0.06em; }}
+#f-s {{ left: {SX0}px; top: 540px; color: #FFD900; font-size: {ssz}px; font-weight: 700; letter-spacing: -0.03em; }}
+#f-grid {{ left: {SX0}px; top: 670px; width: {SX1_LOW - SX0}px; display: flex; flex-wrap: wrap; gap: 12px; }}
+.f-p {{ padding: 8px 20px 12px; border-radius: 999px; font-size: 30px; font-weight: 700; }}
+#f-more {{ left: {SX0}px; top: 1120px; width: {SX1_LOW - SX0}px; color: #C9D2E3; font-size: 34px; font-weight: 500; }}
 """
-    rows = []
-    js = []
-    order = PARTNERS[:]
-    per = math.ceil(len(order) / tl.PILL_ROWS)
-    pal = [("#FF3D8B", "#FFFFFF"), ("#FFD23F", INK), ("#19D3C5", INK), ("#9BFF6A", INK), (MBLUE, "#FFFFFF"), ("#FF5A1F", INK)]
-    for r in range(tl.PILL_ROWS):
-        names = order[r * per:(r + 1) * per]
-        pills = "".join(f'<span class="f-p" style="background:{pal[(r * 2 + i) % len(pal)][0]};color:{pal[(r * 2 + i) % len(pal)][1]}">{n}</span>'
-                        for i, n in enumerate(names * 2))
-        rows.append(f'<div class="f-row" id="f-r{r}" style="top:{760 + r * 100}px">{pills}</div>')
-        x0, x1 = (60, -900) if r % 2 == 0 else (-900, 60)
-        js.append(f'tl.fromTo("#f-r{r}", {{x: {x0}}}, {{x: {x1}, duration: {d:.2f}, ease: "none"}}, 0);')
-        js.append(f'tl.fromTo("#f-r{r}", {{opacity: 0}}, {{opacity: 1, duration: 0.3}}, {0.5 + r * 0.12:.2f});')
+    pal = [("#FF2E7E", "#FFFFFF"), ("#FFD900", INK), ("#19D3C5", INK), ("#9BFF6A", INK), (MBLUE, "#FFFFFF"), ("#FF5A1F", INK)]
+    pills = "".join(f'<span class="f-p" id="f-p{i}" style="background:{pal[i % len(pal)][0]};color:{pal[i % len(pal)][1]}">{n}</span>'
+                    for i, n in enumerate(PARTNERS))
     body = f"""
 <div id="f-n" class="abs">+<span id="f-cnt">20</span></div>
 <div id="f-s" class="abs">{sub}</div>
-{"".join(rows)}
+<div id="f-grid" class="abs">{pills}</div>
 <div id="f-more" class="abs">E mais marcas em breve.</div>
 """
-    js.insert(0, f"""
-tl.fromTo("#f-n", {{opacity: 0, scale: 1.6, transformOrigin: "0% 50%"}}, {{opacity: 1, scale: 1, duration: 0.45, ease: "back.out(1.4)"}}, 0.3);
-tl.fromTo("#f-n", {{scale: 1.15}}, {{scale: 1, duration: 0.35, ease: "back.out(2)", immediateRender: false}}, {tv:.2f});
-tl.fromTo("#f-s", {{opacity: 0, y: 20}}, {{opacity: 1, y: 0, duration: 0.4, ease: "expo.out"}}, {tv:.2f});
-tl.fromTo("#f-more", {{opacity: 0}}, {{opacity: 1, duration: 0.4}}, 1.1);
-""")
-    # contador 0 → 20 (texto trocado por quadro, determinístico)
-    for i in range(0, 21):   # conta de 0 a 20 e cai no "vinte" falado
-        js.append(f'tl.set("#f-cnt", {{textContent: "{i}"}}, {0.3 + (tv - 0.3) * (i / 20) ** 0.6:.3f});')
-    dh, dj = shapes(cid, k, [("circle", "#FF3D8B", 900, 1600, 240, 0.2, 0), ("square", "#19D3C5", 230, 1560, 170, 0.35, 20),
-                             ("ring", "#FFD23F", 600, 1780, 170, 0.5, 0)])
-    return scene(cid, k, "#0B1020", css, body, "\n".join(js), deco=dh, deco_js=dj, flood=("#FF5FA2", PHONE_CX, PHONE_CY))
+    js = [f"""
+tl.fromTo("#f-n", {{opacity: 0, y: 30}}, {{opacity: 1, y: 0, duration: 0.35, ease: "expo.out"}}, 0.3);
+tl.fromTo("#f-n", {{scale: 1.12, transformOrigin: "0% 50%"}}, {{scale: 1, duration: 0.35, ease: "back.out(2)", immediateRender: false}}, {t_land});
+tl.fromTo("#f-s", {{opacity: 0, y: 20}}, {{opacity: 1, y: 0, duration: 0.4, ease: "expo.out"}}, {t_land});
+tl.fromTo("#f-more", {{opacity: 0}}, {{opacity: 1, duration: 0.4}}, 1.0);
+"""]
+    for i in range(len(PARTNERS)):
+        js.append(f'tl.fromTo("#f-p{i}", {{opacity: 0, scale: 0.6}}, {{opacity: 1, scale: 1, duration: 0.3, ease: "back.out(1.8)"}}, {0.5 + i * 0.04:.3f});')
+    # contador 0 → 20 em 1 s (texto trocado por quadro, determinístico) e para
+    for i in range(0, 21):
+        js.append(f'tl.set("#f-cnt", {{textContent: "{i}"}}, {0.3 + (t_land - 0.3) * (i / 20) ** 0.8:.3f});')
+    dh, dj = shapes(cid, k, [("circle", "#FF2E7E", 900, 1600, 240, 0.2, 0), ("square", "#19D3C5", 230, 1560, 170, 0.35, 20),
+                             ("ring", "#FFD900", 600, 1780, 170, 0.5, 0)])
+    return scene(cid, k, "#0B1020", css, body, "\n".join(js), deco=dh, deco_js=dj, flood=("#FF2E7E", PHONE_CX, PHONE_CY))
 
 
 def sG():
@@ -423,7 +422,7 @@ def sG():
     js.append(f'tl.fromTo("#g-free", {{opacity: 0, x: 40}}, {{opacity: 1, x: 0, duration: 0.4, ease: "expo.out"}}, {tg - 0.46:.2f});')
     js.append(f'tl.fromTo("#g-age", {{opacity: 0}}, {{opacity: 1, duration: 0.3}}, {tg - 0.22:.2f});')
     js.append('gsap.set("#g-dip", {opacity: 0});')
-    dh, dj = shapes(cid, k, [("circle", "#FF3D8B", 900, 1580, 250, 0.2, 0), ("square", "#FFD23F", 220, 1520, 180, 0.35, 22),
+    dh, dj = shapes(cid, k, [("circle", "#FF2E7E", 900, 1580, 250, 0.2, 0), ("square", "#FFD900", 220, 1520, 180, 0.35, 22),
                              ("ring", MBLUE, 600, 1760, 180, 0.5, 0), ("circle", "#19D3C5", 960, 190, 100, 0.6, 0)])
     return scene(cid, k, CREAM, css, "\n".join(body), "\n".join(js), deco=dh, deco_js=dj, flood=("#0B1020", 540, 700))
 
@@ -448,14 +447,17 @@ def sH():
 #h-name {{ left: 0; width: {2 * cx:.0f}px; top: 530px; text-align: center; color: #FFFFFF; font-size: {nsz}px; font-weight: 700; line-height: 1; }}
 #h-cta {{ left: 0; width: {2 * cx:.0f}px; top: {530 + nsz + 50}px; text-align: center; color: #FFFFFF; font-size: 48px; font-weight: 700; line-height: 1.12; }}
 #h-cta b {{ color: #6E9BFF; }}
-#h-src {{ left: 0; width: {2 * cx:.0f}px; top: 1080px; text-align: center; color: #8A93A3; font-size: 28px; font-weight: 500; }}
+#h-go {{ left: 0; width: {2 * cx:.0f}px; top: {530 + nsz + 200}px; text-align: center; }}
+#h-go span {{ display: inline-block; background: {MBLUE}; color: #FFFFFF; font-size: 44px; font-weight: 700; padding: 18px 40px 22px; border-radius: 999px; }}
+#h-src {{ left: 0; width: {2 * cx:.0f}px; top: 1120px; text-align: center; color: #8A93A3; font-size: 28px; font-weight: 500; }}
 #h-black {{ left: 0; top: 0; width: {W}px; height: {H}px; background: #000; }}
 """
-    letters = "".join(f'<span class="w" id="h-c{i}">{c}</span>' for i, c in enumerate(name))
+    letters = name
     body = f"""
 <svg id="h-logo" class="abs" viewBox="0 0 {lw:.0f} {lh:.0f}">{polys}</svg>
 <div id="h-name" class="abs">{letters}</div>
 <div id="h-cta" class="abs">Siga a Engrenza:<br><b>IA aplicada ao seu negócio.</b></div>
+<div id="h-go" class="abs"><span>Use grátis em <b>muse.ai</b></span></div>
 <div id="h-src" class="abs">Fonte e imagens: Meta, dez/2026.</div>
 <div id="h-black" class="abs"></div>
 """
@@ -463,8 +465,8 @@ def sH():
     for i in range(3):
         js.append(f'tl.set("#h-p{i}", {{opacity: 1}}, {0.32 + i * 0.08:.2f});')
         js.append(f'tl.fromTo("#h-p{i}", {{x: {(-1 if i != 1 else 1) * 260}}}, {{x: 0, duration: 0.6, ease: "expo.out"}}, {0.32 + i * 0.08:.2f});')
-    for i in range(len(name)):
-        js.append(f'tl.fromTo("#h-c{i}", {{opacity: 0, filter: "blur(6px)"}}, {{opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power2.out"}}, {0.5 + i * 0.05:.2f});')
+    js.append('tl.fromTo("#h-name", {opacity: 0, y: 30, filter: "blur(8px)"}, {opacity: 1, y: 0, filter: "blur(0px)", duration: 0.45, ease: "expo.out"}, 0.5);')
+    js.append('tl.fromTo("#h-go", {opacity: 0, scale: 0.7}, {opacity: 1, scale: 1, duration: 0.45, ease: "back.out(1.8)"}, 1.15);')
     js.append('tl.fromTo("#h-cta", {opacity: 0, y: 24}, {opacity: 1, y: 0, duration: 0.45, ease: "expo.out"}, 0.85);')
     js.append('tl.fromTo("#h-src", {opacity: 0}, {opacity: 1, duration: 0.3}, 1.0);')
     js.append('gsap.set("#h-black", {opacity: 0});')
@@ -479,7 +481,7 @@ WIPE_CUTS = [3, 6]
 
 def wipes():
     body, js = [], []
-    cols = ["#FF3D8B", "#FFD23F", "#19D3C5"]
+    cols = ["#FF2E7E", "#FFD900", "#19D3C5"]
     for ci, k in enumerate(WIPE_CUTS):
         c = S[k]
         for j, col in enumerate(cols):
