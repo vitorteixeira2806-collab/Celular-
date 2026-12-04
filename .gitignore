@@ -13,3 +13,6 @@ node_modules/
 video-hf/renders/
 video-hf/assets/mix.wav
 video-remotion/node_modules/
+video-muse/src/
+video-muse/renders/
+video-muse/assets/music.wav

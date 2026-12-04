@@ -1,0 +1,67 @@
+<template>
+<style>
+
+@font-face { font-family: 'SG'; font-weight: 700; src: url('assets/fonts/space-grotesk-latin-700-normal.woff') format('woff'); }
+@font-face { font-family: 'SG'; font-weight: 500; src: url('assets/fonts/space-grotesk-latin-500-normal.woff') format('woff'); }
+
+#root { position: absolute; inset: 0; overflow: hidden; background: #FAF9F5; font-family: 'SG', sans-serif; }
+.abs { position: absolute; }
+.w { display: inline-block; }
+.dz { position: absolute; }
+
+#g-t { left: 132px; top: 320px; color: #0A0A0A; font-size: 110px; font-weight: 700; letter-spacing: -0.045em; }
+.g-c { position: absolute; padding: 16px 34px 20px; border-radius: 999px; background: #0169E7; color: #FFFFFF; font-size: 50px; font-weight: 700; }
+#g-free { left: 132px; top: 760px; width: 640px; color: #0A0A0A; font-size: 66px; font-weight: 700; line-height: 1.02; letter-spacing: -0.03em; }
+#g-free b { color: #0169E7; }
+#g-age { left: 132px; top: 1000px; width: 640px; color: #3B3A36; font-size: 34px; font-weight: 500; line-height: 1.25; }
+#g-dip { left: 0; top: 0; width: 1080px; height: 1920px; background: #080B10; }
+
+</style>
+<div id="root" data-composition-id="sg" data-width="1080" data-height="1920">
+<div id="sg-cam" class="abs" style="left:0;top:0;width:1080px;height:1920px"><div id="sg-shk" class="abs" style="left:0;top:0;width:1080px;height:1920px;background:#FAF9F5"><div id="sg-sh0" class="dz" data-layout-ignore style="left:775px;top:1455px;width:250px;height:250px;border-radius:50%;background:#FF3D8B"></div><div id="sg-sh1" class="dz" data-layout-ignore style="left:130px;top:1430px;width:180px;height:180px;background:#FFD23F"></div><div id="sg-sh2" class="dz" data-layout-ignore style="left:510px;top:1670px;width:180px;height:180px;border-radius:50%;border:20px solid #0169E7;box-sizing:border-box"></div><div id="sg-sh3" class="dz" data-layout-ignore style="left:910px;top:140px;width:100px;height:100px;border-radius:50%;background:#19D3C5"></div><div id="g-t" class="abs"><span class="w" id="g-w0">Em</span> <span class="w" id="g-w1">português.</span></div>
+<div id="g-c0" class="g-c" style="left:132px;top:520px">WhatsApp</div>
+<div id="g-c1" class="g-c" style="left:432px;top:520px">iOS</div>
+<div id="g-c2" class="g-c" style="left:132px;top:630px">Android</div>
+<div id="g-c3" class="g-c" style="left:422px;top:630px">muse.ai</div>
+<div id="g-free" class="abs">Grátis para o<br><b>dia a dia.</b></div>
+<div id="g-age" class="abs">Para maiores de 18 anos.</div>
+<div id="g-dip" class="abs"></div></div></div>
+</div>
+<script>
+const tl = gsap.timeline({ paused: true });
+tl.fromTo("#g-w0", {opacity: 0, filter: "blur(6px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.16, ease: "power2.out"}, 0.100);
+tl.fromTo("#g-w1", {opacity: 0, filter: "blur(6px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.16, ease: "power2.out"}, 0.167);
+tl.fromTo("#g-c0", {opacity: 0}, {opacity: 1, duration: 0.05}, 0.65);
+tl.fromTo("#g-c0", {scale: 0.3}, {scale: 1, duration: 0.4, ease: "back.out(2)"}, 0.65);
+tl.fromTo("#g-c1", {opacity: 0}, {opacity: 1, duration: 0.05}, 0.85);
+tl.fromTo("#g-c1", {scale: 0.3}, {scale: 1, duration: 0.4, ease: "back.out(2)"}, 0.85);
+tl.fromTo("#g-c2", {opacity: 0}, {opacity: 1, duration: 0.05}, 1.05);
+tl.fromTo("#g-c2", {scale: 0.3}, {scale: 1, duration: 0.4, ease: "back.out(2)"}, 1.05);
+tl.fromTo("#g-c3", {opacity: 0}, {opacity: 1, duration: 0.05}, 1.25);
+tl.fromTo("#g-c3", {scale: 0.3}, {scale: 1, duration: 0.4, ease: "back.out(2)"}, 1.25);
+tl.fromTo("#g-free", {opacity: 0, x: -40}, {opacity: 1, x: 0, duration: 0.4, ease: "expo.out"}, 1.75);
+tl.fromTo("#g-age", {opacity: 0}, {opacity: 1, duration: 0.4}, 2.05);
+gsap.set("#g-dip", {opacity: 0});
+tl.to("#g-dip", {opacity: 1, duration: 0.2, ease: "power2.in"}, 3.80);
+tl.fromTo("#sg-sh0", {scale: 0}, {scale: 1, duration: 0.55, ease: "back.out(1.8)"}, 0.2);
+tl.fromTo("#sg-sh0", {scale: 1.12}, {scale: 1, duration: 0.4, ease: "expo.out", immediateRender: false}, 1.000);
+tl.fromTo("#sg-sh0", {scale: 1.12}, {scale: 1, duration: 0.4, ease: "expo.out", immediateRender: false}, 3.000);
+tl.fromTo("#sg-sh1", {scale: 0}, {scale: 1, duration: 0.55, ease: "back.out(1.8)"}, 0.35);
+tl.to("#sg-sh1", {rotation: 88, duration: 4.000, ease: "none"}, 0);
+tl.fromTo("#sg-sh2", {scale: 0}, {scale: 1, duration: 0.55, ease: "back.out(1.8)"}, 0.5);
+tl.fromTo("#sg-sh2", {scale: 1.12}, {scale: 1, duration: 0.4, ease: "expo.out", immediateRender: false}, 3.000);
+tl.fromTo("#sg-sh3", {scale: 0}, {scale: 1, duration: 0.55, ease: "back.out(1.8)"}, 0.6);
+tl.fromTo("#sg-sh3", {scale: 1.12}, {scale: 1, duration: 0.4, ease: "expo.out", immediateRender: false}, 3.000);
+
+tl.fromTo("#sg-cam", {scale: 1.009}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 0.500);
+tl.fromTo("#sg-cam", {scale: 1.018}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 1.000);
+tl.fromTo("#sg-cam", {scale: 1.009}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 1.500);
+tl.fromTo("#sg-cam", {scale: 1.009}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 2.000);
+tl.fromTo("#sg-cam", {scale: 1.009}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 2.500);
+tl.fromTo("#sg-cam", {scale: 1.018}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 3.000);
+tl.fromTo("#sg-cam", {scale: 1.009}, {scale: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 42%", immediateRender: false}, 3.500);
+tl.to("#sg-shk", {keyframes: [{x: -11, y: -6.6, rotation: -0.55, scale: 1.032, duration: 0.04}, {x: 8, y: 4.8, rotation: -0.40, scale: 1.025, duration: 0.05}, {x: -5, y: -3.0, rotation: 0.25, scale: 1.018, duration: 0.06}, {x: 2, y: 1.2, rotation: 0.10, scale: 1.008, duration: 0.08}, {x: 0, y: 0, rotation: 0, scale: 1, duration: 0.14, ease: "power2.out"}]}, 0.200);
+tl.to("#sg-shk", {keyframes: [{x: 11, y: -6.6, rotation: 0.55, scale: 1.032, duration: 0.04}, {x: 8, y: 4.8, rotation: 0.40, scale: 1.025, duration: 0.05}, {x: -5, y: -3.0, rotation: 0.25, scale: 1.018, duration: 0.06}, {x: -2, y: 1.2, rotation: 0.10, scale: 1.008, duration: 0.08}, {x: 0, y: 0, rotation: 0, scale: 1, duration: 0.14, ease: "power2.out"}]}, 1.750);
+window.__timelines["sg"] = tl;
+</script>
+</template>

@@ -1,0 +1,159 @@
+"""Trilha original (numpy/scipy) do vídeo do Muse: 120 BPM, Lá menor, 30 s, sincronizada
+com tl.py. Usa os instrumentos sintetizados de ../video-receita/music.py."""
+import os
+import sys
+
+import numpy as np
+
+import tl
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "video-receita"))
+import music as M  # noqa: E402
+from music import SR, hz, tt, lp, hp, bp  # noqa: E402
+
+N = int(tl.DUR * SR)
+RNG = np.random.default_rng(30)
+
+
+def stereo():
+    return np.zeros((2, N))
+
+
+def add(buf, x, t0, gain=1.0, pan=0.0):
+    i0 = int(round(t0 * SR))
+    if x.ndim == 1:
+        lg, rg = np.cos((pan + 1) * np.pi / 4), np.sin((pan + 1) * np.pi / 4)
+        x = np.vstack([x * lg * np.sqrt(2), x * rg * np.sqrt(2)])
+    n = min(x.shape[1], N - i0)
+    if n > 0:
+        buf[:, i0:i0 + n] += gain * x[:, :n]
+
+
+def chord(t):
+    return M.CHORDS[int(t // tl.BAR) % 4]
+
+
+def pad():
+    out = stereo()
+    seg = int((tl.BAR + 0.5) * SR)
+    env = np.ones(seg)
+    env[:int(0.2 * SR)] = np.linspace(0, 1, int(0.2 * SR))
+    env[-int(0.6 * SR):] = np.linspace(1, 0, int(0.6 * SR)) ** 2
+    for b in range(int(tl.DUR // tl.BAR)):
+        _, notes, _ = M.CHORDS[b % 4]
+        lr = []
+        for ch in range(2):
+            x = np.zeros(seg)
+            for m in notes:
+                for c in (-9, 4, 10):
+                    x += M.saw(hz(m) * 2 ** ((c + (3 if ch else -3)) / 1200), seg, RNG.random())
+            lr.append(x)
+        add(out, np.vstack(lr) * env / (len(notes) * 3), b * tl.BAR - 0.1 if b else 0)
+    return lp(out, 2200, 2)
+
+
+def pop():
+    n = int(0.12 * SR)
+    t = tt(n)
+    f = 900 * np.exp(-t / 0.03) + 500
+    return np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / 0.035) + bp(RNG.standard_normal(n), 2000, 6000) * np.exp(-t / 0.006) * 0.3
+
+
+def master(mix, target=-14.0):
+    """HPF 28 Hz, saturação suave (tanh) e pico real em −2,5 dBTP (folga para o AAC)."""
+    import pyloudnorm as pyln
+    from scipy import signal
+    meter = pyln.Meter(SR)
+    x = hp(mix, 28, 2)
+    x /= np.abs(x).max()
+    ceiling = 10 ** (-2.5 / 20)
+    tp = lambda y: np.abs(signal.resample_poly(y, 4, 1, axis=-1)).max()
+
+    def render(drive):
+        y = np.tanh(x * drive)
+        return y * ceiling / tp(y) * 0.995
+    lo, hi = 0.5, 8.0
+    for _ in range(16):
+        mid = (lo + hi) / 2
+        if meter.integrated_loudness(render(mid).T) < target:
+            lo = mid
+        else:
+            hi = mid
+    y = render((lo + hi) / 2)
+    print(f"master: {meter.integrated_loudness(y.T):.1f} LUFS, pico real {20 * np.log10(tp(y)):.2f} dBTP")
+    return y
+
+
+def main(path):
+    drums, bass, syn, fx, send = stereo(), stereo(), stereo(), stereo(), stereo()
+    syn += pad() * 0.35
+    end_groove = tl.RISER[0]
+    kk = M.kick()
+    for b in range(int(tl.DUR / tl.BEAT)):
+        t0 = b * tl.BEAT
+        if t0 < end_groove or t0 >= tl.HITS["mark"]:
+            if t0 < tl.DUR - 1.5:
+                add(drums, kk, t0, 0.6)
+                add(drums, M.hat(0.045, 1.0), t0 + 0.25, 0.14, 0.25)
+                for s in (0.125, 0.375):
+                    add(drums, M.hat(0.02, 0.5), t0 + s, 0.08, -0.2)
+                if b % 2 == 1:
+                    add(drums, M.clap(), t0, 0.26)
+                    add(send, M.clap(), t0, 0.1)
+        # baixo no contratempo
+        if t0 < end_groove and t0 >= 0.0:
+            root, _, _ = chord(t0)
+            add(bass, M.bass_note(hz(root + 12), 0.22), t0 + 0.25, 0.5)
+    # arpejo brilhante
+    for k in range(int(tl.DUR / 0.25)):
+        t0 = k * 0.25
+        if t0 >= tl.DUR - 1.2:
+            break
+        _, _, arp = chord(t0)
+        step = k % 8
+        x = M.pluck(hz(arp[[0, 1, 2, 3, 2, 1, 3, 2][step]]), 0.45, True) * (0.9 if step % 2 == 0 else 0.6)
+        add(syn, x, t0, 0.15, -0.3 if step % 2 == 0 else 0.3)
+        add(send, x, t0, 0.12)
+    duck = np.ones(N)
+    for b in range(int(tl.DUR / tl.BEAT)):
+        i0 = int(b * tl.BEAT * SR)
+        n = min(int(0.35 * SR), N - i0)
+        duck[i0:i0 + n] = np.minimum(duck[i0:i0 + n], 1 - 0.7 * np.exp(-tt(n) / 0.08))
+    bass *= duck
+    syn *= 0.6 + 0.4 * duck
+    # efeitos com causa na tela
+    for i, c in enumerate(tl.WHOOSH):        # três variações de whoosh alternadas
+        x = M.whoosh([0.42, 0.5, 0.36][i % 3])
+        st = np.vstack([x * np.linspace(1.2, 0.4, len(x)), x * np.linspace(0.4, 1.2, len(x))]) if i % 2 == 0 else \
+            np.vstack([x * np.linspace(0.4, 1.2, len(x)), x * np.linspace(1.2, 0.4, len(x))])
+        add(fx, st, c - [0.42, 0.5, 0.36][i % 3], 0.45)
+    pp = pop()
+    for name in ("pill", "ok", "vinte", "pt"):
+        add(fx, pp, tl.HITS[name] + 0.033, 0.5)
+    for i, t in enumerate(tl.CHIPS):
+        add(fx, pop() * (0.8 + 0.1 * i), t + 0.033, 0.4, (-0.4, -0.1, 0.1, 0.4)[i])
+    for name in ("agente", "faz", "booked", "fechado", "gratis", "brasil"):
+        add(fx, M.impact()[: int(0.6 * SR)] * 0.5, tl.HITS[name] + 0.033, 0.35)
+    a, b = tl.RISER
+    add(fx, M.riser(b - a), a, 0.3)
+    add(fx, M.impact(), tl.HITS["mark"] + 0.033, 0.8)
+    add(send, M.impact(), tl.HITS["mark"], 0.3)
+    # reverb
+    n = int(2.6 * SR)
+    ir = np.vstack([lp(RNG.standard_normal(n), 5500) for _ in range(2)]) * np.exp(-tt(n) * 6.91 / 2.0)
+    ir /= np.sqrt((ir ** 2).sum(axis=1, keepdims=True))
+    from scipy import signal
+    wet = np.vstack([signal.fftconvolve(send[c], ir[c])[:N] for c in range(2)])
+    mix = drums + bass + syn + fx + wet * 0.45
+    g = np.ones(N)
+    i0 = int((tl.DUR - 1.2) * SR)
+    g[i0:] = np.cos(np.linspace(0, np.pi / 2, N - i0)) ** 1.5
+    mix *= g
+    y = master(mix)
+    M.write_wav(path, y)
+    print("trilha:", path)
+
+
+if __name__ == "__main__":
+    main(os.path.join(HERE, "assets", "music.wav"))
