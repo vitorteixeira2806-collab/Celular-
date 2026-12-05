@@ -14,45 +14,45 @@
       "cena": 1,
       "arquivo": "audio/narracao-c1.wav",
       "inicioLocal": 3,
-      "quadros": 103,
-      "segundos": 3.421,
-      "lengthScale": 0.86,
-      "textoFalado": "O Miúz chegou ao Brasil! O novo agente de i-á da Meta."
+      "quadros": 105,
+      "segundos": 3.487,
+      "motor": "Resemble AI Chatterbox Multilingual (chatterbox-tts 0.1.7 code, MIT) + ResembleAI/Chatterbox-Multilingual-pt-br finetune (t3_pt_br + s3gen_v3, MIT), CPU / Voz embutida padrao do Chatterbox (conds.pt do repo ResembleAI/chatterbox, MIT), feminina; T3 = finetune pt-BR",
+      "textoFalado": "O Muse chegou ao Brasil! O novo agente de IA da Meta."
     },
     {
       "cena": 2,
       "arquivo": "audio/narracao-c2.wav",
       "inicioLocal": 1,
-      "quadros": 119,
-      "segundos": 3.961,
-      "lengthScale": 0.86,
-      "textoFalado": "Não é só um tchetibót. É um agente: você pede, ele faz."
+      "quadros": 118,
+      "segundos": 3.906,
+      "motor": "Resemble AI Chatterbox Multilingual (chatterbox-tts 0.1.7 code, MIT) + ResembleAI/Chatterbox-Multilingual-pt-br finetune (t3_pt_br + s3gen_v3, MIT), CPU / Voz embutida padrao do Chatterbox (conds.pt do repo ResembleAI/chatterbox, MIT), feminina; T3 = finetune pt-BR",
+      "textoFalado": "Não é só um chatbot. É um agente: você pede, ele faz."
     },
     {
       "cena": 3,
       "arquivo": "audio/narracao-c3.wav",
       "inicioLocal": 8,
-      "quadros": 125,
-      "segundos": 4.156,
-      "lengthScale": 0.86,
-      "textoFalado": "Compara preços e compra. E, antes de pagar, pede o seu ôkêi."
+      "quadros": 102,
+      "segundos": 3.372,
+      "motor": "Resemble AI Chatterbox Multilingual (chatterbox-tts 0.1.7 code, MIT) + ResembleAI/Chatterbox-Multilingual-pt-br finetune (t3_pt_br + s3gen_v3, MIT), CPU / Voz embutida padrao do Chatterbox (conds.pt do repo ResembleAI/chatterbox, MIT), feminina; T3 = finetune pt-BR",
+      "textoFalado": "Compara preços e compra. E, antes de pagar, pede o seu OK."
     },
     {
       "cena": 4,
       "arquivo": "audio/narracao-c4.wav",
       "inicioLocal": 4,
-      "quadros": 110,
-      "segundos": 3.642,
-      "lengthScale": 0.86,
+      "quadros": 114,
+      "segundos": 3.773,
+      "motor": "Resemble AI Chatterbox Multilingual (chatterbox-tts 0.1.7 code, MIT) + ResembleAI/Chatterbox-Multilingual-pt-br finetune (t3_pt_br + s3gen_v3, MIT), CPU / Voz embutida padrao do Chatterbox (conds.pt do repo ResembleAI/chatterbox, MIT), feminina; T3 = finetune pt-BR",
       "textoFalado": "Planeja viagens: voo, hotel, roteiro e até o jantar."
     },
     {
       "cena": 5,
       "arquivo": "audio/narracao-c5.wav",
       "inicioLocal": 4,
-      "quadros": 80,
-      "segundos": 2.654,
-      "lengthScale": 0.86,
+      "quadros": 71,
+      "segundos": 2.363,
+      "motor": "Resemble AI Chatterbox Multilingual (chatterbox-tts 0.1.7 code, MIT) + ResembleAI/Chatterbox-Multilingual-pt-br finetune (t3_pt_br + s3gen_v3, MIT), CPU / Voz embutida padrao do Chatterbox (conds.pt do repo ResembleAI/chatterbox, MIT), feminina; T3 = finetune pt-BR",
       "textoFalado": "Preenche formulários, mesmo com o app fechado."
     },
     {
@@ -60,26 +60,26 @@
       "arquivo": "audio/narracao-c6.wav",
       "inicioLocal": 4,
       "quadros": 64,
-      "segundos": 2.132,
-      "lengthScale": 0.86,
+      "segundos": 2.116,
+      "motor": "Resemble AI Chatterbox Multilingual (chatterbox-tts 0.1.7 code, MIT) + ResembleAI/Chatterbox-Multilingual-pt-br finetune (t3_pt_br + s3gen_v3, MIT), CPU / Voz embutida padrao do Chatterbox (conds.pt do repo ResembleAI/chatterbox, MIT), feminina; T3 = finetune pt-BR",
       "textoFalado": "Já são mais de vinte parceiros no Brasil."
     },
     {
       "cena": 7,
       "arquivo": "audio/narracao-c7.wav",
       "inicioLocal": 4,
-      "quadros": 156,
-      "segundos": 5.185,
-      "lengthScale": 0.86,
-      "textoFalado": "Tudo em português: no Uótsap, ai-ó-és e Andróid. E é grátis para o dia a dia."
+      "quadros": 141,
+      "segundos": 4.697,
+      "motor": "Resemble AI Chatterbox Multilingual (chatterbox-tts 0.1.7 code, MIT) + ResembleAI/Chatterbox-Multilingual-pt-br finetune (t3_pt_br + s3gen_v3, MIT), CPU / Voz embutida padrao do Chatterbox (conds.pt do repo ResembleAI/chatterbox, MIT), feminina; T3 = finetune pt-BR",
+      "textoFalado": "Tudo em português: no WhatsApp, iOS e Android. E é grátis para o dia a dia."
     },
     {
       "cena": 8,
       "arquivo": "audio/narracao-c8.wav",
       "inicioLocal": 2,
-      "quadros": 114,
-      "segundos": 3.77,
-      "lengthScale": 0.86,
+      "quadros": 101,
+      "segundos": 3.338,
+      "motor": "Resemble AI Chatterbox Multilingual (chatterbox-tts 0.1.7 code, MIT) + ResembleAI/Chatterbox-Multilingual-pt-br finetune (t3_pt_br + s3gen_v3, MIT), CPU / Voz embutida padrao do Chatterbox (conds.pt do repo ResembleAI/chatterbox, MIT), feminina; T3 = finetune pt-BR",
       "textoFalado": "Siga a Engrenza: inteligência artificial aplicada ao seu negócio."
     }
   ]

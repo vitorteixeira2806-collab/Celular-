@@ -1,0 +1,163 @@
+{
+ "engine": "Resemble AI Chatterbox Multilingual (chatterbox-tts 0.1.7 code, MIT) + ResembleAI/Chatterbox-Multilingual-pt-br finetune (t3_pt_br + s3gen_v3, MIT), CPU",
+ "variant": "padrao",
+ "voice": "Voz embutida padrao do Chatterbox (conds.pt do repo ResembleAI/chatterbox, MIT), feminina; T3 = finetune pt-BR",
+ "settings": {
+  "language_id": "pt",
+  "exaggeration": 0.65,
+  "cfg_weight": 0.4,
+  "temperature": 0.8,
+  "repetition_penalty": 1.2,
+  "top_p": 0.95,
+  "min_p": 0.05,
+  "alignment_stream_analyzer": false,
+  "text_normalization": "none (NFC, case kept, as in the pt-br demo Space)",
+  "speaker_embedding_blend_toward_default": 0.0,
+  "takes_por_fala": {
+   "1": 11,
+   "2": 3,
+   "3": 3,
+   "4": 3,
+   "5": 3,
+   "6": 7,
+   "7": 3,
+   "8": 3
+  },
+  "watermark": "Perth (kept)",
+  "post": "trim to ~30 ms, peak -3 dBFS; per-line fixes listed in lines[].notes"
+ },
+ "sample_rate": 24000,
+ "respellings": {
+  "_usadas_nas_falas_finais": {
+   "1": "O Miúzi chegou ao Brasil! O novo agente de i-á da Meta.",
+   "2": "Não é só um tchat-bót. É um agente: você pede, ele faz.",
+   "3": "Compara preços e compra. E, antes de pagar, pede o seu ôkêi.",
+   "4": "Planeja viagens: voo, hotel, roteiro e até o jantar.",
+   "5": "Preenche formulários, mesmo com o ép fechado.",
+   "6": "Já são mais de vinte parceiros no Brasil.",
+   "7": "Tudo em português: no Uótsap, ai-ó-és e Andróid. E é grátis para o dia a dia.",
+   "8": "Siga a Engrenza: inteligência artificial aplicada ao seu negócio."
+  },
+  "_testadas": {
+   "Muse": [
+    "Miúz",
+    "Miúzi"
+   ],
+   "IA": [
+    "i-á",
+    "í-á",
+    "I-A",
+    "i á"
+   ],
+   "chatbot": [
+    "tchetibót",
+    "tchat-bót",
+    "chatbot"
+   ],
+   "OK": [
+    "ôkêi"
+   ],
+   "WhatsApp": [
+    "Uótsap"
+   ],
+   "iOS": [
+    "ai-ó-és"
+   ],
+   "Android": [
+    "Andróid"
+   ],
+   "app": [
+    "app",
+    "ép"
+   ],
+   "Engrenza": [
+    "Engrenza",
+    "Engrênza"
+   ],
+   "Planeja": [
+    "Planeja",
+    "Planêja"
+   ]
+  }
+ },
+ "lines": [
+  {
+   "line": 1,
+   "tts_text": "O Miúzi chegou ao Brasil! O novo agente de i-á da Meta.",
+   "take": "c1_s7.wav",
+   "seed": 7,
+   "notes": []
+  },
+  {
+   "line": 2,
+   "tts_text": "Não é só um tchat-bót. É um agente: você pede, ele faz.",
+   "take": "c2_s2.wav",
+   "seed": 2,
+   "notes": []
+  },
+  {
+   "line": 3,
+   "tts_text": "Compara preços e compra. E, antes de pagar, pede o seu ôkêi.",
+   "take": "c3_s2.wav",
+   "seed": 2,
+   "notes": []
+  },
+  {
+   "line": 4,
+   "tts_text": "Planeja viagens: voo, hotel, roteiro e até o jantar.",
+   "take": "c4_s2.wav",
+   "seed": 2,
+   "notes": []
+  },
+  {
+   "line": 5,
+   "tts_text": "Preenche formulários, mesmo com o ép fechado.",
+   "take": "c5_s2.wav",
+   "seed": 2,
+   "notes": []
+  },
+  {
+   "line": 6,
+   "tts_text": "Já são mais de vinte parceiros no Brasil.",
+   "take": "c6_s4.wav",
+   "seed": 4,
+   "notes": []
+  },
+  {
+   "line": 7,
+   "tts_text": "Tudo em português: no Uótsap, ai-ó-és e Andróid. E é grátis para o dia a dia.",
+   "take": "c7_s1.wav",
+   "seed": 1,
+   "notes": [
+    "0,43 s iniciais cortados (ruído a -46 dBFS + silêncio antes de \"Tudo\"), fade-in de 10 ms"
+   ]
+  },
+  {
+   "line": 8,
+   "tts_text": "Siga a Engrenza: inteligência artificial aplicada ao seu negócio.",
+   "take": "c8_s3.wav",
+   "seed": 3,
+   "notes": []
+  }
+ ],
+ "durations": [
+  3.5,
+  3.92,
+  3.38,
+  3.78,
+  2.37,
+  2.13,
+  4.71,
+  3.35
+ ],
+ "whisper": [
+  "O MIUSE chegou ao Brasil, um novo agente de IA da Meta.",
+  "Não é só um chatbot, é um agente, você pede, ele faz.",
+  "Compara preços e compra, e antes de pagar, pede o seu OK.",
+  "Planeja viagens, voo, hotel, roteiro e até o jantar.",
+  "preenche formulários, mesmo com o app fechado.",
+  "Já são mais de 20 parceiros no Brasil.",
+  "Tudo em português, no WhatsApp, iOS e Android, e é grátis para o dia a dia.",
+  "Siga a Engrenza, inteligência artificial aplicada ao seu negócio."
+ ]
+}
