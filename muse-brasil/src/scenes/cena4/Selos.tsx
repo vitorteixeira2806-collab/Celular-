@@ -21,9 +21,11 @@ type Props = {
   children: React.ReactNode;
   /** Sombra projetada embaixo (pino). */
   sombraChao?: boolean;
+  /** Ponto de onde a escala do pop cresce (padrão: centro). */
+  origemEscala?: string;
 };
 
-const Selo: React.FC<Props> = ({x, y, inicio, dx, dy, rot, periodo, fase, children, sombraChao}) => {
+const Selo: React.FC<Props> = ({x, y, inicio, dx, dy, rot, periodo, fase, children, sombraChao, origemEscala = '50% 50%'}) => {
   const frame = useQuadro();
   const {fps} = useVideoConfig();
   const f = frame - inicio;
@@ -63,23 +65,25 @@ const Selo: React.FC<Props> = ({x, y, inicio, dx, dy, rot, periodo, fase, childr
           position: 'absolute',
           left: 0,
           top: 0,
-          transform: `translate(-50%, -50%) translateY(${boia}px) rotate(${rot + balanco + (1 - s) * -25}deg) scale(${s})`,
+          transform: `translate(-50%, -50%) translateY(${boia}px) rotate(${rot + balanco + (1 - s) * -25}deg)`,
           filter: 'drop-shadow(0 14px 18px rgba(11,11,26,0.20))',
         }}
       >
-        {children}
+        <div style={{transform: `scale(${s})`, transformOrigin: origemEscala}}>{children}</div>
       </div>
     </div>
   );
 };
 
-export const SeloBilhete: React.FC<Omit<Props, 'children' | 'periodo' | 'fase'>> = (p) => (
-  <Selo {...p} periodo={64} fase={0.1}>
+// O bilhete cresce a partir da ponta direita (lado do celular): o overshoot
+// do pop vai para longe do celular em vez de encostar no bisel.
+export const SeloBilhete: React.FC<Omit<Props, 'children' | 'periodo' | 'fase' | 'origemEscala'>> = (p) => (
+  <Selo {...p} periodo={64} fase={0.1} origemEscala="88% 50%">
     <Bilhete largura={196} />
   </Selo>
 );
 
-export const SeloPino: React.FC<Omit<Props, 'children' | 'periodo' | 'fase'>> = (p) => (
+export const SeloPino: React.FC<Omit<Props, 'children' | 'periodo' | 'fase' | 'origemEscala'>> = (p) => (
   <Selo {...p} periodo={56} fase={0.55} sombraChao>
     <PinoGrande largura={92} />
   </Selo>

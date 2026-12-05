@@ -15,8 +15,9 @@ const slug = (s) =>
 cenas.forEach((c, i) => {
   // último quadro antes da transição de saída (texto completo); na última cena, o quadro final parado
   const quadro = i === cenas.length - 1 ? c.inicio + c.duracao - 1 : c.inicio + c.duracao - 8;
-  const seg = (quadro / 30).toFixed(4);
   const out = path.join(pasta, `${String(c.id).padStart(2, '0')}-${slug(c.nome)}-q${quadro}.jpg`);
-  execFileSync('ffmpeg', ['-v', 'error', '-y', '-ss', seg, '-i', video, '-frames:v', '1', '-q:v', '2', out]);
+  // Seleção pelo número exato do quadro (o -ss perto do fim do arquivo pode não devolver nada).
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', video, '-vf', `select=eq(n\\,${quadro})`, '-fps_mode', 'passthrough', '-frames:v', '1', '-q:v', '2', out]);
+  if (!fs.existsSync(out)) throw new Error(`quadro ${quadro} não foi extraído`);
   console.log(out);
 });

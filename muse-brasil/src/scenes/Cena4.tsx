@@ -119,7 +119,9 @@ export const Cena4: React.FC = () => {
       </Celular>
 
       {/* Primeiro plano: selos e avião andam mais no parallax */}
-      <SeloBilhete x={145} y={1310} inicio={Q_BILHETE} dx={-cam * 46} dy={-cam * 18} rot={-14} />
+      {/* bilhete: parallax mais curto (±26) para não encostar no celular no
+          começo nem na borda esquerda do quadro no fim */}
+      <SeloBilhete x={138} y={1310} inicio={Q_BILHETE} dx={-cam * 26} dy={-cam * 18} rot={-14} />
       <SeloPino x={930} y={790} inicio={Q_PINO} dx={-cam * 52} dy={-cam * 16} rot={8} />
       <AviaoVoando />
 

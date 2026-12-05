@@ -108,7 +108,7 @@ export const Cena1: React.FC = () => {
 
       <FormasFlutuantes formas={FORMAS} />
 
-      <div style={{position: 'absolute', left: 80, width: 920, top: TITULO_TOPO}}>
+      <div style={{position: 'absolute', left: 80, width: 912, top: TITULO_TOPO}}>
         <PalavraPorPalavra
           texto={TITULO}
           inicio={T_TITULO[0]}

@@ -8,7 +8,7 @@ import {useQuadro} from '../../components/Cena';
 
 const CORES = ['#E6A833', '#FFF4CC', '#F2BE45', '#FFFFFF', '#E9B040'];
 const CLARAS = new Set(['#FFF4CC', '#FFFFFF']);
-const BRILHO = '0 0 0 1.5px rgba(214,146,34,0.55), 0 0 7px 2px rgba(255,255,255,0.85)';
+const BRILHO = '0 0 0 1.5px rgba(214,146,34,0.3), 0 0 7px 2px rgba(255,255,255,0.85)';
 
 export const ParticulasAreia: React.FC<{
   quantidade: number;
