@@ -34,7 +34,7 @@ import {
 
 // CENA 8 (4 s, 120 quadros) — "Final". Última cena, sem transição de saída.
 // Confete em chuva desde a transição, entrando pelo topo aos poucos (some todo até 57).
-// Logo da Engrenza entra crescendo de 0,6x com spring (0 -> ~16) e um brilho diagonal passa da esquerda para a direita (14 -> 34).
+// Logo da Engrenza entra crescendo de 0,6x com spring (0 -> ~16; o whoosh do corte vem do Video.tsx) e um brilho diagonal passa da esquerda para a direita (14 -> 34).
 // "Siga a Engrenza: IA aplicada ao seu negócio." em semicolcheias (11 -> completo em 48).
 // Botão azul "Baixe grátis em muse.ai" pula em 30 (palavras 30, 34, 38, 41), a seta
 // desliza e empurra, o botão pulsa duas vezes (45 -> 60, termina em escala 1).
@@ -42,7 +42,6 @@ import {
 // De 60 até o fim (119) tudo fica CONGELADO: 2 s parados para ler e tocar.
 
 export const sfxCena8: Sfx[] = [
-  {quadro: Q_LOGO, tipo: 'whoosh', volume: 0.5},
   {quadro: T_CHAMADA[0], tipo: 'pop', volume: 0.6},
   {quadro: Q_BRILHO + 6, tipo: 'ding', volume: 0.45},
   {quadro: Q_BOTAO, tipo: 'pop'},

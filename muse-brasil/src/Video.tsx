@@ -18,7 +18,8 @@ const COMPONENTES: React.FC[] = [Cena1, Cena2, Cena3, Cena4, Cena5, Cena6, Cena7
 const SFX: Sfx[][] = [sfxCena1, sfxCena2, sfxCena3, sfxCena4, sfxCena5, sfxCena6, sfxCena7, sfxCena8];
 
 // Volume padrão de cada efeito (os arquivos já saem baixos: efeitos "leves").
-const VOLUME_SFX: Record<TipoSfx, number> = {pop: 0.9, whoosh: 0.8, ding: 0.9};
+// ding mais baixo: a cauda tonal (1,3 kHz) cai sobre a narração.
+const VOLUME_SFX: Record<TipoSfx, number> = {pop: 0.9, whoosh: 0.8, ding: 0.5};
 const DURACAO_SFX: Record<TipoSfx, number> = {pop: 6, whoosh: 18, ding: 30};
 
 /** Lista global de efeitos: os das cenas + um whoosh em cada transição. */

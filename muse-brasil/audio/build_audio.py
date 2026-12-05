@@ -27,6 +27,7 @@ from pathlib import Path
 import numpy as np
 import pyloudnorm as pyln
 from scipy.signal import butter, resample_poly, sosfilt
+from scipy.ndimage import minimum_filter1d, uniform_filter1d
 
 warnings.filterwarnings("ignore")
 
@@ -347,6 +348,15 @@ def preparar(x: np.ndarray, sr: int) -> np.ndarray:
     return x
 
 
+def limitar_pico(x: np.ndarray, teto: float, janela_s: float = 0.005) -> np.ndarray:
+    """Limitador de pico com lookahead: o ganho de cada amostra é o mínimo exigido em ±janela,
+    suavizado; como a média só usa valores já <= ao ganho do pico, o teto é garantido."""
+    w = n(janela_s)
+    g = np.minimum(1.0, teto / np.maximum(np.abs(x), 1e-12))
+    g = uniform_filter1d(minimum_filter1d(g, 2 * w + 1, mode="nearest"), w + 1, mode="nearest")
+    return x * g
+
+
 def ler_wav(caminho: Path) -> tuple[np.ndarray, int]:
     with wave.open(str(caminho), "rb") as w:
         sr = w.getframerate()
@@ -469,9 +479,9 @@ def narracao(pasta_vozes: Path, voz: str, falas: Path | None) -> list[dict]:
         x = clipes[k]
         lufs = loudness(x)
         x = x * 10 ** ((LUFS_NARRACAO - lufs) / 20)
-        pico = np.max(np.abs(x))
-        if pico > 0.89:
-            x *= 0.89 / pico
+        # Limitador de pico com lookahead (5 ms): segura só os picos acima de 0,89 em vez de
+        # baixar a fala inteira, para todas as falas ficarem no mesmo volume (-16 LUFS).
+        x = limitar_pico(x, 0.89)
         arq = f"audio/narracao-c{k}.wav"
         salvar_wav(RAIZ / "public" / arq, x)
         dur = duracoes[k]

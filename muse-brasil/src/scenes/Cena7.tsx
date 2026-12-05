@@ -16,10 +16,10 @@ import {DURACAO_PINCEL, Q_BALAO, Q_PINCEL, T_APOIO1, T_APOIO2, T_PILULAS, T_TITU
 // CENA 7 (6 s, 180 quadros) — "Em português."
 // Balão de fala azul com "Em português." (pops em 4 e 11 -> completo em 21).
 // Quatro pílulas (WhatsApp, iOS, Android, muse.ai) caem em cascata com bounce,
-// uma por colcheia (30, 38, 45, 53), em zigue-zague; os selos dos ícones flutuam
-// até o corte. "Grátis para o dia a dia." em colcheias (75 -> completo em 115) com
-// destaque amarelo suave (108 -> 120) e "Para maiores de 18 anos." em
-// semicolcheias (113 -> completo em 138 = limite). Tudo fica até o corte.
+// junto com a narração (38, 53, 75, 83), em zigue-zague; os selos dos ícones flutuam
+// até o corte. "Grátis para o dia a dia." em semicolcheias (98 -> completo em 126) com
+// destaque amarelo suave (126 -> 138) e "Para maiores de 18 anos." em
+// fusas (120 -> completo em 138 = limite). Tudo fica até o corte.
 
 export const sfxCena7: Sfx[] = [
   {quadro: T_TITULO[0], tipo: 'pop'},
