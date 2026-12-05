@@ -107,9 +107,7 @@ export const Cena4: React.FC = () => {
           transform: `translateY(${flutuaTitulo}px)`,
         }}
       >
-        <PalavraPorPalavra texto={TEXTOS.cena4.titulo} inicio={T_TITULO[0]} tempos={T_TITULO} tamanho={TAM_TITULO} estilos={{1: {cor: COR.azul}}}
-          style={{columnGap: '0.32em'}}
-        />
+        <PalavraPorPalavra texto={TEXTOS.cena4.titulo} inicio={T_TITULO[0]} tempos={T_TITULO} tamanho={TAM_TITULO} estilos={{1: {cor: COR.azul}}} />
       </div>
 
       {/* Rastro pontilhado (atrás do celular) */}
@@ -121,7 +119,7 @@ export const Cena4: React.FC = () => {
       </Celular>
 
       {/* Primeiro plano: selos e avião andam mais no parallax */}
-      <SeloBilhete x={168} y={1310} inicio={Q_BILHETE} dx={-cam * 46} dy={-cam * 18} rot={-14} />
+      <SeloBilhete x={145} y={1310} inicio={Q_BILHETE} dx={-cam * 46} dy={-cam * 18} rot={-14} />
       <SeloPino x={930} y={790} inicio={Q_PINO} dx={-cam * 52} dy={-cam * 16} rot={8} />
       <AviaoVoando />
 

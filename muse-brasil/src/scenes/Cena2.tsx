@@ -26,7 +26,9 @@ const T_CAIXA = [15, 16, 17, 18].map(semi); // 56, 60, 64, 68 -> completa em 78
 const Q_CAIXA = T_CAIXA[0]; // a caixa entra junto com a primeira palavra
 const Q_RISCO = 66; // frase 1 fica inteira e legível até aqui
 const Q_SAIDA1 = 68; // frase 1 some entre 68 e 77
-const Q_SUBIR = 71; // bloco azul sobe para recentralizar
+// Bloco azul sobe para recentralizar só depois que a caixa pousa (72) e a frase 1
+// já quase sumiu: semi(20) = 75.
+const Q_SUBIR = semi(20);
 const Q_PULO2 = batida(6); // 90
 // Legibilidade: frase 1 completa em 29 e fica inteira até 66 (37 quadros);
 // frase 2 completa em 63 e a caixa em 78 (<= ultimoQuadroParaCompletar(120) = 78),
@@ -108,7 +110,7 @@ export const Cena2: React.FC = () => {
   // Sobe de baixo (sem passar do lugar) + pulinho em arco; o 2º pulinho é menor.
   const yCaixa = (1 - Math.min(1, sCaixa)) * 80 + arco(fC, 16, 26) + arco(f2, 12, 22);
   const vaoCaixa = interpolate(sSubir, [0, 1], [VAO_CAIXA_ENTRADA, VAO_CAIXA_FINAL]);
-  const amassa = pouso(fC - 16, 0.07) + pouso(f2 - 12, 0.045);
+  const amassa = pouso(fC - 16, 0.05) + pouso(f2 - 12, 0.045);
   // Vida no "segurar": a caixa respira e flutua de leve depois de pousar.
   const vidaCaixa = interpolate(frame, [Q_PULO2 + 12, Q_PULO2 + 22], [0, 1], clamp);
   const respira = 1 + 0.01 * Math.sin((frame - Q_PULO2 - 12) / 5) * vidaCaixa;
@@ -166,7 +168,7 @@ export const Cena2: React.FC = () => {
             tamanho={TAM_FRASE2}
             cor={COR.azul}
             entrada="zoom"
-            zoomDe={1.6}
+            zoomDe={1.45}
           />
         </div>
 
@@ -198,7 +200,10 @@ export const Cena2: React.FC = () => {
               tempos={T_CAIXA}
               tamanho={TAM_CAIXA}
               cor={COR.branco}
-              intensidade={0.8}
+              // Pop mais contido e vão um pouco maior: o "estufar" de uma palavra
+              // não encosta na vizinha ("vocêpede,").
+              intensidade={0.65}
+              style={{columnGap: '0.3em'}}
             />
           </div>
         </div>

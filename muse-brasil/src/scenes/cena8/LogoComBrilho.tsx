@@ -19,7 +19,9 @@ type Props = {
   altura: number; // altura do símbolo, px
 };
 
-const FOLGA = 40; // espaço em volta da cópia para o halo do brilho não ser cortado
+// Espaço em volta da cópia para o halo do brilho não ser cortado pela borda da máscara
+// (os dois drop-shadow somados chegam a ~60 px).
+const FOLGA = 72;
 
 export const LogoComBrilho: React.FC<Props> = ({inicio, inicioBrilho, duracaoBrilho, altura}) => {
   const frame = useQuadro();
@@ -45,7 +47,7 @@ export const LogoComBrilho: React.FC<Props> = ({inicio, inicioBrilho, duracaoBri
   });
   const brilhoAtivo = frame >= inicioBrilho && frame <= inicioBrilho + duracaoBrilho;
   const centro = -14 + p * 128; // -14% -> 114%: começa e termina fora do logo
-  const meia = 16; // meia largura da faixa, em %
+  const meia = 15; // meia largura da faixa, em % (~150 px)
   const mascara = `linear-gradient(112deg, transparent ${centro - meia}%, rgba(0,0,0,0.55) ${centro - meia * 0.45}%, #000 ${centro}%, rgba(0,0,0,0.55) ${centro + meia * 0.45}%, transparent ${centro + meia}%)`;
 
   return (

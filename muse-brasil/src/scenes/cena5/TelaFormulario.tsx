@@ -2,7 +2,7 @@ import React from 'react';
 import {Easing, interpolate, spring, useVideoConfig} from 'remotion';
 import {AvatarMuse, BARRA_STATUS, TELA_ALTURA, TELA_LARGURA} from '../../components/Celular';
 import {useQuadro} from '../../components/Cena';
-import {CheckAnimado} from '../../components/Elementos';
+import {CheckAnimado, IconeCheck, usePulso} from '../../components/Elementos';
 import {TELAS} from '../../textos';
 import {COR, FONTE, PESO_APOIO, PESO_TITULO} from '../../theme';
 import {
@@ -14,6 +14,7 @@ import {
   Q_FECHA,
   Q_FECHA_FIM,
   Q_FOCO,
+  Q_PULSO_ICONE,
   Q_TOQUE,
 } from './tempos';
 
@@ -107,6 +108,41 @@ const Cabecalho: React.FC = () => {
 };
 
 // ---------------------------------------------------------------------------
+/**
+ * Check pequeno do campo (variante local do CheckAnimado, sem onda) com o
+ * intervalo do traço configurável: o do último campo precisa ficar pronto
+ * antes de o formulário sumir.
+ */
+const CheckCampo: React.FC<{inicio: number; tamanho: number; traco: [number, number]}> = ({inicio, tamanho, traco}) => {
+  const frame = useQuadro();
+  const {fps} = useVideoConfig();
+  const f = frame - inicio;
+  if (f < 0) return null;
+  const s = spring({frame: f, fps, config: {damping: 9, stiffness: 200, mass: 0.6}});
+  const p = interpolate(f, traco, [0, 1], {...clamp, easing: Easing.out(Easing.cubic)});
+  return (
+    <div
+      style={{
+        width: tamanho,
+        height: tamanho,
+        flexShrink: 0,
+        borderRadius: '50%',
+        background: COR.verde,
+        transform: `scale(${s})`,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <IconeCheck tamanho={tamanho * 0.62} cor={COR.branco} espessura={tamanho * 0.09} progresso={p} />
+    </div>
+  );
+};
+// Traço do check: [4, 14] como no CheckAnimado; o último campo desenha em [1, 5]
+// (pronto em ~47, antes de o formulário começar a sumir).
+const TRACO_CAMPO: [number, number] = [4, 14];
+const TRACO_ULTIMO_CAMPO: [number, number] = [1, 5];
+
 /** Quantos caracteres do valor já foram digitados no quadro atual. */
 const digitados = (frame: number, i: number) => {
   const [ini, fim] = Q_DIGITA[i];
@@ -120,7 +156,9 @@ const Campo: React.FC<{i: number}> = ({i}) => {
   const {fps} = useVideoConfig();
   const campo = TELAS.cena5.campos[i];
   const foco0 = Q_FOCO[i];
-  const foco1 = i + 1 < Q_FOCO.length ? Q_FOCO[i + 1] : Q_BOTAO_ATIVO;
+  const ultimo = i === Q_FOCO.length - 1;
+  // O foco sai quando o campo fica pronto (o próximo campo recebe o foco no mesmo quadro).
+  const foco1 = ultimo ? Q_CAMPO_OK[i] : Q_FOCO[i + 1];
   const focado = frame >= foco0 && frame < foco1;
   const sFoco = spring({frame: Math.max(0, frame - foco0), fps, config: {damping: 12, stiffness: 220, mass: 0.5}});
   const sSai = spring({frame: Math.max(0, frame - foco1), fps, config: {damping: 14, stiffness: 220, mass: 0.5}});
@@ -196,7 +234,7 @@ const Campo: React.FC<{i: number}> = ({i}) => {
             />
           ) : null}
         </span>
-        {pronto ? <CheckAnimado inicio={Q_CAMPO_OK[i]} tamanho={38} onda={false} /> : null}
+        {pronto ? <CheckCampo inicio={Q_CAMPO_OK[i]} tamanho={38} traco={ultimo ? TRACO_ULTIMO_CAMPO : TRACO_CAMPO} /> : null}
       </div>
     </div>
   );
@@ -295,7 +333,8 @@ const Botao: React.FC = () => {
 /** Formulário (título, progresso, campos, botão): some quando vira check. */
 const Formulario: React.FC = () => {
   const frame = useQuadro();
-  const p = interpolate(frame, [Q_TOQUE + 1, Q_CHECK + 2], [0, 1], {...clamp, easing: Easing.out(Easing.quad)});
+  // Some de 47 a 51: o "Enviar" fica azul cheio e afundado por uns 4 quadros antes.
+  const p = interpolate(frame, [Q_TOQUE + 2, Q_CHECK + 3], [0, 1], {...clamp, easing: Easing.out(Easing.quad)});
   if (p >= 1) return null;
   return (
     <div
@@ -434,7 +473,7 @@ const JanelaApp: React.FC = () => {
         borderRadius: interpolate(p, [0, 1], [72, 26 / escalaFinal]),
         overflow: 'hidden',
         background: COR.claro,
-        opacity: interpolate(p, [0, 0.55, 1], [1, 1, 0]),
+        opacity: interpolate(p, [0, 0.6, 1], [1, 1, 0]),
         boxShadow: p > 0 ? `0 30px 80px rgba(11,11,26,${(0.4 * p).toFixed(3)})` : undefined,
       }}
     >
@@ -500,6 +539,8 @@ const TelaInicial: React.FC = () => {
   const frame = useQuadro();
   const {fps} = useVideoConfig();
   const p = useFechar();
+  // Pulso leve do ícone (picos em 90 e 120, na batida): o Muse segue trabalhando.
+  const pulso = usePulso(Q_PULSO_ICONE, 30, 0.04);
   if (frame < Q_FECHA) return null;
   const zoom = interpolate(p, [0, 1], [1.12, 1]);
   const alvo = icone(ICONE_MUSE.col, ICONE_MUSE.lin);
@@ -542,7 +583,7 @@ const TelaInicial: React.FC = () => {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          transform: `scale(${icMuse})`,
+          transform: `scale(${icMuse * pulso})`,
         }}
       >
         <AvatarMuse tamanho={68} />
@@ -552,14 +593,14 @@ const TelaInicial: React.FC = () => {
           viewBox="-66 -66 132 132"
           style={{position: 'absolute', left: -16, top: -16, opacity: anelOp}}
         >
-          <circle r={61} fill="none" stroke="rgba(255,255,255,0.3)" strokeWidth={5} />
+          <circle r={61} fill="none" stroke="rgba(255,255,255,0.4)" strokeWidth={5} />
           <circle
             r={61}
             fill="none"
             stroke={COR.verde}
-            strokeWidth={6}
+            strokeWidth={9}
             strokeLinecap="round"
-            strokeDasharray="96 287"
+            strokeDasharray="130 253"
             transform={`rotate(${(frame * 10).toFixed(1)})`}
           />
         </svg>

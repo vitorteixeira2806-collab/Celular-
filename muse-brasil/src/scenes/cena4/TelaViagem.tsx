@@ -6,7 +6,7 @@ import {CheckAnimado} from '../../components/Elementos';
 import {TELAS} from '../../textos';
 import {COR, FONTE, PESO_APOIO, PESO_TITULO} from '../../theme';
 import {AviaoMini, IconeCama, IconePino, IconeTalheres} from './Icones';
-import {Q_CARTAO, Q_CHECKS, Q_ITENS} from './tempos';
+import {Q_CARTAO, Q_CHECKS, Q_DIGITANDO_FIM, Q_ITENS} from './tempos';
 
 // Interface do app dentro do celular (coordenadas da TELA: 556 px de largura,
 // a área abaixo da barra de status tem 1122 px de altura).
@@ -27,6 +27,9 @@ const CINZA_TEXTO = '#5A5A6B';
 // Tom verde-claro da linha concluída (verde da paleta bem diluído no branco).
 const VERDE_LINHA = '#E3FAF2';
 const VERDE_BORDA = '#9FEBD1';
+// Esqueleto do cartão (azul bem claro) antes de o cartão da viagem entrar.
+const AZUL_ESQUELETO = '#E6F0FD';
+const AZUL_ESQUELETO_FORMA = '#D4E5FB';
 
 type Icone = {fundo: string; cor: string; Comp: React.FC<{tamanho?: number; cor?: string}>};
 
@@ -69,6 +72,49 @@ const caminhoMiniRota = (p0: number, p1: number) => {
   return `M${pts.join(' L')}`;
 };
 
+/** Cartão "carregando" (mesma geometria do cartão) para a tela não ficar vazia. */
+const EsqueletoCartao: React.FC<{opacidade: number; brilho: number}> = ({opacidade, brilho}) => (
+  <div
+    style={{
+      position: 'absolute',
+      left: MARGEM_X,
+      right: MARGEM_X,
+      top: CARTAO_TOPO,
+      height: CARTAO_ALTURA,
+      borderRadius: RAIO_CARTAO,
+      background: AZUL_ESQUELETO,
+      opacity: opacidade,
+      overflow: 'hidden',
+    }}
+  >
+    <div style={{position: 'absolute', left: 26, top: 24, width: 72, height: 72, borderRadius: '50%', background: AZUL_ESQUELETO_FORMA}} />
+    <div style={{position: 'absolute', left: 116, top: 34, width: 220, height: 26, borderRadius: 13, background: AZUL_ESQUELETO_FORMA}} />
+    <div style={{position: 'absolute', left: 116, top: 72, width: 170, height: 16, borderRadius: 8, background: AZUL_ESQUELETO_FORMA}} />
+    <div
+      style={{
+        position: 'absolute',
+        left: ROTA_X0 - 12,
+        top: ROTA_Y - 6,
+        width: ROTA_X1 - ROTA_X0 + 24,
+        height: 12,
+        borderRadius: 6,
+        background: AZUL_ESQUELETO_FORMA,
+      }}
+    />
+    {/* brilho passando (carregando), igual ao das linhas */}
+    <div
+      style={{
+        position: 'absolute',
+        top: 0,
+        bottom: 0,
+        width: 160,
+        left: -200 + brilho * 760,
+        background: 'linear-gradient(100deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.75) 50%, rgba(255,255,255,0) 100%)',
+      }}
+    />
+  </div>
+);
+
 const CartaoViagem: React.FC = () => {
   const frame = useQuadro();
   const {fps} = useVideoConfig();
@@ -82,8 +128,9 @@ const CartaoViagem: React.FC = () => {
     0,
   );
   const p = Math.min(1, Math.max(0, prog));
-  // o aviãozinho para um pouco antes do pino de destino (que dá um pulo)
-  const pAviao = 0.075 + 0.8 * p;
+  // o aviãozinho para um pouco antes do pino de destino (que dá um pulo);
+  // começa com folga do círculo de origem, para ler como origem -> avião
+  const pAviao = 0.13 + 0.745 * p;
   const mini = pontoMiniRota(pAviao);
   const chegou = spring({frame: Math.max(0, frame - Q_CHECKS[3] - 8), fps, config: {damping: 8, stiffness: 200, mass: 0.6}});
   const pinoEsc = frame >= Q_CHECKS[3] + 8 ? 1 + 0.35 * (1 - chegou) * Math.sin(chegou * Math.PI) : 1;
@@ -93,121 +140,128 @@ const CartaoViagem: React.FC = () => {
     easing: Easing.inOut(Easing.cubic),
   });
 
-  if (f < 0) return null;
+  // Esqueleto do cartão até ele entrar (some de Q_CARTAO a Q_CARTAO + 6).
+  const esqueleto =
+    f < 6 ? <EsqueletoCartao opacidade={1 - interpolate(f, [0, 6], [0, 1], clamp)} brilho={(frame % 34) / 34} /> : null;
+
+  if (f < 0) return esqueleto;
   return (
-    <div
-      style={{
-        position: 'absolute',
-        left: MARGEM_X,
-        right: MARGEM_X,
-        top: CARTAO_TOPO,
-        height: CARTAO_ALTURA,
-        borderRadius: RAIO_CARTAO,
-        background: `linear-gradient(135deg, ${COR.azul} 0%, #2A85FF 100%)`,
-        boxShadow: '0 16px 30px rgba(0,100,224,0.28)',
-        opacity: op,
-        transform: `translateY(${(1 - s) * -26}px) scale(${interpolate(s, [0, 1], [0.86, 1])})`,
-        transformOrigin: '50% 0%',
-        overflow: 'hidden',
-      }}
-    >
-      {/* brilho decorativo */}
+    <>
+      {esqueleto}
       <div
         style={{
           position: 'absolute',
-          right: -60,
-          top: -90,
-          width: 240,
-          height: 240,
-          borderRadius: '50%',
-          background: 'rgba(255,255,255,0.10)',
+          left: MARGEM_X,
+          right: MARGEM_X,
+          top: CARTAO_TOPO,
+          height: CARTAO_ALTURA,
+          borderRadius: RAIO_CARTAO,
+          background: `linear-gradient(135deg, ${COR.azul} 0%, #2A85FF 100%)`,
+          boxShadow: '0 16px 30px rgba(0,100,224,0.28)',
+          opacity: op,
+          transform: `translateY(${(1 - s) * -26}px) scale(${interpolate(s, [0, 1], [0.86, 1])})`,
+          transformOrigin: '50% 0%',
+          overflow: 'hidden',
         }}
-      />
-      <div style={{position: 'absolute', left: 26, top: 24, display: 'flex', alignItems: 'center', gap: 18}}>
-        <div
-          style={{
-            width: 72,
-            height: 72,
-            borderRadius: '50%',
-            background: COR.branco,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            boxShadow: '0 6px 14px rgba(11,11,26,0.14)',
-          }}
-        >
-          <div style={{transform: `translateY(${flutua * 0.5}px)`}}>
-            <AviaoMini tamanho={40} cor={COR.azul} rot={-30} />
-          </div>
-        </div>
-        <div style={{display: 'flex', flexDirection: 'column', gap: 4, fontFamily: FONTE}}>
-          <span style={{fontWeight: PESO_TITULO, fontSize: 36, color: COR.branco, letterSpacing: '-0.02em', lineHeight: 1.1}}>
-            {TELAS.cena4.destino}
-          </span>
-          <span style={{fontWeight: PESO_APOIO, fontSize: 23, color: 'rgba(255,255,255,0.9)', lineHeight: 1.2}}>
-            {TELAS.cena4.datas}
-          </span>
-        </div>
-      </div>
-
-      {/* brilho que atravessa o cartão quando o plano fica pronto */}
-      {brilhoFim > 0 && brilhoFim < 1 ? (
+      >
+        {/* brilho decorativo */}
         <div
           style={{
             position: 'absolute',
-            top: -40,
-            bottom: -40,
-            width: 150,
-            left: -220 + brilhoFim * 900,
-            transform: 'rotate(18deg)',
-            background: 'linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.38) 50%, rgba(255,255,255,0) 100%)',
+            right: -60,
+            top: -90,
+            width: 240,
+            height: 240,
+            borderRadius: '50%',
+            background: 'rgba(255,255,255,0.10)',
           }}
         />
-      ) : null}
+        <div style={{position: 'absolute', left: 26, top: 24, display: 'flex', alignItems: 'center', gap: 18}}>
+          <div
+            style={{
+              width: 72,
+              height: 72,
+              borderRadius: '50%',
+              background: COR.branco,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              boxShadow: '0 6px 14px rgba(11,11,26,0.14)',
+            }}
+          >
+            <div style={{transform: `translateY(${flutua * 0.5}px)`}}>
+              <AviaoMini tamanho={40} cor={COR.azul} rot={-30} />
+            </div>
+          </div>
+          <div style={{display: 'flex', flexDirection: 'column', gap: 4, fontFamily: FONTE}}>
+            <span style={{fontWeight: PESO_TITULO, fontSize: 36, color: COR.branco, letterSpacing: '-0.02em', lineHeight: 1.1}}>
+              {TELAS.cena4.destino}
+            </span>
+            <span style={{fontWeight: PESO_APOIO, fontSize: 23, color: 'rgba(255,255,255,0.9)', lineHeight: 1.2}}>
+              {TELAS.cena4.datas}
+            </span>
+          </div>
+        </div>
 
-      {/* mini rota */}
-      <svg
-        width={512}
-        height={CARTAO_ALTURA}
-        viewBox={`0 0 512 ${CARTAO_ALTURA}`}
-        style={{position: 'absolute', left: 0, top: 0, overflow: 'visible'}}
-      >
-        <path
-          d={caminhoMiniRota(0, 1)}
-          fill="none"
-          stroke="#FFFFFF"
-          strokeOpacity={0.45}
-          strokeWidth={4}
-          strokeDasharray="2 11"
-          strokeLinecap="round"
-        />
-        <path d={caminhoMiniRota(0, pAviao)} fill="none" stroke="#FFFFFF" strokeWidth={4} strokeLinecap="round" />
-        <circle cx={ROTA_X0} cy={ROTA_Y} r={10} fill={COR.azul} stroke="#FFFFFF" strokeWidth={4} />
-      </svg>
-      {/* pino de destino */}
-      <div
-        style={{
-          position: 'absolute',
-          left: ROTA_X1 - 20,
-          top: ROTA_Y - 40,
-          transform: `scale(${pinoEsc})`,
-          transformOrigin: '50% 100%',
-        }}
-      >
-        <IconePino tamanho={40} cor={COR.amarelo} />
+        {/* brilho que atravessa o cartão quando o plano fica pronto */}
+        {brilhoFim > 0 && brilhoFim < 1 ? (
+          <div
+            style={{
+              position: 'absolute',
+              top: -40,
+              bottom: -40,
+              width: 150,
+              left: -220 + brilhoFim * 900,
+              transform: 'rotate(18deg)',
+              background: 'linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.38) 50%, rgba(255,255,255,0) 100%)',
+            }}
+          />
+        ) : null}
+
+        {/* mini rota */}
+        <svg
+          width={512}
+          height={CARTAO_ALTURA}
+          viewBox={`0 0 512 ${CARTAO_ALTURA}`}
+          style={{position: 'absolute', left: 0, top: 0, overflow: 'visible'}}
+        >
+          <path
+            d={caminhoMiniRota(0, 1)}
+            fill="none"
+            stroke="#FFFFFF"
+            strokeOpacity={0.45}
+            strokeWidth={4}
+            strokeDasharray="2 11"
+            strokeLinecap="round"
+          />
+          <path d={caminhoMiniRota(0, pAviao)} fill="none" stroke="#FFFFFF" strokeWidth={4} strokeLinecap="round" />
+          <circle cx={ROTA_X0} cy={ROTA_Y} r={10} fill={COR.azul} stroke="#FFFFFF" strokeWidth={4} />
+        </svg>
+        {/* pino de destino */}
+        <div
+          style={{
+            position: 'absolute',
+            left: ROTA_X1 - 20,
+            top: ROTA_Y - 40,
+            transform: `scale(${pinoEsc})`,
+            transformOrigin: '50% 100%',
+          }}
+        >
+          <IconePino tamanho={40} cor={COR.amarelo} />
+        </div>
+        {/* aviãozinho na rota */}
+        <div
+          style={{
+            position: 'absolute',
+            left: mini.x - 19,
+            top: mini.y - 19,
+            transform: `rotate(${mini.ang}deg)`,
+          }}
+        >
+          <AviaoMini tamanho={38} cor={COR.branco} />
+        </div>
       </div>
-      {/* aviãozinho na rota */}
-      <div
-        style={{
-          position: 'absolute',
-          left: mini.x - 19,
-          top: mini.y - 19,
-          transform: `rotate(${mini.ang}deg)`,
-        }}
-      >
-        <AviaoMini tamanho={38} cor={COR.branco} />
-      </div>
-    </div>
+    </>
   );
 };
 
@@ -277,7 +331,7 @@ const LinhaItem: React.FC<{i: number}> = ({i}) => {
             display: 'flex',
             alignItems: 'center',
             padding: '0 22px 0 22px',
-            gap: 20,
+            gap: 16,
             opacity: op,
             transform: `translateX(${(1 - s) * 70}px) scale(${interpolate(s, [0, 1], [0.88, 1])})`,
             fontFamily: FONTE,
@@ -285,9 +339,9 @@ const LinhaItem: React.FC<{i: number}> = ({i}) => {
         >
           <div
             style={{
-              width: 78,
-              height: 78,
-              borderRadius: 22,
+              width: 70,
+              height: 70,
+              borderRadius: 20,
               background: ic.fundo,
               display: 'flex',
               alignItems: 'center',
@@ -296,16 +350,16 @@ const LinhaItem: React.FC<{i: number}> = ({i}) => {
               transform: `scale(${pulinhoIcone}) rotate(${-6 * lombada(fc, 12)}deg)`,
             }}
           >
-            <ic.Comp tamanho={44} cor={ic.cor} />
+            <ic.Comp tamanho={40} cor={ic.cor} />
           </div>
           <div style={{display: 'flex', flexDirection: 'column', gap: 6, flex: 1, minWidth: 0}}>
-            <span style={{fontWeight: PESO_TITULO, fontSize: 32, color: COR.tinta, letterSpacing: '-0.02em', lineHeight: 1.1}}>
+            <span style={{fontWeight: PESO_TITULO, fontSize: 35, color: COR.tinta, letterSpacing: '-0.02em', lineHeight: 1.1}}>
               {item.titulo}
             </span>
             <span
               style={{
                 fontWeight: PESO_APOIO,
-                fontSize: 22,
+                fontSize: 23,
                 color: CINZA_TEXTO,
                 lineHeight: 1.2,
                 whiteSpace: 'nowrap',
@@ -322,26 +376,30 @@ const LinhaItem: React.FC<{i: number}> = ({i}) => {
   );
 };
 
-export const TelaViagem: React.FC = () => (
-  <div style={{position: 'absolute', inset: 0, fontFamily: FONTE}}>
-    <CabecalhoApp status={TELAS.cena4.status} digitando />
-    <CartaoViagem />
-    {TELAS.cena4.itens.map((_, i) => (
-      <LinhaItem key={i} i={i} />
-    ))}
-    {/* indicador de início (barra inferior) */}
-    <div
-      style={{
-        position: 'absolute',
-        left: '50%',
-        bottom: 12,
-        width: 170,
-        height: 7,
-        marginLeft: -85,
-        borderRadius: 4,
-        background: COR.tinta,
-        opacity: 0.85,
-      }}
-    />
-  </div>
-);
+export const TelaViagem: React.FC = () => {
+  const frame = useQuadro();
+  return (
+    <div style={{position: 'absolute', inset: 0, fontFamily: FONTE}}>
+      {/* os pontinhos param quando o último check termina de desenhar */}
+      <CabecalhoApp status={TELAS.cena4.status} digitando={frame < Q_DIGITANDO_FIM} />
+      <CartaoViagem />
+      {TELAS.cena4.itens.map((_, i) => (
+        <LinhaItem key={i} i={i} />
+      ))}
+      {/* indicador de início (barra inferior) */}
+      <div
+        style={{
+          position: 'absolute',
+          left: '50%',
+          bottom: 12,
+          width: 170,
+          height: 7,
+          marginLeft: -85,
+          borderRadius: 4,
+          background: COR.tinta,
+          opacity: 0.85,
+        }}
+      />
+    </div>
+  );
+};

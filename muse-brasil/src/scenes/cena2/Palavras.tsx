@@ -6,7 +6,7 @@ import {COR, FONTE, PESO_TITULO} from '../../theme';
 
 // Variante local do PalavraPorPalavra (só para a cena 2), com dois recursos que o
 // componente compartilhado não tem:
-//  - entrada "zoom": cada palavra inteira desce de ~1,6x até o lugar com spring;
+//  - entrada "zoom": cada palavra inteira desce de ~1,45x até o lugar com spring;
 //  - risco: um traço de marcador que corta uma palavra (para "sumir" a frase).
 // Continua sendo animação por PALAVRA inteira (nunca letra por letra).
 // No modo "pop" a curva é a mesma do componente compartilhado.
@@ -33,6 +33,10 @@ type Props = {
   riscos?: Record<number, Risco>;
   style?: React.CSSProperties;
 };
+
+// Mola do modo zoom (quase crítica) e quanto ela é lida à frente, em quadros.
+const ZOOM_MOLA = {damping: 24, stiffness: 380, mass: 0.6};
+const ZOOM_AVANCO = 1.5;
 
 export const Palavras: React.FC<Props> = ({
   texto,
@@ -86,14 +90,17 @@ export const Palavras: React.FC<Props> = ({
         let op: number;
         let filtro: string | undefined;
         if (entrada === 'zoom') {
-          // Desce do zoom até o lugar, com um leve "assentar" abaixo de 1.
-          const s = spring({frame: Math.max(0, f), fps, config: {damping: 13, stiffness: 210, mass: 0.65}});
+          // Desce do zoom até o lugar numa batida seca: a mola é lida 1,5 quadro à
+          // frente (já começa com velocidade) e quase não passa de 1 (~1 %), para a
+          // palavra não invadir a vizinha na entrada nem "afundar" e abrir o vão depois.
+          const s0 = spring({frame: ZOOM_AVANCO, fps, config: ZOOM_MOLA});
+          const s = (spring({frame: Math.max(0, f) + ZOOM_AVANCO, fps, config: ZOOM_MOLA}) - s0) / (1 - s0);
           const esc = zoomDe + (1 - zoomDe) * s;
           transform = `scale(${esc})`;
-          // Origem na ponta de fora de cada palavra: a da esquerda cresce para a
+          // Origem perto da ponta de fora de cada palavra: a da esquerda cresce para a
           // direita e a da direita para a esquerda (rumo ao centro da frase),
           // assim o zoom não vaza para fora da área segura.
-          const ox = total <= 1 ? 50 : interpolate(i, [0, total - 1], [8, 92]);
+          const ox = total <= 1 ? 50 : interpolate(i, [0, total - 1], [18, 82]);
           origem = `${ox}% 60%`;
           op = interpolate(f, [0, 4], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
           const b = interpolate(f, [0, 5], [6, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});

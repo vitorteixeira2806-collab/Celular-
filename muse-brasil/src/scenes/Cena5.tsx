@@ -38,8 +38,8 @@ const TITULO_TOPO = 146;
 const TAM_TITULO = 116;
 const FONE = {x: 440, y: 1004, largura: 520};
 const ENGRENAGENS = {x: 822, y: 1290};
-// Notificação: um pouco mais larga que a tela, logo abaixo da barra de status.
-const NOTIF = {largura: 610, abaixoDoTopo: 92};
+// Notificação: só um pouco mais larga que o aparelho (~20 px de cada lado), logo abaixo da barra de status.
+const NOTIF = {largura: 560, abaixoDoTopo: 92};
 const APOIO_TOPO = 1598;
 const TAM_APOIO = 50;
 
@@ -96,7 +96,8 @@ export const Cena5: React.FC = () => {
       <Fundo variante="escuro" />
       <FormasFlutuantes formas={FORMAS} />
 
-      {/* Brilho azul atrás do celular (separa o aparelho escuro do fundo escuro). */}
+      {/* Brilho azul atrás do celular (separa o aparelho escuro do fundo escuro).
+          Faz parte do fundo: já está inteiro desde o início da transição. */}
       <div
         style={{
           position: 'absolute',
@@ -105,7 +106,6 @@ export const Cena5: React.FC = () => {
           width: 1040,
           height: 1400,
           background: 'radial-gradient(closest-side, rgba(0,100,224,0.34) 0%, rgba(0,100,224,0.12) 55%, rgba(0,100,224,0) 100%)',
-          opacity: interpolate(frame, [-6, 14], [0, 1], clamp),
         }}
       />
 

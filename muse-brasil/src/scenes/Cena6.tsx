@@ -4,12 +4,12 @@ import {Confete} from '../components/Confete';
 import {FormasFlutuantes, type Forma} from '../components/FormasFlutuantes';
 import {Fundo} from '../components/Fundo';
 import {PalavraPorPalavra} from '../components/PalavraPorPalavra';
-import {Pincel} from '../components/Pincel';
 import type {Sfx} from '../sfx';
 import {TEXTOS} from '../textos';
 import {COR, PESO_APOIO} from '../theme';
 import {Contador} from './cena6/Contador';
 import {ALTURA_PILULA, FaixaMarcas} from './cena6/Marquee';
+import {PincelEscuro} from './cena6/PincelEscuro';
 import {Q_CONTA_FIM, Q_CONTADOR, Q_PINCEL, T_APOIO, T_ROTULO} from './cena6/tempos';
 
 // CENA 6 (3 s, 90 quadros) — "Parceiros".
@@ -42,12 +42,14 @@ const PALAVRAS_ROTULO = TEXTOS.cena6.contadorRotulo.split(' ');
 const ROTULO_INICIO = PALAVRAS_ROTULO.slice(0, -1).join(' ');
 const ROTULO_FIM = PALAVRAS_ROTULO[PALAVRAS_ROTULO.length - 1];
 
-// Marcas (texto exato de TEXTOS, só a ORDEM muda). Em 3 s cada fileira anda
-// ~1,3 cópia de tela, então a ordem e a fase de cada fileira foram escolhidas
-// (simulação quadro a quadro) para que a passada mostre marcas DIFERENTES nas
-// duas fileiras: 11 das 13 ficam inteiras e nítidas (texto todo dentro da área
-// opaca da máscara) por pelo menos 8 quadros entre 6 e 84, as 7 do varejo por
-// 0,75 s ou mais; Localiza e Ticketmaster passam pela tela, mais cortadas.
+// Marcas (texto exato de TEXTOS, só a ORDEM muda). As faixas entram com um
+// deslize curto (300 px, assenta em ~0,6 s) e seguem a ~4 px/quadro, então cada
+// fileira mostra no máximo 4 nomes inteiros nos 3 s. A fase de cada fileira foi
+// escolhida (simulação quadro a quadro com as larguras reais das pílulas) para
+// que as 7 do varejo fiquem inteiras e nítidas (texto todo dentro da área opaca
+// 150..930 da máscara) por 0,75 s ou mais entre 6 e 84, com 6 delas no trecho
+// parado (48–84): Renner, Avon, Magalu / Boticário, Natura, Carrefour. As outras
+// marcas aparecem só em parte, nas bordas.
 // Índices em TEXTOS.cena6.marcas:
 //  0 Shopee, 1 Renner, 2 Boticário, 3 Natura, 4 Avon, 5 Carrefour, 6 Magalu,
 //  7 Decolar, 8 CVC, 9 Localiza, 10 Movida, 11 Kavak, 12 Ticketmaster.
@@ -121,14 +123,17 @@ export const Cena6: React.FC = () => {
           style={{columnGap: '0.34em'}}
         />
         <div style={{position: 'relative', fontSize: TAM_ROTULO}}>
-          <Pincel cor={COR.amarelo} inicio={Q_PINCEL} duracao={8} topo={-0.04} base={-0.03} sobra={0.14} />
+          {/* Variante local para fundo escuro: sem fiapos semitransparentes. */}
+          {/* Pincel um pouco maior e pop mais contido: no overshoot, "Brasil" (escuro)
+              não pode sair do amarelo, senão some no fundo escuro. */}
+          <PincelEscuro cor={COR.amarelo} inicio={Q_PINCEL} duracao={8} topo={-0.2} base={-0.08} sobra={0.3} />
           <PalavraPorPalavra
             texto={ROTULO_FIM}
             inicio={T_ROTULO[T_ROTULO.length - 1]}
             tempos={T_ROTULO.slice(-1)}
             tamanho={TAM_ROTULO}
             cor={COR.escuro}
-            intensidade={0.75}
+            intensidade={0.4}
             style={{position: 'relative'}}
           />
         </div>
@@ -141,7 +146,7 @@ export const Cena6: React.FC = () => {
         sentido={1}
         velocidade={4}
         larguraEstimada={LARGURA_FILEIRA1}
-        faseInicial={-118}
+        faseInicial={-228}
       />
       <FaixaMarcas
         marcas={FILEIRA2}
@@ -149,7 +154,7 @@ export const Cena6: React.FC = () => {
         sentido={-1}
         velocidade={3.8}
         larguraEstimada={LARGURA_FILEIRA2}
-        faseInicial={73}
+        faseInicial={-114}
         corInicial={2}
       />
 

@@ -14,7 +14,9 @@ export type IconeComp = React.FC<{tamanho?: number; cor: string}>;
 type Props = {
   texto: string;
   inicio: number; // quadro local do pop
-  cx: number;
+  /** x da borda de ancoragem: esquerda da pílula ('esquerda') ou direita ('direita'). */
+  x: number;
+  ancora: 'esquerda' | 'direita';
   cy: number;
   rotacao: number; // graus (pose final)
   lado: 1 | -1; // de que lado ela "chega"
@@ -28,7 +30,8 @@ type Props = {
 export const PilulaApp: React.FC<Props> = ({
   texto,
   inicio,
-  cx,
+  x,
+  ancora,
   cy,
   rotacao,
   lado,
@@ -72,10 +75,12 @@ export const PilulaApp: React.FC<Props> = ({
     <div
       style={{
         position: 'absolute',
-        left: cx,
+        left: x,
         top: cy,
         opacity: f < 0 ? 0 : op,
-        transform: `translate(-50%, -50%) translate(${dx}px, ${dy}px) rotate(${rotacao + giroEntrada}deg) scale(${escalaEntrada * respira})`,
+        // Ancorada pela borda (não pelo centro): as bordas de cada coluna do zigue-zague
+        // alinham. Giro e escala continuam em torno do centro da pílula.
+        transform: `translate(${ancora === 'esquerda' ? '0%' : '-100%'}, -50%) translate(${dx}px, ${dy}px) rotate(${rotacao + giroEntrada}deg) scale(${escalaEntrada * respira})`,
       }}
     >
       <div

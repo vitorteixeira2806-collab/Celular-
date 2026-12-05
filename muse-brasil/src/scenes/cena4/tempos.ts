@@ -25,6 +25,9 @@ export const Q_RASTRO_SAI_FIM = 116;
 // Itens: entram nas colcheias "fracas" e o check cai em cima da batida.
 export const Q_ITENS = [5, 7, 9, 11].map(colcheia); // 38, 53, 68, 83
 export const Q_CHECKS = [6, 8, 10, 12].map(colcheia); // 45, 60, 75, 90
+// "Planejando sua viagem…" para de digitar quando o último check termina
+// de desenhar (check desenha de +4 a +14): colcheia 14 = 105.
+export const Q_DIGITANDO_FIM = colcheia(14);
 
 // Selos fora do celular (primeiro plano).
 export const Q_BILHETE = batida(2); // 30

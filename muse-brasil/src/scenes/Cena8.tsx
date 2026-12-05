@@ -203,6 +203,7 @@ export const Cena8: React.FC = () => {
             alturaLinha={1.2}
             espacamentoLetras="0"
             intensidade={0.5}
+            style={{columnGap: '0.32em'}}
           />
         </div>
       </AbsoluteFill>

@@ -8,6 +8,8 @@ import {COR, FONTE, PESO_TITULO} from '../../theme';
 // brilho de 4 pontas dentro de um círculo em degradê azul -> rosa, ao lado da
 // palavra "Muse" (texto real em SVG). Tudo se desenha com traço animado
 // (stroke-dasharray / dashoffset) e depois ganha preenchimento.
+// Ponta redonda no traço do texto: o começo e o fim de cada contorno se fecham
+// sem "degrau" no canto.
 
 const LARG = 640;
 const ALT = 200;
@@ -55,15 +57,23 @@ export const LogoMuse: React.FC<{
   // 1) Traços.
   const tCirculo = interpolate(f, [0, 16], [0, 1], {...clamp, easing: saida});
   const tBrilho = interpolate(f, [5, 19], [0, 1], {...clamp, easing: saida});
-  const tTexto = interpolate(f, [2, 24], [0, 1], {...clamp, easing: Easing.inOut(Easing.cubic)});
+  const tTexto = interpolate(f, [2, 21], [0, 1], {...clamp, easing: Easing.inOut(Easing.cubic)});
 
   // 2) Preenchimentos.
+  // O disco em degradê já nasce quase do tamanho do anel (0,9 R) e aparece em
+  // 4 quadros: sem "alvo" de disco pequeno com vão branco dentro do anel.
   const sFundo = spring({frame: Math.max(0, f - 13), fps, config: {damping: 13, stiffness: 160, mass: 0.6}});
+  const opFundo = interpolate(f, [13, 17], [0, 1], clamp);
+  const rFundo = R * Math.min(1.04, interpolate(sFundo, [0, 1], [0.9, 1.04]));
+  // O traço do brilho passa de azul para branco junto com o disco (azul sobre azul sumia).
+  const corTracoBrilho = interpolateColors(f, [14, 18], [COR.azul, COR.branco]);
   const opBrilhoBranco = interpolate(f, [17, 23], [0, 1], clamp);
-  const opTextoFill = interpolate(f, [15, 27], [0, 1], {...clamp, easing: Easing.inOut(Easing.quad)});
+  // Preenchimento curto e o traço afina ao mesmo tempo: a fase "cinza com contorno
+  // preto" fica bem curta.
+  const opTextoFill = interpolate(f, [19, 25], [0, 1], {...clamp, easing: Easing.inOut(Easing.quad)});
   const corMiolo = interpolateColors(opTextoFill, [0, 1], [FUNDO_LOGO, COR.tinta]);
   // paint-order "stroke": o miolo cobre a metade interna do traço (traço visível ~3 px).
-  const largTraco = interpolate(f, [22, 28], [6.5, 0], clamp);
+  const largTraco = interpolate(f, [20, 25], [6.5, 0], clamp);
 
   // 3) "Pop" do símbolo ao completar + faíscas.
   const sPop = spring({frame: Math.max(0, f - 20), fps, config: {damping: 8, stiffness: 220, mass: 0.5}});
@@ -116,8 +126,8 @@ export const LogoMuse: React.FC<{
         {/* Símbolo */}
         <g transform={`translate(${CX} ${CY}) scale(${popSimbolo}) translate(${-CX} ${-CY})`}>
           {/* Fundo em degradê inundando do centro */}
-          {sFundo > 0.001 ? (
-            <circle cx={CX} cy={CY} r={R * Math.min(1.04, sFundo)} fill="url(#cena2-muse-grad)" />
+          {opFundo > 0 ? (
+            <circle cx={CX} cy={CY} r={rFundo} fill="url(#cena2-muse-grad)" opacity={opFundo} />
           ) : null}
           {/* Contorno desenhado (começa no topo) */}
           <circle
@@ -141,9 +151,10 @@ export const LogoMuse: React.FC<{
             <path
               d={BRILHO}
               fill="none"
-              stroke={COR.azul}
+              stroke={corTracoBrilho}
               strokeWidth={5 / BRILHO_ESC}
               strokeLinejoin="round"
+              strokeLinecap="round"
               pathLength={1}
               strokeDasharray="1 1"
               strokeDashoffset={1 - tBrilho}
@@ -167,6 +178,7 @@ export const LogoMuse: React.FC<{
           stroke={COR.tinta}
           strokeWidth={largTraco}
           strokeLinejoin="round"
+          strokeLinecap="round"
           strokeDasharray={`${TRACO_TEXTO} ${TRACO_TEXTO}`}
           strokeDashoffset={TRACO_TEXTO * (1 - tTexto)}
           strokeOpacity={tTexto > 0 ? 1 : 0}

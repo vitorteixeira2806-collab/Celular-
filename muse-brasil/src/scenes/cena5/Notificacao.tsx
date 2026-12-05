@@ -50,7 +50,7 @@ export const NotificacaoFlutuante: React.FC<{x: number; topo: number; largura: n
           <CheckAnimado inicio={Q_NOTIF + 5} tamanho={34} onda={false} />
         </div>
       </div>
-      <div style={{fontSize: 31, lineHeight: 1.2, color: COR.tinta, letterSpacing: '-0.015em', whiteSpace: 'nowrap'}}>
+      <div style={{fontSize: 34, lineHeight: 1.2, color: COR.tinta, letterSpacing: '-0.015em', whiteSpace: 'nowrap'}}>
         <span style={{fontWeight: PESO_TITULO}}>{titulo}</span>
         <span style={{fontWeight: PESO_APOIO}}>{` ${resto.join(' ')}`}</span>
       </div>

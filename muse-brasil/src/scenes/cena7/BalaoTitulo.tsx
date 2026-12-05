@@ -83,13 +83,16 @@ export const BalaoTitulo: React.FC<Props> = ({texto, tempos, inicio, topo, taman
 /**
  * Três risquinhos rosa saindo do canto superior esquerdo do balão (o "falou!").
  * Desenham-se com o pop de "português." e dão um pulinho a cada batida (15 quadros).
+ * A fase do pulso vem do quadro LOCAL da cena (não de `f`), para cair em cima da
+ * batida: 30, 45, 60, … 165.
  */
 const RiscosFala: React.FC<{inicio: number}> = ({inicio}) => {
   const frame = useQuadro();
   const f = frame - inicio;
   if (f < 0) return null;
   const angulos = [200, 235, 270];
-  const pulsoBatida = f >= 15 ? Math.pow(1 - (((f - 15) % 15) / 15), 3) : 0;
+  const fase = ((frame % 15) + 15) % 15;
+  const pulsoBatida = frame >= 30 ? Math.pow(1 - fase / 15, 3) : 0;
   return (
     <svg
       width={200}

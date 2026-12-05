@@ -34,8 +34,11 @@ const BALAO_TOPO = 340;
 const TAM_TITULO = 112;
 const PILULAS_Y0 = 762; // centro da 1ª pílula
 const PILULAS_PASSO = 158; // folga para o overshoot não encostar na pílula de cima
-const PILULAS_CX = 555; // um pouco à direita: compensa a pílula larga da esquerda
-const DESLOCAMENTO_X = 95;
+// Zigue-zague ancorado pela borda: pílulas da esquerda (i par) com a borda esquerda
+// em x=216, pílulas da direita (i ímpar) com a borda direita em x=864 (bloco
+// centrado em 540). As bordas de cada coluna alinham, em vez de ficarem em escada.
+const PILULAS_ESQ = 216;
+const PILULAS_DIR = 864;
 const TAM_PILULA = 58;
 const APOIO1_TOPO = 1400;
 const TAM_APOIO1 = 56;
@@ -93,7 +96,8 @@ export const Cena7: React.FC = () => {
             key={nome}
             texto={nome}
             inicio={T_PILULAS[i]}
-            cx={PILULAS_CX + lado * DESLOCAMENTO_X}
+            x={lado === -1 ? PILULAS_ESQ : PILULAS_DIR}
+            ancora={lado === -1 ? 'esquerda' : 'direita'}
             cy={PILULAS_Y0 + i * PILULAS_PASSO}
             rotacao={ROTACOES[i]}
             lado={lado}

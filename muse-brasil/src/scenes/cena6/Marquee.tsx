@@ -79,7 +79,7 @@ export const FaixaMarcas: React.FC<{
   larguraEstimada,
   faseInicial = 0,
   entradaEm = -6,
-  entradaDistancia = 700,
+  entradaDistancia = 300,
   corInicial = 0,
 }) => {
   const frame = useQuadro();
@@ -91,10 +91,11 @@ export const FaixaMarcas: React.FC<{
   // Para a esquerda: -1 -> -2 cópias; para a direita: -2 -> -1 cópia (em % da faixa).
   const pct = sentido === 1 ? -((1 + frac) / COPIAS) * 100 : -((2 - frac) / COPIAS) * 100;
 
-  // Entrada: a faixa chega deslizando do lado de onde vem e desacelera (mola sem
-  // overshoot) até a velocidade de cruzeiro em ~1 s; já está andando no quadro 0.
-  // Esse deslize também faz a passada cobrir mais marcas nos 3 s da cena.
-  const sEnt = spring({frame: Math.max(0, frame - entradaEm), fps, config: {damping: 30, stiffness: 12, mass: 1}});
+  // Entrada: deslize curto do lado de onde a faixa vem, com mola sem overshoot.
+  // Já está andando no quadro 0 (~26 px/quadro, ainda sob a transição), cai para
+  // ~11 em 10, ~5 em 20 e fica na velocidade de cruzeiro (~4) a partir de ~30:
+  // as faixas não disputam a atenção com o contador.
+  const sEnt = spring({frame: Math.max(0, frame - entradaEm), fps, config: {damping: 22, stiffness: 40, mass: 1}});
   const desloc = sentido * entradaDistancia * (1 - sEnt);
 
   const copia = (k: number) =>
