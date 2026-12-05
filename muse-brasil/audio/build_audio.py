@@ -331,6 +331,39 @@ def para_fala(texto: str) -> str:
     return texto
 
 
+def preparar(x: np.ndarray, sr: int) -> np.ndarray:
+    """Reamostra para 48 kHz, corta o silêncio das pontas e faz micro fades."""
+    g = gcd(SR, sr)
+    if sr != SR:
+        x = resample_poly(x, SR // g, sr // g)
+    # corta silêncio das pontas (limiar -45 dBFS) e deixa 25 ms / 60 ms de respiro
+    lim = 10 ** (-45 / 20)
+    idx = np.where(np.abs(x) > lim)[0]
+    if len(idx):
+        x = x[max(0, idx[0] - n(0.025)) : idx[-1] + n(0.06)]
+    f = min(n(0.01), len(x) // 2)
+    x[:f] *= np.linspace(0, 1, f)
+    x[-f:] *= np.linspace(1, 0, f)
+    return x
+
+
+def ler_wav(caminho: Path) -> tuple[np.ndarray, int]:
+    with wave.open(str(caminho), "rb") as w:
+        sr = w.getframerate()
+        ch = w.getnchannels()
+        larg = w.getsampwidth()
+        bruto = w.readframes(w.getnframes())
+    if larg == 2:
+        x = np.frombuffer(bruto, dtype=np.int16).astype(np.float64) / 32768
+    elif larg == 4:
+        x = np.frombuffer(bruto, dtype=np.int32).astype(np.float64) / 2147483648
+    else:
+        raise ValueError(f"{caminho}: {8 * larg} bits não suportado")
+    if ch > 1:
+        x = x.reshape(-1, ch).mean(axis=1)
+    return x, sr
+
+
 def sintetizar(voice, texto: str, length_scale: float) -> np.ndarray:
     import io
 
@@ -347,71 +380,112 @@ def sintetizar(voice, texto: str, length_scale: float) -> np.ndarray:
     with wave.open(mem, "rb") as w:
         sr = w.getframerate()
         x = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype(np.float64) / 32768
-    g = gcd(SR, sr)
-    x = resample_poly(x, SR // g, sr // g)
-    # corta silêncio das pontas (limiar -45 dBFS) e deixa 25 ms de respiro
-    lim = 10 ** (-45 / 20)
-    idx = np.where(np.abs(x) > lim)[0]
-    if len(idx):
-        x = x[max(0, idx[0] - n(0.025)) : idx[-1] + n(0.06)]
-    # micro fade nas pontas
-    f = min(n(0.01), len(x) // 2)
-    x[:f] *= np.linspace(0, 1, f)
-    x[-f:] *= np.linspace(1, 0, f)
-    return x
+    return preparar(x, sr)
 
 
-def narracao(pasta_vozes: Path, voz: str) -> list[dict]:
-    from piper_tts import PiperVoice
-
-    voice = PiperVoice.load(str(garantir_voz(pasta_vozes, voz)))
-    linhas = json.loads((RAIZ / "src" / "narracao.json").read_text(encoding="utf-8"))
-    cenas = {c["id"]: c for c in json.loads((RAIZ / "src" / "cenas.json").read_text(encoding="utf-8"))}
-    meta = []
-    ids = sorted(cenas)
-    for linha in linhas:
-        cena = cenas[linha["cena"]]
-        inicio_local = INICIO_FALA.get(cena["id"], 4)
-        fim_cena = cena["inicio"] + cena["duracao"]
-        # A fala pode passar até 3 quadros do corte, desde que sobre um respiro
-        # antes da próxima fala; a última termina antes do fim do vídeo.
-        prox = [i for i in ids if i > cena["id"]]
+def janelas(cenas: dict, ids: list[int]) -> dict[int, tuple[int, int]]:
+    """Para cada cena: (quadro global em que a fala começa, último quadro em que pode terminar)."""
+    out = {}
+    for i in ids:
+        c = cenas[i]
+        ini = c["inicio"] + INICIO_FALA.get(i, 4)
+        fim_cena = c["inicio"] + c["duracao"]
+        prox = [k for k in ids if k > i]
         if prox:
             p = cenas[prox[0]]
             fim_max = min(fim_cena + 3, p["inicio"] + INICIO_FALA.get(p["id"], 4) - RESPIRO)
         else:
             fim_max = fim_cena - 2
-        orcamento = (fim_max - (cena["inicio"] + inicio_local)) / FPS
-        texto_fala = para_fala(linha["texto"])
-        ls = 0.86
-        while True:
-            x = sintetizar(voice, texto_fala, ls)
-            dur = len(x) / SR
-            if dur <= orcamento or ls <= 0.74:
-                break
-            ls = round(ls - 0.02, 3)
-        if dur > orcamento:
-            print(f"  AVISO cena {cena['id']}: narração {dur:.2f}s > orçamento {orcamento:.2f}s")
+        out[i] = (ini, fim_max)
+    return out
+
+
+def posicionar(cenas: dict, ids: list[int], duracoes: dict[int, float]) -> dict[int, int]:
+    """Começo (quadro local) de cada fala. Em ordem: cada fala começa no seu ponto
+    ideal ou, se a anterior ainda estiver tocando, logo depois dela (RESPIRO). Uma
+    fala longa pode adiantar até o corte da própria cena para não invadir a próxima."""
+    jan = janelas(cenas, ids)
+    inicio_local = {}
+    fim_anterior = -10**9
+    for i in ids:
+        c = cenas[i]
+        q = int(np.ceil(duracoes[i] * FPS))
+        ini, fim_max = jan[i]
+        # adianta (até o corte da cena, ou até onde a anterior deixa) se não couber
+        if ini + q > fim_max:
+            ini = max(c["inicio"], fim_max - q)
+        ini = max(ini, fim_anterior + RESPIRO)
+        fim = ini + q
+        limite = (c["inicio"] + c["duracao"] + 12) if i != ids[-1] else (c["inicio"] + c["duracao"] - 2)
+        if fim > limite:
+            print(f"  AVISO cena {i}: fala termina no quadro {fim} (limite {limite})")
+        inicio_local[i] = ini - c["inicio"]
+        fim_anterior = fim
+    return inicio_local
+
+
+def narracao(pasta_vozes: Path, voz: str, falas: Path | None) -> list[dict]:
+    linhas = json.loads((RAIZ / "src" / "narracao.json").read_text(encoding="utf-8"))
+    cenas = {c["id"]: c for c in json.loads((RAIZ / "src" / "cenas.json").read_text(encoding="utf-8"))}
+    ids = sorted(cenas)
+    jan = janelas(cenas, ids)
+    clipes: dict[int, np.ndarray] = {}
+    info: dict[int, dict] = {}
+
+    if falas is not None:
+        # Falas já geradas por outro motor de voz (uma por cena: c1.wav … c8.wav).
+        manifesto = {}
+        if (falas / "manifest.json").exists():
+            manifesto = json.loads((falas / "manifest.json").read_text(encoding="utf-8"))
+        motor = f"{manifesto.get('engine', falas.name)} / {manifesto.get('voice', '?')}"
+        for linha in linhas:
+            k = linha["cena"]
+            x, sr = ler_wav(falas / f"c{k}.wav")
+            clipes[k] = preparar(x, sr)
+            info[k] = {"motor": motor, "textoFalado": linha["texto"]}
+    else:
+        from piper_tts import PiperVoice
+
+        voice = PiperVoice.load(str(garantir_voz(pasta_vozes, voz)))
+        for linha in linhas:
+            k = linha["cena"]
+            ini, fim_max = jan[k]
+            orcamento = (fim_max - ini) / FPS
+            texto_fala = para_fala(linha["texto"])
+            ls = 0.86
+            while True:
+                x = sintetizar(voice, texto_fala, ls)
+                if len(x) / SR <= orcamento or ls <= 0.74:
+                    break
+                ls = round(ls - 0.02, 3)
+            clipes[k] = x
+            info[k] = {"motor": f"piper / {voz}", "lengthScale": ls, "textoFalado": texto_fala}
+
+    duracoes = {k: len(x) / SR for k, x in clipes.items()}
+    inicios = posicionar(cenas, ids, duracoes)
+    meta = []
+    for linha in linhas:
+        k = linha["cena"]
+        x = clipes[k]
         lufs = loudness(x)
         x = x * 10 ** ((LUFS_NARRACAO - lufs) / 20)
         pico = np.max(np.abs(x))
         if pico > 0.89:
             x *= 0.89 / pico
-        arq = f"audio/narracao-c{cena['id']}.wav"
+        arq = f"audio/narracao-c{k}.wav"
         salvar_wav(RAIZ / "public" / arq, x)
-        quadros = int(np.ceil(dur * FPS))
+        dur = duracoes[k]
         meta.append(
             {
-                "cena": cena["id"],
+                "cena": k,
                 "arquivo": arq,
-                "inicioLocal": inicio_local,
-                "quadros": quadros,
+                "inicioLocal": inicios[k],
+                "quadros": int(np.ceil(dur * FPS)),
                 "segundos": round(dur, 3),
-                "lengthScale": ls,
-                "textoFalado": texto_fala,
+                **info[k],
             }
         )
-        print(f"  cena {cena['id']}: {dur:.2f}s (orçamento {orcamento:.2f}s, length_scale {ls}) — {linha['texto']}")
+        print(f"  cena {k}: {dur:.2f}s, começa no quadro local {inicios[k]} — {linha['texto']}")
     return meta
 
 
@@ -421,12 +495,17 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--vozes", default=str(RAIZ / "audio" / "vozes"))
     ap.add_argument("--voz", default=VOZ_PADRAO)
+    ap.add_argument(
+        "--falas",
+        default=None,
+        help="pasta com c1.wav … c8.wav já gerados por outro motor de voz (em vez do Piper)",
+    )
     a = ap.parse_args()
 
     SAIDA.mkdir(parents=True, exist_ok=True)
 
     print("narração…")
-    meta_narr = narracao(Path(a.vozes), a.voz)
+    meta_narr = narracao(Path(a.vozes), a.voz, Path(a.falas).resolve() if a.falas else None)
 
     print("música…")
     m = musica()
