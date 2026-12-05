@@ -14,8 +14,8 @@ import {Q_CONTA_FIM, Q_CONTADOR, Q_PINCEL, T_APOIO, T_ROTULO} from './cena6/temp
 
 // CENA 6 (3 s, 90 quadros) — "Parceiros".
 // Contador "+0 -> +20" com brilho azul (conta de 4 a 30, sem passar de 20), pop e
-// confete leve ao chegar em +20. "parceiros no Brasil" entra em semicolcheias
-// (8, 11, 15 -> completo em 25), duas faixas de marcas andam em sentidos opostos
+// confete leve ao chegar em +20. "parceiros no Brasil" entra quase em semicolcheias
+// (8, 12, 15 -> completo em 25), duas faixas de marcas andam em sentidos opostos
 // e "E mais marcas em breve." entra de 23 a 38 (completo em 48 = limite).
 // De 48 até o corte tudo fica parado: só as faixas e as formas seguem andando.
 
@@ -45,17 +45,18 @@ const ROTULO_FIM = PALAVRAS_ROTULO[PALAVRAS_ROTULO.length - 1];
 // Marcas (texto exato de TEXTOS, só a ORDEM muda). Em 3 s cada fileira anda
 // ~1,3 cópia de tela, então a ordem e a fase de cada fileira foram escolhidas
 // (simulação quadro a quadro) para que a passada mostre marcas DIFERENTES nas
-// duas fileiras: 10 das 13 ficam inteiras e nítidas por pelo menos 8 quadros
-// entre 6 e 84 (as 7 do varejo por 1 s ou mais) e as outras 3 passam pela tela.
+// duas fileiras: 11 das 13 ficam inteiras e nítidas (texto todo dentro da área
+// opaca da máscara) por pelo menos 8 quadros entre 6 e 84, as 7 do varejo por
+// 0,75 s ou mais; Localiza e Ticketmaster passam pela tela, mais cortadas.
 // Índices em TEXTOS.cena6.marcas:
 //  0 Shopee, 1 Renner, 2 Boticário, 3 Natura, 4 Avon, 5 Carrefour, 6 Magalu,
 //  7 Decolar, 8 CVC, 9 Localiza, 10 Movida, 11 Kavak, 12 Ticketmaster.
 const MARCAS = TEXTOS.cena6.marcas;
-const FILEIRA1 = [0, 1, 2, 4, 7, 9, 11].map((i) => MARCAS[i]);
-const FILEIRA2 = [3, 6, 10, 12, 8, 5].map((i) => MARCAS[i]);
+const FILEIRA1 = [0, 1, 4, 6, 8, 9, 11].map((i) => MARCAS[i]);
+const FILEIRA2 = [2, 3, 5, 7, 12, 10].map((i) => MARCAS[i]);
 // Largura estimada de uma cópia de cada fileira (Inter 800, 42 px, pílula + vão).
-const LARGURA_FILEIRA1 = 1774;
-const LARGURA_FILEIRA2 = 1628;
+const LARGURA_FILEIRA1 = 1676;
+const LARGURA_FILEIRA2 = 1726;
 
 // Formas no fundo, longe do texto. As grandes ficam menores e mais opacas (0,7)
 // para a cor continuar limpa sobre o escuro; as pequenas ficam em 0,5.
@@ -140,7 +141,7 @@ export const Cena6: React.FC = () => {
         sentido={1}
         velocidade={4}
         larguraEstimada={LARGURA_FILEIRA1}
-        faseInicial={-195}
+        faseInicial={-118}
       />
       <FaixaMarcas
         marcas={FILEIRA2}
@@ -148,7 +149,7 @@ export const Cena6: React.FC = () => {
         sentido={-1}
         velocidade={3.8}
         larguraEstimada={LARGURA_FILEIRA2}
-        faseInicial={360}
+        faseInicial={73}
         corInicial={2}
       />
 

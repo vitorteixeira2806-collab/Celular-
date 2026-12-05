@@ -30,10 +30,13 @@ export const TELA = {
 /** Topo de cada cartão de oferta (px da tela). */
 export const topoCartao = (i: number) => TELA.cartaoTopo + i * (TELA.cartaoAltura + TELA.cartaoVao);
 
+/** Selo "Mais barato" (px da tela, relativo ao cartão): fonte 27, padding 11/22 -> ~200 x 49. */
+export const SELO_BARATO = {direita: 20, topo: -26, meiaLargura: 100, meiaAltura: 24} as const;
+
 /** Centro do selo "Mais barato" (px da tela), para o confete sair dele. */
 export const centroSeloBarato = () => ({
-  x: TELA_LARGURA - TELA.margem - 20 - 100,
-  y: topoCartao(TELAS.cena3.indiceMaisBarato) - 2,
+  x: TELA_LARGURA - TELA.margem - SELO_BARATO.direita - SELO_BARATO.meiaLargura,
+  y: topoCartao(TELAS.cena3.indiceMaisBarato) + SELO_BARATO.topo + SELO_BARATO.meiaAltura,
 });
 
 /**
@@ -58,6 +61,8 @@ const arco = (f: number, duracao: number) => (f <= 0 || f >= duracao ? 0 : Math.
 // e fundo branco para separar do chat.
 const Cabecalho: React.FC = () => {
   const frame = useQuadro();
+  // Os pontinhos de "digitando" somem quando a oferta já foi escolhida e o painel sobe.
+  const pontos = interpolate(frame, [Q_PAINEL, Q_PAINEL + 10], [1, 0], clamp);
   return (
     <div
       style={{
@@ -88,7 +93,7 @@ const Cabecalho: React.FC = () => {
           }}
         >
           {TELAS.cena3.status}
-          <span style={{display: 'inline-flex', gap: 5, marginLeft: 2}}>
+          <span style={{display: 'inline-flex', gap: 5, marginLeft: 2, opacity: pontos}}>
             {[0, 1, 2].map((i) => (
               <span
                 key={i}
@@ -196,7 +201,8 @@ const CartaoOferta: React.FC<{i: number}> = ({i}) => {
   const ehBarato = i === TELAS.cena3.indiceMaisBarato;
   const fB = frame - Q_BARATO;
   if (f < 0) return null;
-  const s = spring({frame: f, fps, config: {damping: 11, stiffness: 150, mass: 0.7}});
+  // Overshoot pequeno (~4 %, ~20 px): o cartão não passa da borda esquerda da tela.
+  const s = spring({frame: f, fps, config: {damping: 15, stiffness: 160, mass: 0.7}});
   const x = interpolate(s, [0, 1], [TELA_LARGURA * 0.85, 0]);
   const giro = interpolate(s, [0, 1], [5, 0]);
   const op = interpolate(f, [0, 4], [0, 1], clamp);
@@ -259,14 +265,14 @@ const SeloMaisBarato: React.FC = () => {
     <div
       style={{
         position: 'absolute',
-        right: 20,
-        top: -24,
-        padding: '10px 20px',
+        right: SELO_BARATO.direita,
+        top: SELO_BARATO.topo,
+        padding: '11px 22px',
         borderRadius: 999,
         background: COR.verde,
         color: COR.tinta,
         fontWeight: PESO_TITULO,
-        fontSize: 24,
+        fontSize: 27,
         lineHeight: 1,
         letterSpacing: '-0.01em',
         whiteSpace: 'nowrap',

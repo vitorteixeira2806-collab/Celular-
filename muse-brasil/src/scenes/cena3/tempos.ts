@@ -11,7 +11,7 @@ export const semi = (k: number) => Math.round(k * 3.75);
 // Título: 4, 11, 19, 26 -> completo em 36.
 export const T_TITULO = [0.5, 1.5, 2.5, 3.5].map(colcheia);
 
-// Celular entra girando em 3D a partir de -2 (já vem na transição) e endireita até ~30.
+// Celular entra girando em 3D a partir de -2 (já vem na transição): chega em ~10 e endireita até ~24.
 export const Q_CELULAR = -2;
 export const Q_BOLHA = colcheia(2); // 15: pedido do usuário
 export const Q_PRODUTO = colcheia(3); // 23: "Fone sem fio"

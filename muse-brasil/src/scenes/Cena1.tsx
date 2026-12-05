@@ -9,7 +9,7 @@ import {COR} from '../theme';
 import {batida, colcheia} from '../timing';
 import {Bandeira} from './cena1/Bandeira';
 import {BolaDePraia} from './cena1/BolaDePraia';
-import {Cenario} from './cena1/Cenario';
+import {Cenario, PRAIA} from './cena1/Cenario';
 import {Mascote, POUSO} from './cena1/Mascote';
 import {ParticulasAreia} from './cena1/ParticulasAreia';
 import {PilulaMeta} from './cena1/PilulaMeta';
@@ -41,6 +41,11 @@ export const sfxCena1: Sfx[] = [
 // Layout (px). Texto na área segura: x 80..1000, y 120..1760.
 const TITULO_TOPO = 196;
 const TAM_TITULO = 116;
+// Espaço entre palavras um pouco maior que o padrão (0,26em): no pico do
+// overshoot de "Brasil." o pincel não encosta no "ao".
+const ESPACO_PALAVRAS = '0.32em';
+// O pincel começa na batida 3 (45), depois do pico do overshoot do pop (44).
+const PINCEL_ATRASO = batida(3) - T_TITULO[4]; // 7
 const PILULA_TOPO = 548;
 
 // Formas no céu, nas bordas, longe do título e da pílula.
@@ -48,7 +53,8 @@ const FORMAS: Forma[] = [
   {tipo: 'circulo', cor: COR.rosa, x: 1012, y: 92, tamanho: 120, amplitude: 12, periodo: 210, fase: 0.1},
   {tipo: 'quadrado', cor: COR.amarelo, x: 74, y: 118, tamanho: 58, amplitude: 10, periodo: 240, fase: 0.4, giro: 0.35},
   {tipo: 'bolinha', cor: COR.verde, x: 96, y: 716, tamanho: 32, amplitude: 10, periodo: 150, fase: 0.7},
-  {tipo: 'bolinha', cor: COR.rosa, x: 992, y: 676, tamanho: 24, amplitude: 9, periodo: 180, fase: 0.25},
+  // no céu livre à direita, entre o título e o sol (longe da nuvem e da pílula)
+  {tipo: 'bolinha', cor: COR.rosa, x: 1000, y: 500, tamanho: 24, amplitude: 9, periodo: 180, fase: 0.25},
 ];
 
 export const Cena1: React.FC = () => {
@@ -77,7 +83,15 @@ export const Cena1: React.FC = () => {
       <AbsoluteFill style={{transform: `scale(${camera})`, transformOrigin: '50% 64%'}}>
         <Cenario />
         <Bandeira x={176} y={1528} alturaMastro={372} largura={236} />
-        <ParticulasAreia quantidade={30} semente="c1-areia-tras" yMin={1340} yMax={1620} tamanho={0.85} subida={1.1} />
+        <ParticulasAreia
+          quantidade={30}
+          semente="c1-areia-tras"
+          yMin={1420}
+          yMax={1640}
+          tamanho={1.2}
+          subida={0.8}
+          teto={PRAIA + 40}
+        />
         <BolaDePraia x={862} y={1702} raio={88} pulo={puloBola} />
         <Mascote x={530} y={1708} altura={370} />
         <ParticulasAreia
@@ -85,8 +99,9 @@ export const Cena1: React.FC = () => {
           semente="c1-areia-frente"
           yMin={1640}
           yMax={1785}
-          tamanho={1.2}
+          tamanho={1.5}
           subida={1.1}
+          teto={PRAIA + 40}
           evitar={[350, 720]}
         />
       </AbsoluteFill>
@@ -100,10 +115,10 @@ export const Cena1: React.FC = () => {
           tempos={T_TITULO}
           tamanho={TAM_TITULO}
           alturaLinha={1.1}
-          style={{width: '100%'}}
+          style={{width: '100%', columnGap: ESPACO_PALAVRAS}}
           estilos={{
             [IDX_MARCA]: {cor: COR.azul},
-            [IDX_DESTAQUE]: {pincel: COR.amarelo},
+            [IDX_DESTAQUE]: {pincel: COR.amarelo, pincelAtraso: PINCEL_ATRASO},
           }}
         />
       </div>

@@ -1,7 +1,6 @@
 import React from 'react';
 import {AbsoluteFill, Freeze} from 'remotion';
 import {useCena} from '../components/Cena';
-import {Confete} from '../components/Confete';
 import {FormasFlutuantes, type Forma} from '../components/FormasFlutuantes';
 import {Fundo} from '../components/Fundo';
 import {PalavraPorPalavra} from '../components/PalavraPorPalavra';
@@ -9,9 +8,12 @@ import type {Sfx} from '../sfx';
 import {TEXTOS} from '../textos';
 import {COR, PESO_APOIO, PESO_TITULO} from '../theme';
 import {BotaoCta} from './cena8/BotaoCta';
+import {ConfeteChuva} from './cena8/ConfeteChuva';
 import {LogoComBrilho} from './cena8/LogoComBrilho';
 import {
+  CONFETE_ALTURA,
   CONFETE_ESPALHAR,
+  CONFETE_QUEDA,
   CONFETE_VIDA,
   DURACAO_BRILHO,
   DURACAO_EMPURRAO,
@@ -31,8 +33,8 @@ import {
 } from './cena8/tempos';
 
 // CENA 8 (4 s, 120 quadros) — "Final". Última cena, sem transição de saída.
-// Confete em chuva desde a transição (some todo até 57). Logo da Engrenza entra com
-// zoom (0 -> ~16) e um brilho diagonal passa da esquerda para a direita (14 -> 34).
+// Confete em chuva desde a transição, entrando pelo topo aos poucos (some todo até 57).
+// Logo da Engrenza entra crescendo de 0,6x com spring (0 -> ~16) e um brilho diagonal passa da esquerda para a direita (14 -> 34).
 // "Siga a Engrenza: IA aplicada ao seu negócio." em semicolcheias (11 -> completo em 48).
 // Botão azul "Baixe grátis em muse.ai" pula em 30 (palavras 30, 34, 38, 41), a seta
 // desliza e empurra, o botão pulsa duas vezes (45 -> 60, termina em escala 1).
@@ -102,16 +104,16 @@ export const Cena8: React.FC = () => {
             background: `radial-gradient(ellipse 52% 18% at 50% ${LOGO_CY}px, rgba(0,100,224,0.28) 0%, rgba(0,100,224,0) 100%)`,
           }}
         />
-        <FormasFlutuantes formas={FORMAS} opacidade={0.8} />
+        <FormasFlutuantes formas={FORMAS} />
 
-        {/* Confete em chuva, por trás dos textos. */}
-        <Confete
+        {/* Confete em chuva (variante local), por trás dos textos. */}
+        <ConfeteChuva
           inicio={Q_CONFETE}
-          modo="chuva"
           quantidade={70}
           espalharEm={CONFETE_ESPALHAR}
           vida={CONFETE_VIDA}
-          queda={32}
+          queda={CONFETE_QUEDA}
+          alturaEspalhar={CONFETE_ALTURA}
           tamanho={22}
           semente="cena8-chuva"
         />
@@ -148,7 +150,8 @@ export const Cena8: React.FC = () => {
             espacamentoLetras="-0.015em"
             estilos={ESTILOS_CHAMADA}
             larguraMax={920}
-            intensidade={0.85}
+            intensidade={0.7}
+            style={{columnGap: '0.32em'}}
           />
         </div>
 

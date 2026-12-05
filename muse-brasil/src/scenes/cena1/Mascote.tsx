@@ -16,9 +16,10 @@ const AZUL_CONTORNO = '#0046A8';
 const AZUL_PE = '#003E96';
 const ESCURO = COR.escuro;
 
-// Trajetória do salto: parábola que sai de Y0 (abaixo do quadro), sobe até o
-// pico (PICO, acima do ponto de pouso) e cai no chão (0) em POUSO.
-const Y0 = 560;
+// Trajetória do salto: parábola que sai de Y0 (cabeça e olhos já aparecendo na
+// borda de baixo no quadro 0, gancho imediato), sobe até o pico (PICO, acima do
+// ponto de pouso) e cai no chão (0) em POUSO.
+const Y0 = 330;
 const PICO = -170;
 const razao = Math.sqrt((Y0 - PICO) / -PICO);
 const T_PICO = (razao * POUSO) / (1 + razao);

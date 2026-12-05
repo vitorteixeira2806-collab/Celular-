@@ -10,12 +10,15 @@ export const semi = (k: number) => Math.round(k * 3.75);
 /** Fusa (1/32) a 120 BPM: 1,875 quadro. */
 export const fusa = (k: number) => Math.round(k * 1.875);
 
-// Confete em chuva: começa já na transição (-6) e some todo até o quadro 58.
+// Confete em chuva: começa já na transição (-6) e some todo até o quadro 57.
+// Os pedaços nascem numa faixa de 700 px acima do quadro e entram pelo topo aos poucos.
 export const Q_CONFETE = -6;
-export const CONFETE_ESPALHAR = 14; // pedaços soltos ao longo de 14 quadros
-export const CONFETE_VIDA = 50; // último pedaço some em -6 + 13 + 50 = 57
+export const CONFETE_ESPALHAR = 8; // pedaços soltos ao longo de 8 quadros
+export const CONFETE_VIDA = 56; // último pedaço some em -6 + 7 + 56 = 57
+export const CONFETE_QUEDA = 24; // px/quadro (0,8..1,2 x)
+export const CONFETE_ALTURA = 700;
 
-// Logo: zoom de 1,35x até 1 com spring (0 -> ~16), depois o brilho passa da
+// Logo: cresce de 0,6x até 1 com spring (0 -> ~16, sobra máx. ~1,02x, sempre na área segura), depois o brilho passa da
 // esquerda para a direita (14 -> 34).
 export const Q_LOGO = 0;
 export const Q_BRILHO = 14;

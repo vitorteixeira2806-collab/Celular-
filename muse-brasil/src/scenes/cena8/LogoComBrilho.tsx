@@ -3,8 +3,8 @@ import {Easing, interpolate, spring, useVideoConfig} from 'remotion';
 import {useQuadro} from '../../components/Cena';
 import {LogoEngrenza, SimboloEngrenza} from '../../components/LogoEngrenza';
 
-// Logo da Engrenza (componente oficial) entrando com ZOOM (1,35x -> 1, spring com
-// um leve assentamento) + fade, e depois um BRILHO diagonal que passa da esquerda
+// Logo da Engrenza (componente oficial) entrando com ZOOM (cresce de 0,6x -> 1, spring
+// com um leve assentamento de ~1,02x, sempre dentro da área segura) + fade, e depois um BRILHO diagonal que passa da esquerda
 // para a direita, recortado no desenho do logo.
 //
 // Como o brilho fica preso ao desenho: uma segunda cópia do logo, toda em branco,
@@ -26,9 +26,9 @@ export const LogoComBrilho: React.FC<Props> = ({inicio, inicioBrilho, duracaoBri
   const {fps} = useVideoConfig();
   const f = frame - inicio;
 
-  // Entrada: zoom de fora para dentro, assentando com um quase nada de sobra.
+  // Entrada: cresce de 0,6x com spring, assentando com um quase nada de sobra (~1,02x).
   const s = spring({frame: Math.max(0, f), fps, config: {damping: 12, stiffness: 80, mass: 1}});
-  const escala = interpolate(s, [0, 1], [1.35, 1]);
+  const escala = interpolate(s, [0, 1], [0.6, 1]);
   const opacidade = interpolate(f, [0, 7], [0, 1], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
@@ -36,15 +36,16 @@ export const LogoComBrilho: React.FC<Props> = ({inicio, inicioBrilho, duracaoBri
   });
   const desfoque = interpolate(f, [0, 8], [8, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
 
-  // Brilho: posição da faixa (em % da linha do gradiente), com aceleração suave.
+  // Brilho: posição da faixa (em % da linha do gradiente), em velocidade constante:
+  // a faixa começa e termina fora do logo, então o linear só deixa a passada igual
+  // em todo o desenho (com ease-in-out ela corria no meio da palavra).
   const p = interpolate(frame, [inicioBrilho, inicioBrilho + duracaoBrilho], [0, 1], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
-    easing: Easing.inOut(Easing.sin),
   });
   const brilhoAtivo = frame >= inicioBrilho && frame <= inicioBrilho + duracaoBrilho;
   const centro = -14 + p * 128; // -14% -> 114%: começa e termina fora do logo
-  const meia = 13; // meia largura da faixa, em %
+  const meia = 16; // meia largura da faixa, em %
   const mascara = `linear-gradient(112deg, transparent ${centro - meia}%, rgba(0,0,0,0.55) ${centro - meia * 0.45}%, #000 ${centro}%, rgba(0,0,0,0.55) ${centro + meia * 0.45}%, transparent ${centro + meia}%)`;
 
   return (
@@ -70,7 +71,7 @@ export const LogoComBrilho: React.FC<Props> = ({inicio, inicioBrilho, duracaoBri
             padding: FOLGA,
             WebkitMaskImage: mascara,
             maskImage: mascara,
-            filter: 'drop-shadow(0 0 10px rgba(255,255,255,0.85)) drop-shadow(0 0 22px rgba(120,190,255,0.55))',
+            filter: 'drop-shadow(0 0 14px rgba(255,255,255,0.95)) drop-shadow(0 0 28px rgba(120,190,255,0.7))',
           }}
         >
           <div style={{position: 'relative'}}>

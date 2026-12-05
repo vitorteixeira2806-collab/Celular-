@@ -113,8 +113,8 @@ export const BotaoCta: React.FC<Props> = ({
           cor={COR.branco}
           alturaLinha={1.1}
           espacamentoLetras="-0.02em"
-          intensidade={0.75}
-          style={{flexWrap: 'nowrap', whiteSpace: 'nowrap'}}
+          intensidade={0.6}
+          style={{flexWrap: 'nowrap', whiteSpace: 'nowrap', columnGap: '0.32em'}}
         />
         <div
           style={{

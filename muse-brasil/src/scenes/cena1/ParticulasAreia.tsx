@@ -3,8 +3,12 @@ import {random} from 'remotion';
 import {useQuadro} from '../../components/Cena';
 
 // Grãozinhos de areia subindo devagar da areia e sumindo (determinístico).
+// Os claros (branco / creme) ganham contorno dourado e brilho, para se
+// destacarem da textura fixa da areia.
 
 const CORES = ['#E6A833', '#FFF4CC', '#F2BE45', '#FFFFFF', '#E9B040'];
+const CLARAS = new Set(['#FFF4CC', '#FFFFFF']);
+const BRILHO = '0 0 0 1.5px rgba(214,146,34,0.55), 0 0 7px 2px rgba(255,255,255,0.85)';
 
 export const ParticulasAreia: React.FC<{
   quantidade: number;
@@ -16,7 +20,9 @@ export const ParticulasAreia: React.FC<{
   subida?: number;
   /** Faixa horizontal (px) onde NÃO nascem grãos (ex.: na frente do mascote). */
   evitar?: [number, number];
-}> = ({quantidade, semente, yMin, yMax, tamanho = 1, subida = 1, evitar}) => {
+  /** Altura (px) acima da qual o grão já sumiu (ex.: para não subir sobre o mar). */
+  teto?: number;
+}> = ({quantidade, semente, yMin, yMax, tamanho = 1, subida = 1, evitar, teto}) => {
   const t = useQuadro();
   return (
     <div style={{position: 'absolute', inset: 0, pointerEvents: 'none'}}>
@@ -34,7 +40,9 @@ export const ParticulasAreia: React.FC<{
         const y = y0 - fase * sobe;
         const x = x0 + Math.sin(fase * Math.PI * 1.6 + r('f') * 6) * (10 + r('a') * 14);
         const d = (6 + r('s') * 6) * tamanho * (1 - fase * 0.35);
-        const op = Math.sin(fase * Math.PI) ** 1.2 * (0.55 + r('o2') * 0.4);
+        // some suavemente nos últimos 60 px antes do teto
+        const sobTeto = teto === undefined ? 1 : Math.min(1, Math.max(0, (y - teto) / 60));
+        const op = Math.sin(fase * Math.PI) ** 1.2 * (0.7 + r('o2') * 0.3) * sobTeto;
         const cor = CORES[Math.floor(r('c') * CORES.length)];
         return (
           <div
@@ -48,7 +56,7 @@ export const ParticulasAreia: React.FC<{
               borderRadius: '50%',
               background: cor,
               opacity: op,
-              boxShadow: cor === '#FFFFFF' || cor === '#FFF4CC' ? '0 0 0 1.5px rgba(226,160,50,0.35)' : undefined,
+              boxShadow: CLARAS.has(cor) ? BRILHO : undefined,
             }}
           />
         );

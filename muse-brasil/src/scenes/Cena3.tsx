@@ -10,7 +10,7 @@ import {TEXTOS} from '../textos';
 import {COR, PESO_APOIO, PESO_TITULO} from '../theme';
 import {ConfeteSelo} from './cena3/ConfeteSelo';
 import {SeloOk} from './cena3/SeloOk';
-import {centroSeloBarato, TelaCompra} from './cena3/TelaCompra';
+import {centroSeloBarato, SELO_BARATO, TelaCompra} from './cena3/TelaCompra';
 import {Q_BARATO, Q_CARTOES, Q_CELULAR, Q_PAINEL, Q_SELO, T_APOIO, T_TITULO} from './cena3/tempos';
 
 // CENA 3 (5 s, 150 quadros) — "Compara preços e compra."
@@ -33,7 +33,7 @@ const N_APOIO = TEXTOS.cena3.apoio.split(' ').length;
 
 // Layout (px da cena). Área segura do texto: x 80..1000, y 120..1760.
 const TITULO_TOPO = 150;
-const TAM_TITULO = 112;
+const TAM_TITULO = 106; // "Compara preços" é longo: 106 deixa folga para o overshoot do pop
 const FONE = {x: 540, y: 1000, largura: 530};
 const APOIO_TOPO = 1612;
 const TAM_APOIO = 48;
@@ -50,7 +50,7 @@ const FORMAS: Forma[] = [
 ];
 
 export const sfxCena3: Sfx[] = [
-  {quadro: 2, tipo: 'whoosh', volume: 0.5}, // celular girando para dentro
+  // Sem whoosh próprio na entrada: o whoosh do corte (local -6, 18 quadros) já cobre o giro do celular.
   {quadro: T_TITULO[0], tipo: 'pop'},
   {quadro: Q_CARTOES[0], tipo: 'pop', volume: 0.7},
   {quadro: Q_BARATO, tipo: 'ding'},
@@ -64,7 +64,9 @@ const useMovimentoCelular = () => {
   const {fps} = useVideoConfig();
   const f = frame - Q_CELULAR;
   const sPos = spring({frame: Math.max(0, f), fps, config: {damping: 14, stiffness: 85, mass: 1}});
-  const sRot = spring({frame: Math.max(0, f - 2), fps, config: {damping: 11, stiffness: 50, mass: 1}});
+  // Giro mais lento que a posição: o celular chega em ~10 e termina de endireitar em ~24,
+  // para a inclinação 3D ficar mais tempo na tela (e não só sob o blur da transição).
+  const sRot = spring({frame: Math.max(0, f - 4), fps, config: {damping: 12, stiffness: 38, mass: 1}});
   const ocioso = interpolate(frame, [28, 46], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
   const flutua = Math.sin((frame - 28) / 21) * 7 * ocioso;
   return {
@@ -132,16 +134,18 @@ export const Cena3: React.FC = () => {
         <TelaCompra />
       </Celular>
 
-      {/* Confetinho saindo do selo "Mais barato" */}
+      {/* Confetinho saindo do selo "Mais barato": leque para cima e para a direita
+          (-57° a +33°), longe do preço do cartão 2 (acima) e do preço do cartão 3 (abaixo);
+          o único espaço livre em volta do selo é o fundo à direita do celular. */}
       <ConfeteSelo
         inicio={Q_BARATO + 1}
         origem={origemConfete}
-        raioX={100 * e}
-        raioY={22 * e}
+        raioX={SELO_BARATO.meiaLargura * e}
+        raioY={SELO_BARATO.meiaAltura * e}
         quantidade={26}
-        forca={21}
-        direcao={-45}
-        abertura={210}
+        forca={16}
+        direcao={-12}
+        abertura={90}
         tamanho={15}
         vida={30}
         gravidade={0.7}

@@ -14,8 +14,10 @@ export const Q_CONTADOR = 2; // pop de entrada do "+0"
 export const Q_CONTA_INICIO = semi(1); // 4
 export const Q_CONTA_FIM = semi(8); // 30: chega em +20 (pop + confete + ding)
 
-// Rótulo "parceiros no Brasil": semicolcheias 2, 3, 4 -> 8, 11, 15 -> completo em 25.
-export const T_ROTULO = [2, 3, 4].map(semi);
+// Rótulo "parceiros no Brasil": 8, 12, 15 -> completo em 25 (semicolcheias 2 e 4;
+// o "no" entra 1 quadro depois da semicolcheia 3 para não encostar em "parceiros"
+// enquanto as duas palavras ainda estão no overshoot do pop).
+export const T_ROTULO = [semi(2), semi(3) + 1, semi(4)];
 // Pincel amarelo atrás de "Brasil": começa 2 quadros antes do pop da palavra
 // (a palavra escura nasce em cima do amarelo, nunca escura sobre o fundo escuro).
 export const Q_PINCEL = T_ROTULO[T_ROTULO.length - 1] - 2;
