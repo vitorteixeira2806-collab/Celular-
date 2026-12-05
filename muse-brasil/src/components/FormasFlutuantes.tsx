@@ -44,7 +44,9 @@ export const FormasFlutuantes: React.FC<{
       {formas.map((fm, i) => {
         const per = fm.periodo ?? 180;
         const amp = fm.amplitude ?? 18;
-        const ang = ((g / per + (fm.fase ?? 0)) * Math.PI * 2) % (Math.PI * 2);
+        // Ângulo contínuo (sem módulo): seno/cosseno já são periódicos, e assim
+        // o cos(ang * 0.8) não salta quando o ângulo dá a volta.
+        const ang = (g / per + (fm.fase ?? 0)) * Math.PI * 2;
         const dx = Math.sin(ang) * amp;
         const dy = Math.cos(ang * 0.8) * amp * 1.2;
         const rot = (fm.giro ?? 0) * g + (fm.tipo === 'quadrado' ? 12 : 0);
