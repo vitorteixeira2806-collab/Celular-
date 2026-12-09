@@ -16,3 +16,8 @@ video-remotion/node_modules/
 video-muse/src/
 video-muse/renders/
 video-muse/assets/music.wav
+video-simples/renders/
+video-simples/assets/music.wav
+video-simples/vo/t0/
+video-simples/vo/t1/
+video-simples/vo/take0.wav

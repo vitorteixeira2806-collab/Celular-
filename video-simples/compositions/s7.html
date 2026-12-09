@@ -1,0 +1,133 @@
+<template>
+<style>
+
+@font-face { font-family: 'D'; font-weight: 700; src: url('assets/fonts/InterDisplay-Bold.otf') format('opentype'); }
+@font-face { font-family: 'D'; font-weight: 600; src: url('assets/fonts/InterDisplay-SemiBold.otf') format('opentype'); }
+@font-face { font-family: 'D'; font-weight: 500; src: url('assets/fonts/Inter-Medium.otf') format('opentype'); }
+
+#root { position: absolute; inset: 0; overflow: hidden; background: #04060C; font-family: 'D', sans-serif; color: #FFFFFF; }
+.abs { position: absolute; }
+.w { display: inline-block; }
+.blob { position: absolute; border-radius: 50%; opacity: 0.92; }
+.vig { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px;
+  background: radial-gradient(120% 80% at 50% 45%, rgba(4,6,12,0) 40%, rgba(4,6,12,0.55) 100%), rgba(4,6,12,0.18); }
+.gl { position: absolute; overflow: hidden;
+  background: linear-gradient(160deg, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.07) 42%, rgba(255,255,255,0.12) 100%), var(--tint);
+  backdrop-filter: blur(26px) saturate(175%);
+  box-shadow: 0 26px 60px rgba(0,0,0,0.34), inset 0 1.5px 0 rgba(255,255,255,0.62), inset 0 -1px 1px rgba(255,255,255,0.2),
+    inset 0 0 26px rgba(255,255,255,0.07); }
+.gl::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.6px; pointer-events: none;
+  background: linear-gradient(135deg, rgba(255,255,255,0.85), rgba(255,255,255,0.1) 32%, rgba(255,255,255,0.03) 62%, rgba(255,255,255,0.5));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+.spec { position: absolute; top: -30%; left: 0; width: 26%; height: 160%; pointer-events: none;
+  background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,0.28), rgba(255,255,255,0)); }
+.chipt { position: absolute; left: 0; right: 0; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center;
+  gap: 14px; font-weight: 600; letter-spacing: -0.01em; color: #FFFFFF; }
+.dot { display: inline-block; width: 18px; height: 18px; border-radius: 50%; }
+.title { font-weight: 700; letter-spacing: -0.025em; line-height: 1.04; }
+.body { font-weight: 500; color: rgba(255,255,255,0.72); letter-spacing: -0.005em; line-height: 1.25; }
+.cal-m { position: absolute; left: 0; right: 0; top: 26px; text-align: center; font-size: 32px; font-weight: 700; color: #FF453A; letter-spacing: 0.04em; }
+.cal-d { position: absolute; left: 0; right: 0; top: 58px; text-align: center; font-size: 112px; font-weight: 700; letter-spacing: -0.04em; line-height: 1.05; }
+.cal-w { position: absolute; left: 0; right: 0; top: 170px; text-align: center; font-size: 28px; font-weight: 500; color: #5A5F6A; }
+.row { position: absolute; display: flex; align-items: center; gap: 24px; }
+
+#h-logo { position: absolute; left: 48px; top: 65px; width: 144px; height: 118px; overflow: visible; }
+#h-name { left: 130px; width: 760px; top: 640px; text-align: center; font-size: 120px; letter-spacing: 0.02em; }
+#h-cta { left: 130px; width: 760px; top: 800px; text-align: center; font-size: 50px; }
+#h-btn { display: flex; align-items: center; justify-content: center; }
+#h-btnt { font-size: 42px; font-weight: 700; }
+#h-src { left: 130px; width: 760px; top: 1100px; text-align: center; font-size: 28px; color: rgba(255,255,255,0.6); }
+
+</style>
+<div id="root" data-composition-id="s7" data-width="1080" data-height="1920">
+
+<div id="s7-bl0" class="blob" data-layout-ignore style="left:-575px;top:-575px;width:1150px;height:1150px;background:radial-gradient(circle at 50% 50%, #0A84FF 0%, #0A84FFCC 22%, #0A84FF55 45%, #0A84FF00 70%)"></div><div id="s7-bl1" class="blob" data-layout-ignore style="left:-525px;top:-525px;width:1050px;height:1050px;background:radial-gradient(circle at 50% 50%, #5E5CE6 0%, #5E5CE6CC 22%, #5E5CE655 45%, #5E5CE600 70%)"></div><div id="s7-bl2" class="blob" data-layout-ignore style="left:-475px;top:-475px;width:950px;height:950px;background:radial-gradient(circle at 50% 50%, #40C8E0 0%, #40C8E0CC 22%, #40C8E055 45%, #40C8E000 70%)"></div><div id="s7-bl3" class="blob" data-layout-ignore style="left:-380px;top:-380px;width:760px;height:760px;background:radial-gradient(circle at 50% 50%, #FF9F0A 0%, #FF9F0ACC 22%, #FF9F0A55 45%, #FF9F0A00 70%)"></div><div id="s7-bl4" class="blob" data-layout-ignore style="left:-430px;top:-430px;width:860px;height:860px;background:radial-gradient(circle at 50% 50%, #BF5AF2 0%, #BF5AF2CC 22%, #BF5AF255 45%, #BF5AF200 70%)"></div><div id="s7-vig" class="vig" data-layout-ignore></div>
+<div id="h-ic" class="gl" style="left:390px;top:360px;width:240px;height:240px;border-radius:62px;--tint:rgba(72,163,234,0.12);"><div id="h-ic-sp" class="spec" data-layout-ignore></div><svg id="h-logo" viewBox="0 0 144 118"><polygon id="h-p0" fill="#EBEEF5" points="45.6,0.9 142.9,0.9 120.6,29.4 23.4,29.4"/><polygon id="h-p1" fill="#48A3EA" points="21.5,43.7 143.4,43.7 119.1,75.0 28.5,75.0 0.6,64.2"/><polygon id="h-p2" fill="#EBEEF5" points="47.5,87.6 143.4,87.6 121.6,116.8 23.8,116.8"/></svg></div>
+<div id="h-name" class="abs title">ENGRENZA</div>
+<div id="h-cta" class="abs title"><span class="w" id="h-cw0">Prepare</span> <span class="w" id="h-cw1">a</span> <span class="w" id="h-cw2">sua</span> <span class="w" id="h-cw3">empresa</span><br><span class="w" id="h-cx0">para</span> <span id="h-27" class="w" style="color:#64B5FF">2027</span></div>
+<div id="h-btn" class="gl" style="left:250px;top:950px;width:520px;height:116px;border-radius:999px;--tint:rgba(10,132,255,0.30);"><div id="h-btn-sp" class="spec" data-layout-ignore></div><span id="h-btnt">Siga a Engrenza</span></div>
+<div id="h-src" class="abs body">Informativo: confirme com o seu contador.<br>Fontes: EC da jornada (2026), LC 214/2025 e CGSN.</div>
+</div>
+<script>
+const tl = gsap.timeline({ paused: true });
+tl.set("#s7-bl0", {x: 340.6, y: 626.4}, 0);
+tl.to("#s7-bl0", {x: 311.3, y: 659.5, duration: 0.600, ease: "none"}, 0.000);
+tl.to("#s7-bl0", {x: 277.5, y: 688.5, duration: 0.600, ease: "none"}, 0.600);
+tl.to("#s7-bl0", {x: 240.9, y: 712.6, duration: 0.600, ease: "none"}, 1.200);
+tl.to("#s7-bl0", {x: 203.3, y: 731.2, duration: 0.600, ease: "none"}, 1.800);
+tl.to("#s7-bl0", {x: 166.5, y: 743.6, duration: 0.600, ease: "none"}, 2.400);
+tl.to("#s7-bl0", {x: 132.3, y: 749.5, duration: 0.600, ease: "none"}, 3.000);
+tl.to("#s7-bl0", {x: 102.4, y: 748.8, duration: 0.600, ease: "none"}, 3.600);
+tl.to("#s7-bl0", {x: 78.3, y: 741.4, duration: 0.600, ease: "none"}, 4.200);
+tl.to("#s7-bl0", {x: 61.1, y: 727.6, duration: 0.600, ease: "none"}, 4.800);
+tl.to("#s7-bl0", {x: 51.7, y: 707.7, duration: 0.600, ease: "none"}, 5.400);
+tl.to("#s7-bl0", {x: 50.0, y: 692.9, duration: 0.367, ease: "none"}, 6.000);
+tl.set("#s7-bl1", {x: 1017.8, y: 208.6}, 0);
+tl.to("#s7-bl1", {x: 1038.9, y: 226.2, duration: 0.600, ease: "none"}, 0.000);
+tl.to("#s7-bl1", {x: 1055.0, y: 245.7, duration: 0.600, ease: "none"}, 0.600);
+tl.to("#s7-bl1", {x: 1065.4, y: 266.8, duration: 0.600, ease: "none"}, 1.200);
+tl.to("#s7-bl1", {x: 1069.8, y: 289.1, duration: 0.600, ease: "none"}, 1.800);
+tl.to("#s7-bl1", {x: 1068.2, y: 312.3, duration: 0.600, ease: "none"}, 2.400);
+tl.to("#s7-bl1", {x: 1060.5, y: 335.7, duration: 0.600, ease: "none"}, 3.000);
+tl.to("#s7-bl1", {x: 1047.0, y: 359.0, duration: 0.600, ease: "none"}, 3.600);
+tl.to("#s7-bl1", {x: 1028.1, y: 381.8, duration: 0.600, ease: "none"}, 4.200);
+tl.to("#s7-bl1", {x: 1004.5, y: 403.6, duration: 0.600, ease: "none"}, 4.800);
+tl.to("#s7-bl1", {x: 976.9, y: 424.0, duration: 0.600, ease: "none"}, 5.400);
+tl.to("#s7-bl1", {x: 958.4, y: 435.6, duration: 0.367, ease: "none"}, 6.000);
+tl.set("#s7-bl2", {x: 913.8, y: 1608.5}, 0);
+tl.to("#s7-bl2", {x: 872.7, y: 1628.3, duration: 0.600, ease: "none"}, 0.000);
+tl.to("#s7-bl2", {x: 831.1, y: 1644.6, duration: 0.600, ease: "none"}, 0.600);
+tl.to("#s7-bl2", {x: 790.7, y: 1657.1, duration: 0.600, ease: "none"}, 1.200);
+tl.to("#s7-bl2", {x: 753.0, y: 1665.5, duration: 0.600, ease: "none"}, 1.800);
+tl.to("#s7-bl2", {x: 719.5, y: 1669.6, duration: 0.600, ease: "none"}, 2.400);
+tl.to("#s7-bl2", {x: 691.5, y: 1669.3, duration: 0.600, ease: "none"}, 3.000);
+tl.to("#s7-bl2", {x: 670.1, y: 1664.5, duration: 0.600, ease: "none"}, 3.600);
+tl.to("#s7-bl2", {x: 656.1, y: 1655.5, duration: 0.600, ease: "none"}, 4.200);
+tl.to("#s7-bl2", {x: 650.2, y: 1642.4, duration: 0.600, ease: "none"}, 4.800);
+tl.to("#s7-bl2", {x: 652.5, y: 1625.5, duration: 0.600, ease: "none"}, 5.400);
+tl.to("#s7-bl2", {x: 657.9, y: 1613.5, duration: 0.367, ease: "none"}, 6.000);
+tl.set("#s7-bl3", {x: 48.4, y: 1523.1}, 0);
+tl.to("#s7-bl3", {x: 66.3, y: 1516.8, duration: 0.600, ease: "none"}, 0.000);
+tl.to("#s7-bl3", {x: 86.6, y: 1512.6, duration: 0.600, ease: "none"}, 0.600);
+tl.to("#s7-bl3", {x: 109.0, y: 1510.4, duration: 0.600, ease: "none"}, 1.200);
+tl.to("#s7-bl3", {x: 132.7, y: 1510.2, duration: 0.600, ease: "none"}, 1.800);
+tl.to("#s7-bl3", {x: 157.1, y: 1512.1, duration: 0.600, ease: "none"}, 2.400);
+tl.to("#s7-bl3", {x: 181.6, y: 1516.0, duration: 0.600, ease: "none"}, 3.000);
+tl.to("#s7-bl3", {x: 205.5, y: 1521.9, duration: 0.600, ease: "none"}, 3.600);
+tl.to("#s7-bl3", {x: 228.2, y: 1529.6, duration: 0.600, ease: "none"}, 4.200);
+tl.to("#s7-bl3", {x: 249.1, y: 1539.1, duration: 0.600, ease: "none"}, 4.800);
+tl.to("#s7-bl3", {x: 267.6, y: 1550.2, duration: 0.600, ease: "none"}, 5.400);
+tl.to("#s7-bl3", {x: 277.5, y: 1557.7, duration: 0.367, ease: "none"}, 6.000);
+tl.set("#s7-bl4", {x: 685.8, y: 800.4}, 0);
+tl.to("#s7-bl4", {x: 713.3, y: 816.4, duration: 0.600, ease: "none"}, 0.000);
+tl.to("#s7-bl4", {x: 737.3, y: 835.5, duration: 0.600, ease: "none"}, 0.600);
+tl.to("#s7-bl4", {x: 757.3, y: 857.2, duration: 0.600, ease: "none"}, 1.200);
+tl.to("#s7-bl4", {x: 772.8, y: 881.5, duration: 0.600, ease: "none"}, 1.800);
+tl.to("#s7-bl4", {x: 783.5, y: 907.8, duration: 0.600, ease: "none"}, 2.400);
+tl.to("#s7-bl4", {x: 789.1, y: 936.0, duration: 0.600, ease: "none"}, 3.000);
+tl.to("#s7-bl4", {x: 789.5, y: 965.5, duration: 0.600, ease: "none"}, 3.600);
+tl.to("#s7-bl4", {x: 784.7, y: 996.0, duration: 0.600, ease: "none"}, 4.200);
+tl.to("#s7-bl4", {x: 774.8, y: 1027.2, duration: 0.600, ease: "none"}, 4.800);
+tl.to("#s7-bl4", {x: 760.0, y: 1058.5, duration: 0.600, ease: "none"}, 5.400);
+tl.to("#s7-bl4", {x: 748.8, y: 1077.5, duration: 0.367, ease: "none"}, 6.000);
+tl.fromTo("#h-ic", {opacity: 0, scaleX: 0.6, scaleY: 0.6, y: 30}, {keyframes: [{opacity: 1, scaleX: 1.05, scaleY: 0.95, y: 0, duration: 0.3, ease: "power2.out"}, {scaleX: 0.985, scaleY: 1.02, duration: 0.18, ease: "sine.inOut"}, {scaleX: 1, scaleY: 1, duration: 0.24, ease: "sine.out"}]}, -0.027);
+tl.fromTo("#h-ic-sp", {xPercent: -160, skewX: -18}, {xPercent: 460, skewX: -18, duration: 0.9, ease: "power2.inOut"}, 0.323);
+tl.fromTo("#h-p0", {opacity: 0, x: -120}, {opacity: 1, x: 0, duration: 0.55, ease: "expo.out"}, 0.223);
+tl.fromTo("#h-p1", {opacity: 0, x: 120}, {opacity: 1, x: 0, duration: 0.55, ease: "expo.out"}, 0.303);
+tl.fromTo("#h-p2", {opacity: 0, x: -120}, {opacity: 1, x: 0, duration: 0.55, ease: "expo.out"}, 0.383);
+tl.fromTo("#h-name", {opacity: 0, y: 30, filter: "blur(10px)", scale: 1.12}, {opacity: 1, y: 0, filter: "blur(0px)", scale: 1, duration: 0.7, ease: "power3.out"}, 0.383);
+tl.fromTo("#h-cw0", {opacity: 0, y: 24, filter: "blur(8px)"}, {opacity: 1, y: 0, filter: "blur(0px)", duration: 0.42, ease: "power3.out"}, 0.983);
+tl.fromTo("#h-cw1", {opacity: 0, y: 24, filter: "blur(8px)"}, {opacity: 1, y: 0, filter: "blur(0px)", duration: 0.42, ease: "power3.out"}, 1.463);
+tl.fromTo("#h-cw2", {opacity: 0, y: 24, filter: "blur(8px)"}, {opacity: 1, y: 0, filter: "blur(0px)", duration: 0.42, ease: "power3.out"}, 1.533);
+tl.fromTo("#h-cw3", {opacity: 0, y: 24, filter: "blur(8px)"}, {opacity: 1, y: 0, filter: "blur(0px)", duration: 0.42, ease: "power3.out"}, 1.933);
+tl.fromTo("#h-cx0", {opacity: 0, y: 24, filter: "blur(8px)"}, {opacity: 1, y: 0, filter: "blur(0px)", duration: 0.42, ease: "power3.out"}, 2.213);
+tl.fromTo("#h-27", {opacity: 0, y: 24, scale: 0.6}, {opacity: 1, y: 0, scale: 1, duration: 0.5, ease: "back.out(2.4)"}, 2.483);
+tl.fromTo("#h-btn", {opacity: 0, scaleX: 0.6, scaleY: 0.6, y: 30}, {keyframes: [{opacity: 1, scaleX: 1.05, scaleY: 0.95, y: 0, duration: 0.3, ease: "power2.out"}, {scaleX: 0.985, scaleY: 1.02, duration: 0.18, ease: "sine.inOut"}, {scaleX: 1, scaleY: 1, duration: 0.24, ease: "sine.out"}]}, 2.833);
+tl.fromTo("#h-btn-sp", {xPercent: -160, skewX: -18}, {xPercent: 460, skewX: -18, duration: 0.9, ease: "power2.inOut"}, 3.183);
+tl.fromTo("#h-btn", {scale: 1}, {scale: 1.05, duration: 0.22, yoyo: true, repeat: 3, ease: "sine.inOut", immediateRender: false}, 3.683);
+tl.fromTo("#h-btn-sp", {xPercent: -160, skewX: -18}, {xPercent: 460, skewX: -18, duration: 0.9, ease: "power2.inOut", immediateRender: false}, 4.383);
+tl.fromTo("#h-src", {opacity: 0}, {opacity: 1, duration: 0.5}, 0.373);
+
+window.__timelines["s7"] = tl;
+</script>
+</template>
