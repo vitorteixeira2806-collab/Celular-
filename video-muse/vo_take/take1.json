@@ -1,0 +1,554 @@
+[
+  {
+    "text": "O",
+    "start": 0,
+    "end": 0.3,
+    "id": "w0"
+  },
+  {
+    "text": "Muze,",
+    "start": 0.3,
+    "end": 0.7,
+    "id": "w1"
+  },
+  {
+    "text": "o",
+    "start": 0.7,
+    "end": 0.8,
+    "id": "w2"
+  },
+  {
+    "text": "agente",
+    "start": 0.8,
+    "end": 1.4,
+    "id": "w3"
+  },
+  {
+    "text": "de",
+    "start": 1.4,
+    "end": 1.6,
+    "id": "w4"
+  },
+  {
+    "text": "Iá",
+    "start": 1.6,
+    "end": 1.8,
+    "id": "w5"
+  },
+  {
+    "text": "da",
+    "start": 1.8,
+    "end": 2,
+    "id": "w6"
+  },
+  {
+    "text": "Meta,",
+    "start": 2,
+    "end": 2.63,
+    "id": "w7"
+  },
+  {
+    "text": "chegou",
+    "start": 2.75,
+    "end": 3.22,
+    "id": "w8"
+  },
+  {
+    "text": "ao",
+    "start": 3.22,
+    "end": 3.41,
+    "id": "w9"
+  },
+  {
+    "text": "Brasil",
+    "start": 3.41,
+    "end": 3.71,
+    "id": "w10"
+  },
+  {
+    "text": "e",
+    "start": 3.71,
+    "end": 4.13,
+    "id": "w11"
+  },
+  {
+    "text": "ele",
+    "start": 4.13,
+    "end": 4.37,
+    "id": "w12"
+  },
+  {
+    "text": "não",
+    "start": 4.37,
+    "end": 4.65,
+    "id": "w13"
+  },
+  {
+    "text": "é",
+    "start": 4.65,
+    "end": 4.74,
+    "id": "w14"
+  },
+  {
+    "text": "só",
+    "start": 4.74,
+    "end": 4.92,
+    "id": "w15"
+  },
+  {
+    "text": "um",
+    "start": 4.92,
+    "end": 5.1,
+    "id": "w16"
+  },
+  {
+    "text": "chatbot,",
+    "start": 5.1,
+    "end": 5.96,
+    "id": "w17"
+  },
+  {
+    "text": "você",
+    "start": 6.02,
+    "end": 6.28,
+    "id": "w18"
+  },
+  {
+    "text": "pede",
+    "start": 6.28,
+    "end": 6.76,
+    "id": "w19"
+  },
+  {
+    "text": "e",
+    "start": 6.76,
+    "end": 6.88,
+    "id": "w20"
+  },
+  {
+    "text": "ele",
+    "start": 6.88,
+    "end": 7.13,
+    "id": "w21"
+  },
+  {
+    "text": "faz.",
+    "start": 7.26,
+    "end": 8,
+    "id": "w22"
+  },
+  {
+    "text": "Ele",
+    "start": 8,
+    "end": 8.3,
+    "id": "w23"
+  },
+  {
+    "text": "compara",
+    "start": 8.3,
+    "end": 8.76,
+    "id": "w24"
+  },
+  {
+    "text": "preços",
+    "start": 8.76,
+    "end": 9.23,
+    "id": "w25"
+  },
+  {
+    "text": "e",
+    "start": 9.23,
+    "end": 9.3,
+    "id": "w26"
+  },
+  {
+    "text": "faz",
+    "start": 9.3,
+    "end": 9.53,
+    "id": "w27"
+  },
+  {
+    "text": "compras,",
+    "start": 9.53,
+    "end": 10.22,
+    "id": "w28"
+  },
+  {
+    "text": "mas",
+    "start": 10.22,
+    "end": 10.42,
+    "id": "w29"
+  },
+  {
+    "text": "sempre",
+    "start": 10.52,
+    "end": 10.92,
+    "id": "w30"
+  },
+  {
+    "text": "pede",
+    "start": 10.92,
+    "end": 11.22,
+    "id": "w31"
+  },
+  {
+    "text": "a",
+    "start": 11.22,
+    "end": 11.29,
+    "id": "w32"
+  },
+  {
+    "text": "sua",
+    "start": 11.29,
+    "end": 11.47,
+    "id": "w33"
+  },
+  {
+    "text": "aprovação",
+    "start": 11.47,
+    "end": 12.21,
+    "id": "w34"
+  },
+  {
+    "text": "antes",
+    "start": 12.21,
+    "end": 12.6,
+    "id": "w35"
+  },
+  {
+    "text": "de",
+    "start": 12.6,
+    "end": 12.75,
+    "id": "w36"
+  },
+  {
+    "text": "pagar.",
+    "start": 12.75,
+    "end": 13.52,
+    "id": "w37"
+  },
+  {
+    "text": "Planeja",
+    "start": 13.52,
+    "end": 14.12,
+    "id": "w38"
+  },
+  {
+    "text": "viagens,",
+    "start": 14.12,
+    "end": 14.9,
+    "id": "w39"
+  },
+  {
+    "text": "voo,",
+    "start": 14.9,
+    "end": 15.32,
+    "id": "w40"
+  },
+  {
+    "text": "hotel,",
+    "start": 15.32,
+    "end": 15.93,
+    "id": "w41"
+  },
+  {
+    "text": "roteiro",
+    "start": 15.93,
+    "end": 16.53,
+    "id": "w42"
+  },
+  {
+    "text": "e",
+    "start": 16.53,
+    "end": 16.61,
+    "id": "w43"
+  },
+  {
+    "text": "até",
+    "start": 16.61,
+    "end": 16.87,
+    "id": "w44"
+  },
+  {
+    "text": "o",
+    "start": 16.87,
+    "end": 16.95,
+    "id": "w45"
+  },
+  {
+    "text": "jantar.",
+    "start": 16.95,
+    "end": 17.84,
+    "id": "w46"
+  },
+  {
+    "text": "Preenche",
+    "start": 18.04,
+    "end": 18.37,
+    "id": "w47"
+  },
+  {
+    "text": "formulários",
+    "start": 18.37,
+    "end": 19.12,
+    "id": "w48"
+  },
+  {
+    "text": "e",
+    "start": 19.12,
+    "end": 19.18,
+    "id": "w49"
+  },
+  {
+    "text": "continua",
+    "start": 19.18,
+    "end": 19.73,
+    "id": "w50"
+  },
+  {
+    "text": "trabalhando",
+    "start": 19.73,
+    "end": 20.47,
+    "id": "w51"
+  },
+  {
+    "text": "mesmo",
+    "start": 20.59,
+    "end": 20.81,
+    "id": "w52"
+  },
+  {
+    "text": "com",
+    "start": 20.82,
+    "end": 21.02,
+    "id": "w53"
+  },
+  {
+    "text": "o",
+    "start": 21.02,
+    "end": 21.07,
+    "id": "w54"
+  },
+  {
+    "text": "app",
+    "start": 21.07,
+    "end": 21.28,
+    "id": "w55"
+  },
+  {
+    "text": "fechado.",
+    "start": 21.28,
+    "end": 22.04,
+    "id": "w56"
+  },
+  {
+    "text": "No",
+    "start": 22.04,
+    "end": 22.34,
+    "id": "w57"
+  },
+  {
+    "text": "Brasil,",
+    "start": 22.34,
+    "end": 22.76,
+    "id": "w58"
+  },
+  {
+    "text": "já",
+    "start": 22.76,
+    "end": 22.89,
+    "id": "w59"
+  },
+  {
+    "text": "são",
+    "start": 23.02,
+    "end": 23.16,
+    "id": "w60"
+  },
+  {
+    "text": "mais",
+    "start": 23.16,
+    "end": 23.45,
+    "id": "w61"
+  },
+  {
+    "text": "de",
+    "start": 23.48,
+    "end": 23.61,
+    "id": "w62"
+  },
+  {
+    "text": "20",
+    "start": 23.61,
+    "end": 24.06,
+    "id": "w63"
+  },
+  {
+    "text": "parceiros.",
+    "start": 24.06,
+    "end": 24.99,
+    "id": "w64"
+  },
+  {
+    "text": "Funciona",
+    "start": 25.25,
+    "end": 25.67,
+    "id": "w65"
+  },
+  {
+    "text": "em",
+    "start": 25.67,
+    "end": 25.84,
+    "id": "w66"
+  },
+  {
+    "text": "português,",
+    "start": 25.84,
+    "end": 26.77,
+    "id": "w67"
+  },
+  {
+    "text": "no",
+    "start": 26.77,
+    "end": 26.94,
+    "id": "w68"
+  },
+  {
+    "text": "WhatsApp,",
+    "start": 26.94,
+    "end": 27.79,
+    "id": "w69"
+  },
+  {
+    "text": "no",
+    "start": 27.79,
+    "end": 27.95,
+    "id": "w70"
+  },
+  {
+    "text": "celular",
+    "start": 27.96,
+    "end": 28.56,
+    "id": "w71"
+  },
+  {
+    "text": "e",
+    "start": 28.56,
+    "end": 28.64,
+    "id": "w72"
+  },
+  {
+    "text": "no",
+    "start": 28.64,
+    "end": 28.71,
+    "id": "w73"
+  },
+  {
+    "text": "site.",
+    "start": 29.12,
+    "end": 29.48,
+    "id": "w74"
+  },
+  {
+    "text": "E",
+    "start": 29.48,
+    "end": 29.62,
+    "id": "w75"
+  },
+  {
+    "text": "é",
+    "start": 29.62,
+    "end": 29.76,
+    "id": "w76"
+  },
+  {
+    "text": "grátis",
+    "start": 29.76,
+    "end": 30.04,
+    "id": "w77"
+  },
+  {
+    "text": "para",
+    "start": 30.04,
+    "end": 30.32,
+    "id": "w78"
+  },
+  {
+    "text": "o",
+    "start": 30.32,
+    "end": 30.33,
+    "id": "w79"
+  },
+  {
+    "text": "dia-a-dia.",
+    "start": 30.46,
+    "end": 31.14,
+    "id": "w80"
+  },
+  {
+    "text": "Siga",
+    "start": 31.14,
+    "end": 31.4,
+    "id": "w81"
+  },
+  {
+    "text": "a",
+    "start": 31.44,
+    "end": 31.46,
+    "id": "w82"
+  },
+  {
+    "text": "ingrenza",
+    "start": 31.46,
+    "end": 31.99,
+    "id": "w83"
+  },
+  {
+    "text": "para",
+    "start": 31.99,
+    "end": 32.25,
+    "id": "w84"
+  },
+  {
+    "text": "mais",
+    "start": 32.25,
+    "end": 32.51,
+    "id": "w85"
+  },
+  {
+    "text": "e",
+    "start": 32.51,
+    "end": 32.55,
+    "id": "w86"
+  },
+  {
+    "text": "há",
+    "start": 32.58,
+    "end": 32.7,
+    "id": "w87"
+  },
+  {
+    "text": "aplicada",
+    "start": 32.7,
+    "end": 33.23,
+    "id": "w88"
+  },
+  {
+    "text": "ao",
+    "start": 33.23,
+    "end": 33.36,
+    "id": "w89"
+  },
+  {
+    "text": "seu",
+    "start": 33.36,
+    "end": 33.56,
+    "id": "w90"
+  },
+  {
+    "text": "negócio.",
+    "start": 33.56,
+    "end": 34.1,
+    "id": "w91"
+  }
+]

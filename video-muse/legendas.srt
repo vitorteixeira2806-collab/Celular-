@@ -1,0 +1,75 @@
+1
+00:00:00,000 --> 00:00:02,710
+O Muse, o agente de IA da Meta,
+
+2
+00:00:02,750 --> 00:00:03,670
+chegou ao Brasil.
+
+3
+00:00:03,710 --> 00:00:05,980
+E ele não é só um chatbot:
+
+4
+00:00:06,020 --> 00:00:08,250
+você pede e ele faz.
+
+5
+00:00:08,800 --> 00:00:10,980
+Ele compara preços e faz compras,
+
+6
+00:00:11,020 --> 00:00:12,970
+mas sempre pede a sua aprovação
+
+7
+00:00:13,010 --> 00:00:14,280
+antes de pagar.
+
+8
+00:00:14,320 --> 00:00:15,660
+Planeja viagens:
+
+9
+00:00:15,700 --> 00:00:18,800
+voo, hotel, roteiro e até o jantar.
+
+10
+00:00:18,840 --> 00:00:19,880
+Preenche formulários
+
+11
+00:00:19,920 --> 00:00:21,350
+e continua trabalhando
+
+12
+00:00:21,390 --> 00:00:22,800
+mesmo com o app fechado.
+
+13
+00:00:22,840 --> 00:00:23,920
+No Brasil, já são
+
+14
+00:00:23,960 --> 00:00:26,010
+mais de 20 parceiros.
+
+15
+00:00:26,050 --> 00:00:27,530
+Funciona em português,
+
+16
+00:00:27,570 --> 00:00:30,240
+no WhatsApp, no celular e no site.
+
+17
+00:00:30,280 --> 00:00:31,900
+E é grátis para o dia a dia.
+
+18
+00:00:31,940 --> 00:00:32,750
+Siga a Engrenza
+
+19
+00:00:32,790 --> 00:00:35,150
+para mais IA aplicada ao seu negócio.

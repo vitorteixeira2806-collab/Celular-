@@ -1,0 +1,776 @@
+[
+  {
+    "text": "Quem",
+    "start": 0.03,
+    "end": 0.22,
+    "id": "w0"
+  },
+  {
+    "text": "está",
+    "start": 0.28,
+    "end": 0.46,
+    "id": "w1"
+  },
+  {
+    "text": "no",
+    "start": 0.51,
+    "end": 0.62,
+    "id": "w2"
+  },
+  {
+    "text": "simples",
+    "start": 0.62,
+    "end": 1.06,
+    "id": "w3"
+  },
+  {
+    "text": "nacional,",
+    "start": 1.06,
+    "end": 1.68,
+    "id": "w4"
+  },
+  {
+    "text": "calma,",
+    "start": 1.68,
+    "end": 2.1,
+    "id": "w5"
+  },
+  {
+    "text": "o",
+    "start": 2.1,
+    "end": 2.16,
+    "id": "w6"
+  },
+  {
+    "text": "simples",
+    "start": 2.16,
+    "end": 2.6,
+    "id": "w7"
+  },
+  {
+    "text": "não",
+    "start": 2.6,
+    "end": 2.78,
+    "id": "w8"
+  },
+  {
+    "text": "acabou.",
+    "start": 2.78,
+    "end": 3.4,
+    "id": "w9"
+  },
+  {
+    "text": "A",
+    "start": 3.43,
+    "end": 3.48,
+    "id": "w10"
+  },
+  {
+    "text": "guia",
+    "start": 3.48,
+    "end": 3.79,
+    "id": "w11"
+  },
+  {
+    "text": "única",
+    "start": 3.79,
+    "end": 4.18,
+    "id": "w12"
+  },
+  {
+    "text": "e",
+    "start": 4.18,
+    "end": 4.26,
+    "id": "w13"
+  },
+  {
+    "text": "o",
+    "start": 4.26,
+    "end": 4.34,
+    "id": "w14"
+  },
+  {
+    "text": "limite",
+    "start": 4.34,
+    "end": 4.81,
+    "id": "w15"
+  },
+  {
+    "text": "de",
+    "start": 4.81,
+    "end": 4.96,
+    "id": "w16"
+  },
+  {
+    "text": "4,8",
+    "start": 4.96,
+    "end": 5.59,
+    "id": "w17"
+  },
+  {
+    "text": "milhões",
+    "start": 5.59,
+    "end": 6.14,
+    "id": "w18"
+  },
+  {
+    "text": "por",
+    "start": 6.14,
+    "end": 6.38,
+    "id": "w19"
+  },
+  {
+    "text": "ano",
+    "start": 6.38,
+    "end": 6.43,
+    "id": "w20"
+  },
+  {
+    "text": "continuam.",
+    "start": 6.83,
+    "end": 7.59,
+    "id": "w21"
+  },
+  {
+    "text": "Mas",
+    "start": 7.67,
+    "end": 7.84,
+    "id": "w22"
+  },
+  {
+    "text": "três",
+    "start": 7.84,
+    "end": 8.1,
+    "id": "w23"
+  },
+  {
+    "text": "mudanças",
+    "start": 8.1,
+    "end": 8.63,
+    "id": "w24"
+  },
+  {
+    "text": "chegam",
+    "start": 8.63,
+    "end": 9.02,
+    "id": "w25"
+  },
+  {
+    "text": "em",
+    "start": 9.02,
+    "end": 9.15,
+    "id": "w26"
+  },
+  {
+    "text": "menos",
+    "start": 9.15,
+    "end": 9.32,
+    "id": "w27"
+  },
+  {
+    "text": "de",
+    "start": 9.52,
+    "end": 9.61,
+    "id": "w28"
+  },
+  {
+    "text": "um",
+    "start": 9.61,
+    "end": 9.74,
+    "id": "w29"
+  },
+  {
+    "text": "mês.",
+    "start": 9.74,
+    "end": 10.2,
+    "id": "w30"
+  },
+  {
+    "text": "1.",
+    "start": 10.23,
+    "end": 11.2,
+    "id": "w31"
+  },
+  {
+    "text": "No",
+    "start": 11.23,
+    "end": 11.31,
+    "id": "w32"
+  },
+  {
+    "text": "dia",
+    "start": 11.31,
+    "end": 11.42,
+    "id": "w33"
+  },
+  {
+    "text": "16",
+    "start": 11.48,
+    "end": 11.82,
+    "id": "w34"
+  },
+  {
+    "text": "de",
+    "start": 11.82,
+    "end": 11.93,
+    "id": "w35"
+  },
+  {
+    "text": "dezembro,",
+    "start": 11.93,
+    "end": 12.41,
+    "id": "w36"
+  },
+  {
+    "text": "começa",
+    "start": 12.54,
+    "end": 12.83,
+    "id": "w37"
+  },
+  {
+    "text": "o",
+    "start": 12.83,
+    "end": 12.88,
+    "id": "w38"
+  },
+  {
+    "text": "fim",
+    "start": 12.88,
+    "end": 13.08,
+    "id": "w39"
+  },
+  {
+    "text": "da",
+    "start": 13.08,
+    "end": 13.16,
+    "id": "w40"
+  },
+  {
+    "text": "escala",
+    "start": 13.16,
+    "end": 13.5,
+    "id": "w41"
+  },
+  {
+    "text": "6",
+    "start": 13.5,
+    "end": 13.67,
+    "id": "w42"
+  },
+  {
+    "text": "por",
+    "start": 13.67,
+    "end": 13.84,
+    "id": "w43"
+  },
+  {
+    "text": "1.",
+    "start": 13.84,
+    "end": 14.21,
+    "id": "w44"
+  },
+  {
+    "text": "A",
+    "start": 14.31,
+    "end": 14.36,
+    "id": "w45"
+  },
+  {
+    "text": "jornada",
+    "start": 14.36,
+    "end": 14.9,
+    "id": "w46"
+  },
+  {
+    "text": "cai",
+    "start": 14.95,
+    "end": 15.16,
+    "id": "w47"
+  },
+  {
+    "text": "de",
+    "start": 15.16,
+    "end": 15.32,
+    "id": "w48"
+  },
+  {
+    "text": "44",
+    "start": 15.32,
+    "end": 15.8,
+    "id": "w49"
+  },
+  {
+    "text": "para",
+    "start": 15.81,
+    "end": 15.96,
+    "id": "w50"
+  },
+  {
+    "text": "42",
+    "start": 16.17,
+    "end": 16.62,
+    "id": "w51"
+  },
+  {
+    "text": "horas,",
+    "start": 16.62,
+    "end": 17.19,
+    "id": "w52"
+  },
+  {
+    "text": "com",
+    "start": 17.19,
+    "end": 17.31,
+    "id": "w53"
+  },
+  {
+    "text": "duas",
+    "start": 17.71,
+    "end": 17.75,
+    "id": "w54"
+  },
+  {
+    "text": "folgas",
+    "start": 17.75,
+    "end": 18.23,
+    "id": "w55"
+  },
+  {
+    "text": "por",
+    "start": 18.23,
+    "end": 18.47,
+    "id": "w56"
+  },
+  {
+    "text": "semana,",
+    "start": 18.47,
+    "end": 19.16,
+    "id": "w57"
+  },
+  {
+    "text": "e",
+    "start": 19.16,
+    "end": 19.22,
+    "id": "w58"
+  },
+  {
+    "text": "sem",
+    "start": 19.22,
+    "end": 19.4,
+    "id": "w59"
+  },
+  {
+    "text": "reduzir",
+    "start": 19.4,
+    "end": 19.82,
+    "id": "w60"
+  },
+  {
+    "text": "o",
+    "start": 19.82,
+    "end": 19.88,
+    "id": "w61"
+  },
+  {
+    "text": "salário.",
+    "start": 19.88,
+    "end": 20.52,
+    "id": "w62"
+  },
+  {
+    "text": "2.",
+    "start": 20.55,
+    "end": 21.52,
+    "id": "w63"
+  },
+  {
+    "text": "Em",
+    "start": 21.55,
+    "end": 21.66,
+    "id": "w64"
+  },
+  {
+    "text": "1",
+    "start": 21.66,
+    "end": 21.87,
+    "id": "w65"
+  },
+  {
+    "text": "de",
+    "start": 21.87,
+    "end": 21.99,
+    "id": "w66"
+  },
+  {
+    "text": "janeiro,",
+    "start": 22.03,
+    "end": 22.64,
+    "id": "w67"
+  },
+  {
+    "text": "pis",
+    "start": 22.64,
+    "end": 22.73,
+    "id": "w68"
+  },
+  {
+    "text": "e",
+    "start": 22.86,
+    "end": 22.92,
+    "id": "w69"
+  },
+  {
+    "text": "cofins",
+    "start": 22.92,
+    "end": 23.2,
+    "id": "w70"
+  },
+  {
+    "text": "viram",
+    "start": 23.41,
+    "end": 23.69,
+    "id": "w71"
+  },
+  {
+    "text": "um",
+    "start": 23.69,
+    "end": 23.83,
+    "id": "w72"
+  },
+  {
+    "text": "imposto",
+    "start": 23.83,
+    "end": 24.31,
+    "id": "w73"
+  },
+  {
+    "text": "só,",
+    "start": 24.31,
+    "end": 24.55,
+    "id": "w74"
+  },
+  {
+    "text": "a",
+    "start": 24.55,
+    "end": 24.81,
+    "id": "w75"
+  },
+  {
+    "text": "CB.",
+    "start": 24.81,
+    "end": 25.12,
+    "id": "w76"
+  },
+  {
+    "text": "S.",
+    "start": 25.15,
+    "end": 26.12,
+    "id": "w77"
+  },
+  {
+    "text": "No",
+    "start": 26.15,
+    "end": 26.22,
+    "id": "w78"
+  },
+  {
+    "text": "simples,",
+    "start": 26.22,
+    "end": 26.68,
+    "id": "w79"
+  },
+  {
+    "text": "a",
+    "start": 26.68,
+    "end": 26.73,
+    "id": "w80"
+  },
+  {
+    "text": "sua",
+    "start": 26.73,
+    "end": 26.88,
+    "id": "w81"
+  },
+  {
+    "text": "guia",
+    "start": 26.88,
+    "end": 27.06,
+    "id": "w82"
+  },
+  {
+    "text": "não",
+    "start": 27.08,
+    "end": 27.23,
+    "id": "w83"
+  },
+  {
+    "text": "muda,",
+    "start": 27.23,
+    "end": 27.53,
+    "id": "w84"
+  },
+  {
+    "text": "mas",
+    "start": 27.53,
+    "end": 27.68,
+    "id": "w85"
+  },
+  {
+    "text": "a",
+    "start": 27.68,
+    "end": 27.73,
+    "id": "w86"
+  },
+  {
+    "text": "empresa",
+    "start": 27.73,
+    "end": 28.09,
+    "id": "w87"
+  },
+  {
+    "text": "que",
+    "start": 28.09,
+    "end": 28.24,
+    "id": "w88"
+  },
+  {
+    "text": "compra",
+    "start": 28.24,
+    "end": 28.55,
+    "id": "w89"
+  },
+  {
+    "text": "de",
+    "start": 28.55,
+    "end": 28.65,
+    "id": "w90"
+  },
+  {
+    "text": "você",
+    "start": 28.65,
+    "end": 28.85,
+    "id": "w91"
+  },
+  {
+    "text": "abate",
+    "start": 28.85,
+    "end": 29.1,
+    "id": "w92"
+  },
+  {
+    "text": "menos",
+    "start": 29.1,
+    "end": 29.15,
+    "id": "w93"
+  },
+  {
+    "text": "crédito.",
+    "start": 29.55,
+    "end": 29.96,
+    "id": "w94"
+  },
+  {
+    "text": "3.",
+    "start": 29.99,
+    "end": 30.96,
+    "id": "w95"
+  },
+  {
+    "text": "O",
+    "start": 30.99,
+    "end": 31,
+    "id": "w96"
+  },
+  {
+    "text": "imposto",
+    "start": 31.02,
+    "end": 31.36,
+    "id": "w97"
+  },
+  {
+    "text": "passa",
+    "start": 31.36,
+    "end": 31.58,
+    "id": "w98"
+  },
+  {
+    "text": "a",
+    "start": 31.63,
+    "end": 31.66,
+    "id": "w99"
+  },
+  {
+    "text": "ser",
+    "start": 31.66,
+    "end": 31.81,
+    "id": "w100"
+  },
+  {
+    "text": "cobrado",
+    "start": 31.81,
+    "end": 32.16,
+    "id": "w101"
+  },
+  {
+    "text": "quando",
+    "start": 32.16,
+    "end": 32.46,
+    "id": "w102"
+  },
+  {
+    "text": "a",
+    "start": 32.46,
+    "end": 32.51,
+    "id": "w103"
+  },
+  {
+    "text": "nota",
+    "start": 32.51,
+    "end": 32.64,
+    "id": "w104"
+  },
+  {
+    "text": "é",
+    "start": 32.64,
+    "end": 32.85,
+    "id": "w105"
+  },
+  {
+    "text": "emitida.",
+    "start": 32.85,
+    "end": 33.28,
+    "id": "w106"
+  },
+  {
+    "text": "Vendeu",
+    "start": 33.31,
+    "end": 33.65,
+    "id": "w107"
+  },
+  {
+    "text": "em",
+    "start": 33.65,
+    "end": 33.75,
+    "id": "w108"
+  },
+  {
+    "text": "dez",
+    "start": 33.79,
+    "end": 33.9,
+    "id": "w109"
+  },
+  {
+    "text": "vezes,",
+    "start": 33.95,
+    "end": 34.38,
+    "id": "w110"
+  },
+  {
+    "text": "paga",
+    "start": 34.38,
+    "end": 34.49,
+    "id": "w111"
+  },
+  {
+    "text": "o",
+    "start": 34.62,
+    "end": 34.68,
+    "id": "w112"
+  },
+  {
+    "text": "imposto",
+    "start": 34.68,
+    "end": 34.96,
+    "id": "w113"
+  },
+  {
+    "text": "inteiro",
+    "start": 35.17,
+    "end": 35.5,
+    "id": "w114"
+  },
+  {
+    "text": "no",
+    "start": 35.55,
+    "end": 35.67,
+    "id": "w115"
+  },
+  {
+    "text": "mês",
+    "start": 35.67,
+    "end": 35.85,
+    "id": "w116"
+  },
+  {
+    "text": "da",
+    "start": 35.85,
+    "end": 35.93,
+    "id": "w117"
+  },
+  {
+    "text": "venda.",
+    "start": 35.98,
+    "end": 36.31,
+    "id": "w118"
+  },
+  {
+    "text": "Siga",
+    "start": 36.59,
+    "end": 36.78,
+    "id": "w119"
+  },
+  {
+    "text": "a",
+    "start": 36.84,
+    "end": 36.9,
+    "id": "w120"
+  },
+  {
+    "text": "ingrenza",
+    "start": 36.9,
+    "end": 37.43,
+    "id": "w121"
+  },
+  {
+    "text": "e",
+    "start": 37.43,
+    "end": 37.5,
+    "id": "w122"
+  },
+  {
+    "text": "prepare",
+    "start": 37.5,
+    "end": 37.98,
+    "id": "w123"
+  },
+  {
+    "text": "a",
+    "start": 37.98,
+    "end": 38.05,
+    "id": "w124"
+  },
+  {
+    "text": "sua",
+    "start": 38.05,
+    "end": 38.24,
+    "id": "w125"
+  },
+  {
+    "text": "empresa",
+    "start": 38.45,
+    "end": 38.73,
+    "id": "w126"
+  },
+  {
+    "text": "para",
+    "start": 38.73,
+    "end": 39,
+    "id": "w127"
+  },
+  {
+    "text": "2027.",
+    "start": 39,
+    "end": 40.12,
+    "id": "w128"
+  }
+]

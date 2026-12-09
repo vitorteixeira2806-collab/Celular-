@@ -1,0 +1,68 @@
+[
+  {
+    "text": "Rode",
+    "start": 0.24,
+    "end": 0.38,
+    "id": "w0"
+  },
+  {
+    "text": "junto",
+    "start": 0.38,
+    "end": 0.83,
+    "id": "w1"
+  },
+  {
+    "text": "do",
+    "start": 0.89,
+    "end": 1.05,
+    "id": "w2"
+  },
+  {
+    "text": "seu",
+    "start": 1.13,
+    "end": 1.35,
+    "id": "w3"
+  },
+  {
+    "text": "ERP",
+    "start": 1.35,
+    "end": 1.58,
+    "id": "w4"
+  },
+  {
+    "text": "e",
+    "start": 1.69,
+    "end": 1.72,
+    "id": "w5"
+  },
+  {
+    "text": "confira.",
+    "start": 1.72,
+    "end": 2.6,
+    "id": "w6"
+  },
+  {
+    "text": "Mesmo",
+    "start": 2.97,
+    "end": 3.19,
+    "id": "w7"
+  },
+  {
+    "text": "item,",
+    "start": 3.19,
+    "end": 3.7,
+    "id": "w8"
+  },
+  {
+    "text": "mesmo",
+    "start": 3.7,
+    "end": 4.13,
+    "id": "w9"
+  },
+  {
+    "text": "resultado.",
+    "start": 4.13,
+    "end": 5.02,
+    "id": "w10"
+  }
+]

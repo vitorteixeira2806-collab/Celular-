@@ -1,0 +1,56 @@
+[
+  {
+    "text": "A",
+    "start": 0,
+    "end": 0.34,
+    "id": "w0"
+  },
+  {
+    "text": "Receita",
+    "start": 0.34,
+    "end": 0.68,
+    "id": "w1"
+  },
+  {
+    "text": "Federal",
+    "start": 0.68,
+    "end": 1.28,
+    "id": "w2"
+  },
+  {
+    "text": "acabou",
+    "start": 1.28,
+    "end": 1.8,
+    "id": "w3"
+  },
+  {
+    "text": "de",
+    "start": 1.8,
+    "end": 1.97,
+    "id": "w4"
+  },
+  {
+    "text": "fazer",
+    "start": 1.97,
+    "end": 2.44,
+    "id": "w5"
+  },
+  {
+    "text": "uma",
+    "start": 2.44,
+    "end": 2.75,
+    "id": "w6"
+  },
+  {
+    "text": "coisa",
+    "start": 2.75,
+    "end": 3.27,
+    "id": "w7"
+  },
+  {
+    "text": "inédita.",
+    "start": 3.27,
+    "end": 4.15,
+    "id": "w8"
+  }
+]

@@ -1,0 +1,56 @@
+[
+  {
+    "text": "Planeja",
+    "start": 0.18,
+    "end": 0.62,
+    "id": "w0"
+  },
+  {
+    "text": "viagens,",
+    "start": 0.67,
+    "end": 1.42,
+    "id": "w1"
+  },
+  {
+    "text": "voo,",
+    "start": 1.55,
+    "end": 1.96,
+    "id": "w2"
+  },
+  {
+    "text": "hotel,",
+    "start": 2.18,
+    "end": 2.67,
+    "id": "w3"
+  },
+  {
+    "text": "roteiro",
+    "start": 2.91,
+    "end": 3.54,
+    "id": "w4"
+  },
+  {
+    "text": "e",
+    "start": 3.54,
+    "end": 3.82,
+    "id": "w5"
+  },
+  {
+    "text": "até",
+    "start": 3.82,
+    "end": 4.14,
+    "id": "w6"
+  },
+  {
+    "text": "o",
+    "start": 4.14,
+    "end": 4.26,
+    "id": "w7"
+  },
+  {
+    "text": "jantar.",
+    "start": 4.26,
+    "end": 5,
+    "id": "w8"
+  }
+]
