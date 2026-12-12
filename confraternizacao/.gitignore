@@ -1,0 +1,8 @@
+# Fotos e vídeos com pessoas: o repositório é público, não versionar.
+fotos/
+saida/
+tmp/
+musica/*.wav
+musica/*.mid
+musica/*.mp3
+/*.png

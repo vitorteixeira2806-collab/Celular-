@@ -1,0 +1,286 @@
+{
+  "bpm": 120,
+  "bar_seconds": 2.0,
+  "sections": [
+    {
+      "name": "INTRO",
+      "start": 0.0,
+      "end": 8.0
+    },
+    {
+      "name": "VERSE",
+      "start": 8.0,
+      "end": 24.0
+    },
+    {
+      "name": "CHORUS1",
+      "start": 24.0,
+      "end": 40.0
+    },
+    {
+      "name": "BREAK",
+      "start": 40.0,
+      "end": 48.0
+    },
+    {
+      "name": "CHORUS2",
+      "start": 48.0,
+      "end": 64.0
+    },
+    {
+      "name": "OUTRO",
+      "start": 64.0,
+      "end": 68.0
+    },
+    {
+      "name": "FINAL",
+      "start": 68.0,
+      "end": 74.0
+    }
+  ],
+  "accents": [
+    0.0,
+    8.0,
+    24.0,
+    40.0,
+    48.0,
+    64.0,
+    68.0
+  ],
+  "duration_s": 74.0,
+  "key": "D major",
+  "time_signature": "4/4",
+  "beat_seconds": 0.5,
+  "bars": [
+    {
+      "bar": 0,
+      "start": 0.0,
+      "chord": "D"
+    },
+    {
+      "bar": 1,
+      "start": 2.0,
+      "chord": "G"
+    },
+    {
+      "bar": 2,
+      "start": 4.0,
+      "chord": "Bm"
+    },
+    {
+      "bar": 3,
+      "start": 6.0,
+      "chord": "A"
+    },
+    {
+      "bar": 4,
+      "start": 8.0,
+      "chord": "Bm"
+    },
+    {
+      "bar": 5,
+      "start": 10.0,
+      "chord": "G"
+    },
+    {
+      "bar": 6,
+      "start": 12.0,
+      "chord": "D"
+    },
+    {
+      "bar": 7,
+      "start": 14.0,
+      "chord": "A"
+    },
+    {
+      "bar": 8,
+      "start": 16.0,
+      "chord": "Bm"
+    },
+    {
+      "bar": 9,
+      "start": 18.0,
+      "chord": "G"
+    },
+    {
+      "bar": 10,
+      "start": 20.0,
+      "chord": "D"
+    },
+    {
+      "bar": 11,
+      "start": 22.0,
+      "chord": "A"
+    },
+    {
+      "bar": 12,
+      "start": 24.0,
+      "chord": "D"
+    },
+    {
+      "bar": 13,
+      "start": 26.0,
+      "chord": "A"
+    },
+    {
+      "bar": 14,
+      "start": 28.0,
+      "chord": "Bm"
+    },
+    {
+      "bar": 15,
+      "start": 30.0,
+      "chord": "G"
+    },
+    {
+      "bar": 16,
+      "start": 32.0,
+      "chord": "D"
+    },
+    {
+      "bar": 17,
+      "start": 34.0,
+      "chord": "A"
+    },
+    {
+      "bar": 18,
+      "start": 36.0,
+      "chord": "Bm"
+    },
+    {
+      "bar": 19,
+      "start": 38.0,
+      "chord": "G"
+    },
+    {
+      "bar": 20,
+      "start": 40.0,
+      "chord": "G"
+    },
+    {
+      "bar": 21,
+      "start": 42.0,
+      "chord": "A"
+    },
+    {
+      "bar": 22,
+      "start": 44.0,
+      "chord": "Bm"
+    },
+    {
+      "bar": 23,
+      "start": 46.0,
+      "chord": "A"
+    },
+    {
+      "bar": 24,
+      "start": 48.0,
+      "chord": "D"
+    },
+    {
+      "bar": 25,
+      "start": 50.0,
+      "chord": "A"
+    },
+    {
+      "bar": 26,
+      "start": 52.0,
+      "chord": "Bm"
+    },
+    {
+      "bar": 27,
+      "start": 54.0,
+      "chord": "G"
+    },
+    {
+      "bar": 28,
+      "start": 56.0,
+      "chord": "D"
+    },
+    {
+      "bar": 29,
+      "start": 58.0,
+      "chord": "A"
+    },
+    {
+      "bar": 30,
+      "start": 60.0,
+      "chord": "Bm"
+    },
+    {
+      "bar": 31,
+      "start": 62.0,
+      "chord": "G"
+    },
+    {
+      "bar": 32,
+      "start": 64.0,
+      "chord": "Em7"
+    },
+    {
+      "bar": 33,
+      "start": 66.0,
+      "chord": "Asus4-A"
+    },
+    {
+      "bar": 34,
+      "start": 68.0,
+      "chord": "D"
+    },
+    {
+      "bar": 35,
+      "start": 70.0,
+      "chord": "D"
+    },
+    {
+      "bar": 36,
+      "start": 72.0,
+      "chord": "D"
+    }
+  ],
+  "risers": [
+    {
+      "start": 6.0,
+      "end": 8.0
+    },
+    {
+      "start": 22.0,
+      "end": 24.0
+    },
+    {
+      "start": 46.0,
+      "end": 48.0
+    },
+    {
+      "start": 66.5,
+      "end": 68.0
+    }
+  ],
+  "fills": [
+    {
+      "start": 23.0,
+      "end": 24.0,
+      "what": "drum fill + riser"
+    },
+    {
+      "start": 39.5,
+      "end": 40.0,
+      "what": "snare fill"
+    },
+    {
+      "start": 46.0,
+      "end": 48.0,
+      "what": "snare roll + riser"
+    },
+    {
+      "start": 63.5,
+      "end": 64.0,
+      "what": "tom fill"
+    },
+    {
+      "start": 67.5,
+      "end": 68.0,
+      "what": "small fill + riser"
+    }
+  ]
+}
