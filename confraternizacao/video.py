@@ -304,6 +304,7 @@ TOPG = vgrad(0, 820, 1.6, top=True)
 BOTG = vgrad(1220, 1920, 1.4, top=False)
 CAP_BOT = vgrad(1180, 1920, 1.3, top=False)
 CAP_TOP = vgrad(0, 760, 1.3, top=True)
+INTRO_TOP = vgrad(0, 700, 0.9, top=True)
 
 
 def _warm_bg():
@@ -556,7 +557,8 @@ CAPTIONS = [
     Caption('script', 'Obrigado a todos!', 59.2, 63.75, 1600, size=150, glint=True, grad_k=0.82),
     Caption('caps', 'PELA NOITE INCRÍVEL', 59.8, 63.75, 1760, size=40, grad=False),
     Caption('script', 'Até a próxima!', 68.35, 74.5, 420, size=175, glint=True),
-    Caption('caps', 'CONFRATERNIZAÇÃO 2026', 69.1, 74.5, 1585, size=46, grad=False),
+    Caption('caps', 'ARTEC GALVANOTÉCNICA', 69.0, 74.5, 1560, size=50, grad=False),
+    Caption('caps', 'CONFRATERNIZAÇÃO 2026', 69.5, 74.5, 1655, size=34, grad=False),
 ]
 
 
@@ -779,23 +781,25 @@ def pan_scene(name, a, b, c0, c1, ease=ease_in_out, fin=None, fout=None, swap=No
 def sc_intro(t):
     p = photo('IMG_3259')
     z = 0.80 + 0.10 * ease_in_out(seg(t, 0, 7.6)) + 0.14 * ease_in(seg(t, 7.3, 8.0))
-    img = shot(p, 0.48, 0.47, z, dark=0.55, shadow=False)
+    img = shot(p, 0.48, lerp(0.47, 0.405, ease_in_out(seg(t, 3.8, 5.3))), z, dark=0.55, shadow=False)
     foc = 1 - smooth(seg(t, 3.7, 5.4))
     if foc > 0.01:
         img = blur_fast(img, 30 * foc)
     img *= lerp(0.36, 1.0, smooth(seg(t, 3.7, 5.6))) * smooth(seg(t, 0.0, 0.9))
     mv = ease_in_out(seg(t, 3.8, 5.3))
-    img *= 1 - 0.86 * TOPG * mv
+    img *= 1 - 0.9 * INTRO_TOP * mv
     img *= 1 - 0.6 * BOTG * smooth(seg(t, 5.0, 6.0))
     INTRO_SPARK.draw(img, t)
     T = intro_text()
-    ty = lerp(870, 265, mv)
-    sc = lerp(1.0, 0.8, mv)
+    ty = lerp(840, 245, mv)
+    sc = lerp(1.0, 0.78, mv)
     gl = seg(t, 2.45, 3.25)
     draw_text(img, T['title'], W / 2, ty, sc * (1 + 0.02 * seg(t, 0.8, 3.8)), 0, 1.0,
               reveal=seg(t, 0.8, 2.3), glint=gl if 0 < gl < 1 else None)
-    ay = ease_out(seg(t, 2.1, 2.9))
-    draw_text(img, T['year'], W / 2, ty + 175 * sc + (1 - ay) * 26, sc * lerp(1.12, 1.0, ay), 0, ay)
+    ac = ease_out(seg(t, 1.9, 2.7))
+    draw_text(img, T['company'], W / 2, ty + 150 * sc + (1 - ac) * 24, sc * lerp(1.08, 1.0, ac), 0, ac)
+    ay = ease_out(seg(t, 2.5, 3.3))
+    draw_text(img, T['year'], W / 2, ty + 250 * sc + (1 - ay) * 26, sc * lerp(1.12, 1.0, ay), 0, ay)
     sb = ease_out(seg(t, 5.5, 6.3))
     draw_text(img, T['sub'], W / 2, 1700 + (1 - sb) * 20, 1.0, 0, sb)
     return zoom_blur(img, 0.16 * ease_in(seg(t, 7.55, 8.0)))
@@ -809,6 +813,8 @@ def intro_text():
         size = fit_size('Confraternização', SCRIPT, 190, 960)
         _INTRO['title'] = TextSprite('Confraternização', SCRIPT, size, gradient=GOLD,
                                      glow=((1.0, 0.70, 0.30), size * 0.10, 0.6), shadow=(0, 7, 12, 0.75))
+        _INTRO['company'] = TextSprite('ARTEC GALVANOTÉCNICA', SANS, 46, 'SemiBold', tracking=13,
+                                       fill=(0.99, 0.93, 0.80), glow=((1.0, 0.7, 0.3), 8, 0.25), shadow=(0, 4, 8, 0.85))
         _INTRO['year'] = TextSprite('2026', 'PlayfairDisplay-VF.ttf', 74, 'SemiBold', tracking=30,
                                     gradient=GOLD, glow=((1.0, 0.7, 0.3), 9, 0.35), shadow=(0, 4, 8, 0.7), rules=120)
         _INTRO['sub'] = TextSprite('UMA NOITE ENTRE AMIGOS', SANS, 36, 'Medium', tracking=12,

@@ -1,4 +1,4 @@
-# Vídeo da confraternização (Restaurante da Fazenda)
+# Vídeo da Confraternização Artec Galvanotécnica (Restaurante da Fazenda)
 
 Vídeo vertical para celular (1080x1920, 30 fps, 74 s) feito com as fotos da confraternização,
 com trilha sonora original composta aqui (sem direitos de terceiros).
@@ -7,12 +7,12 @@ com trilha sonora original composta aqui (sem direitos de terceiros).
 
 | Tempo | Música | Cena |
 |---|---|---|
-| 0–8 s | introdução | Título "Confraternização 2026" escrito à mão em dourado, foco revelando o letreiro do restaurante |
+| 0–8 s | introdução | Título "Confraternização / Artec Galvanotécnica / 2026" escrito à mão em dourado, foco revelando o letreiro do restaurante |
 | 8–24 s | verso | Fotos da mesa com pan e zoom; legendas "Mesa cheia, / coração cheio. / Boas conversas, / muitas risadas." |
 | 24–40 s | refrão 1 | Confete, "Um brinde à amizade", flash de câmera, faixas deslizantes, montagem rápida na batida |
 | 40–48 s | pausa | Rolo de filme em tom de memória: "Momentos assim... ficam pra sempre." |
 | 48–68 s | refrão 2 | Foto do grupo, mural de polaroids caindo na batida, "Obrigado a todos!", zoom para dentro da foto principal |
-| 68–74 s | final | Explosão de confete, "Até a próxima!" e fade |
+| 68–74 s | final | Explosão de confete, "Até a próxima!", "Artec Galvanotécnica / Confraternização 2026" e fade |
 
 Efeitos: Ken Burns, chicote (whip pan), zoom blur, flashes, vazamentos de luz, bokeh dourado,
 brilhos, confete com física, pulsação na batida do refrão.
