@@ -175,10 +175,10 @@ def photo(name):
     return _P[name]
 
 
-def cam(p, cx, cy, z=1.0, rot=0.0, dx=0.0, dy=0.0):
+def cam(p, cx, cy, z=1.0, rot=0.0, dx=0.0, dy=0.0, clampit=True):
     """Câmera sobre a foto: (cx, cy) normalizado vai ao centro; z=1 preenche o quadro."""
     s = p.cover * z
-    if z >= 1.0:
+    if clampit and z >= 1.0:
         hw = W / (2 * s) / p.w
         hh = H / (2 * s) / p.h
         cx = clamp(cx, hw, 1 - hw)
@@ -221,13 +221,27 @@ def drop_shadow(frame, pts, off=(10, 16), blur=22, strength=0.5):
     frame[y0:y1, x0:x1] *= (1 - strength * m)[..., None]
 
 
-def shot(p, cx, cy, z, rot=0.0, dark=0.45, dx=0.0, dy=0.0, shadow=True):
-    M = cam(p, cx, cy, z, rot, dx, dy)
+_RAMP = np.arange(max(W, H), dtype=np.float32)
+
+
+def shot(p, cx, cy, z, rot=0.0, dark=0.45, dx=0.0, dy=0.0, shadow=True, feather=0, clampit=True):
+    M = cam(p, cx, cy, z, rot, dx, dy, clampit)
     pts = rect_pts(M, 0, 0, p.w, p.h)
     if abs(rot) < 1e-6 and pts[:, 0].min() <= 0 and pts[:, 0].max() >= W \
             and pts[:, 1].min() <= 0 and pts[:, 1].max() >= H:
         return p.warp_into(M, 0, 0, W, H)
     frame = p.bg(dark)
+    if feather and abs(rot) < 1e-6:
+        # borda esfumada para dentro do fundo desfocado (sem emenda dura)
+        x0, x1 = pts[:, 0].min(), pts[:, 0].max()
+        y0, y1 = pts[:, 1].min(), pts[:, 1].max()
+        ys, xs = _RAMP[:H], _RAMP[:W]
+        my = np.clip((ys - y0) / feather, 0, 1) * np.clip((y1 - ys) / feather, 0, 1)
+        mx = np.clip((xs - x0) / feather, 0, 1) * np.clip((x1 - xs) / feather, 0, 1)
+        my, mx = my * my * (3 - 2 * my), mx * mx * (3 - 2 * mx)
+        m = (my[:, None] * mx[None, :])[..., None]
+        img = p.warp_into(M, 0, 0, W, H)
+        return frame * (1 - m) + img * m
     if shadow:
         drop_shadow(frame, pts, (0, 18), 34, 0.6)
     draw_photo(frame, p, M)
@@ -469,9 +483,10 @@ def fit_size(text, fontfile, size, maxw, var=None, tracking=0):
 class Caption:
     """kind: serif (palavras sobem), script (dourado escrito à mão), caps (versal espaçado)."""
 
-    def __init__(self, kind, text, t_in, t_out, y, size=None, glint=False, grad=True, grad_k=0.5):
+    def __init__(self, kind, text, t_in, t_out, y, size=None, glint=False, grad=True, grad_k=0.5, plate=0.0):
         self.kind, self.text, self.t_in, self.t_out, self.y = kind, text, t_in, t_out, y
         self.grad_k = grad_k
+        self.plate = plate
         self.glint = glint
         self.grad = grad
         self.built = False
@@ -517,6 +532,11 @@ class Caption:
         if self.grad and a > 0.003:
             g = CAP_BOT if self.y > 960 else CAP_TOP
             frame *= 1 - self.grad_k * a * g
+        if self.plate and a > 0.003:
+            hh = 150 if self.kind == 'script' else 110
+            yy = (_RAMP[:H] - self.y) / hh
+            band = np.exp(-yy * yy * 2.2)[:, None, None]
+            frame *= 1 - self.plate * a * band
         if self.kind == 'serif':
             fsize = self.size_px
             x0 = W / 2 - self.total / 2
@@ -546,19 +566,19 @@ class Caption:
 
 
 CAPTIONS = [
-    Caption('serif', 'Mesa cheia,', 8.45, 11.7, 1585),
-    Caption('serif', 'coração cheio.', 12.45, 15.7, 1585),
-    Caption('serif', 'Boas conversas,', 16.45, 19.7, 1585),
-    Caption('serif', 'muitas risadas.', 20.45, 23.55, 1585),
-    Caption('script', 'Um brinde', 24.2, 27.75, 300, size=170, glint=True),
-    Caption('caps', 'À AMIZADE', 24.8, 27.75, 455, size=52, grad=False),
-    Caption('serif', 'Momentos assim...', 40.6, 47.45, 300),
-    Caption('serif', 'ficam pra sempre.', 44.1, 47.45, 1640),
-    Caption('script', 'Obrigado a todos!', 59.2, 63.75, 1600, size=150, glint=True, grad_k=0.82),
-    Caption('caps', 'PELA NOITE INCRÍVEL', 59.8, 63.75, 1760, size=40, grad=False),
+    Caption('serif', 'Mesa cheia,', 8.45, 11.7, 1440, grad_k=0.62),
+    Caption('serif', 'coração cheio.', 12.45, 15.7, 1440, grad_k=0.62),
+    Caption('serif', 'Boas conversas,', 16.45, 19.7, 1440, grad_k=0.62),
+    Caption('serif', 'muitas risadas.', 20.45, 23.55, 1440, grad_k=0.62),
+    Caption('script', 'Um brinde', 24.2, 27.75, 300, size=170, glint=True, grad_k=0.8, plate=0.45),
+    Caption('caps', 'À AMIZADE', 24.8, 27.75, 455, size=52, grad=False, plate=0.5),
+    Caption('serif', 'Momentos assim...', 40.6, 47.45, 300, plate=0.62),
+    Caption('serif', 'ficam pra sempre.', 44.1, 47.45, 1440, plate=0.62),
+    Caption('script', 'Obrigado a todos!', 59.2, 63.75, 1430, size=150, glint=True, grad_k=0.7, plate=0.55),
+    Caption('caps', 'PELA NOITE INCRÍVEL', 59.8, 63.75, 1570, size=40, grad=False, plate=0.45),
     Caption('script', 'Até a próxima!', 68.35, 74.5, 420, size=175, glint=True),
-    Caption('caps', 'ARTEC GALVANOTÉCNICA', 69.0, 74.5, 1560, size=50, grad=False),
-    Caption('caps', 'CONFRATERNIZAÇÃO 2026', 69.5, 74.5, 1655, size=34, grad=False),
+    Caption('caps', 'ARTEC GALVANOTÉCNICA', 69.0, 74.5, 1415, size=50, grad=False),
+    Caption('caps', 'CONFRATERNIZAÇÃO 2026', 69.5, 74.5, 1505, size=34, grad=False),
 ]
 
 
@@ -753,6 +773,10 @@ def light_leak(frame, t, t0, dur, seed=0):
 CHORUS = [(24.0, 32.0), (48.0, 52.0)]
 
 
+def pulse_any(t, a):
+    return math.exp(-((t - a) % BEAT) / 0.11)
+
+
 def pulse(t):
     for a, b in CHORUS:
         if a <= t < b:
@@ -781,11 +805,12 @@ def pan_scene(name, a, b, c0, c1, ease=ease_in_out, fin=None, fout=None, swap=No
 def sc_intro(t):
     p = photo('IMG_3259')
     z = 0.80 + 0.10 * ease_in_out(seg(t, 0, 7.6)) + 0.14 * ease_in(seg(t, 7.3, 8.0))
-    img = shot(p, 0.48, lerp(0.47, 0.405, ease_in_out(seg(t, 3.8, 5.3))), z, dark=0.55, shadow=False)
+    img = shot(p, 0.48, lerp(0.47, 0.405, ease_in_out(seg(t, 3.8, 5.3))), z, dark=0.6, shadow=False,
+               feather=260, clampit=False)
     foc = 1 - smooth(seg(t, 3.7, 5.4))
     if foc > 0.01:
         img = blur_fast(img, 30 * foc)
-    img *= lerp(0.36, 1.0, smooth(seg(t, 3.7, 5.6))) * smooth(seg(t, 0.0, 0.9))
+    img *= lerp(0.42, 1.0, smooth(seg(t, 3.7, 5.6)))
     mv = ease_in_out(seg(t, 3.8, 5.3))
     img *= 1 - 0.9 * INTRO_TOP * mv
     img *= 1 - 0.6 * BOTG * smooth(seg(t, 5.0, 6.0))
@@ -793,15 +818,15 @@ def sc_intro(t):
     T = intro_text()
     ty = lerp(840, 245, mv)
     sc = lerp(1.0, 0.78, mv)
-    gl = seg(t, 2.45, 3.25)
+    gl = seg(t, 2.0, 2.8)
     draw_text(img, T['title'], W / 2, ty, sc * (1 + 0.02 * seg(t, 0.8, 3.8)), 0, 1.0,
-              reveal=seg(t, 0.8, 2.3), glint=gl if 0 < gl < 1 else None)
-    ac = ease_out(seg(t, 1.9, 2.7))
+              reveal=seg(t, 0.15, 1.6), glint=gl if 0 < gl < 1 else None)
+    ac = ease_out(seg(t, 1.3, 2.1))
     draw_text(img, T['company'], W / 2, ty + 150 * sc + (1 - ac) * 24, sc * lerp(1.08, 1.0, ac), 0, ac)
-    ay = ease_out(seg(t, 2.5, 3.3))
+    ay = ease_out(seg(t, 1.9, 2.7))
     draw_text(img, T['year'], W / 2, ty + 250 * sc + (1 - ay) * 26, sc * lerp(1.12, 1.0, ay), 0, ay)
     sb = ease_out(seg(t, 5.5, 6.3))
-    draw_text(img, T['sub'], W / 2, 1700 + (1 - sb) * 20, 1.0, 0, sb)
+    draw_text(img, T['sub'], W / 2, 1470 + (1 - sb) * 20, 1.0, 0, sb)
     return zoom_blur(img, 0.16 * ease_in(seg(t, 7.55, 8.0)))
 
 
@@ -822,12 +847,12 @@ def intro_text():
     return _INTRO
 
 
-INTRO_SPARK = Sparkles((140, 700, 940, 1100), 0.9, 7.4, n=16, seed=5)
+INTRO_SPARK = Sparkles((140, 680, 940, 1180), 0.3, 7.4, n=16, seed=5)
 
 STRIPS = [  # foto, u, v, largura relativa do recorte, lado de entrada, deriva horizontal
     ('IMG_3249', 0.30, 0.55, 0.52, -1, 0.04),
     ('IMG_3254', 0.38, 0.40, 0.50, 1, -0.04),
-    ('IMG_3255', 0.73, 0.46, 0.50, -1, 0.04),
+    ('IMG_3255', 0.69, 0.46, 0.50, -1, 0.03),
 ]
 
 
@@ -858,10 +883,10 @@ def sc_strips(t):
     return frame
 
 
-MONTAGE = [('IMG_3238', 0.24, 0.40, 1.55), ('IMG_3243', 0.80, 0.40, 1.55),
+MONTAGE = [('IMG_3238', 0.24, 0.40, 1.55), ('IMG_3243', 0.77, 0.40, 1.55),
            ('IMG_3246', 0.60, 0.45, 1.50), ('IMG_3249', 0.40, 0.50, 1.25),
            ('IMG_3254', 0.37, 0.42, 1.20), ('IMG_3255', 0.74, 0.48, 1.15),
-           ('IMG_3249', 0.80, 0.55, 1.20), ('IMG_3254', 0.14, 0.55, 1.15)]
+           ('IMG_3249', 0.80, 0.55, 1.20), ('IMG_3254', 0.17, 0.55, 1.15)]
 
 
 def sc_montage(t):
@@ -871,7 +896,9 @@ def sc_montage(t):
     zz = z * (1 + 0.12 * (1 - ease_out(seg(tau, 0, 0.35))))
     if i == 7:
         zz *= 1 + 0.06 * seg(tau, 0, 0.8)
-    rot = (1.5 if i % 2 else -1.5) * (1 - ease_out(seg(tau, 0, 0.3)))
+    rf = 1 - ease_out(seg(tau, 0, 0.3))
+    rot = (1.5 if i % 2 else -1.5) * rf
+    zz *= 1 + 0.04 * rf
     return shot(photo(nm), cx, cy, zz, rot)
 
 
@@ -942,8 +969,8 @@ SLOTS = [
     ('IMG_3249', 300, 1215, -6, 460, 56.0, (-800, 200)),
     ('IMG_3246', 840, 1290, 7, 320, 56.5, (800, -100)),
     ('IMG_3255', 575, 1600, 3, 470, 57.0, (0, 900)),
-    ('IMG_3247', 175, 1640, -8, 290, 57.5, (-700, 600)),
-    ('IMG_3259', 905, 1690, 9, 270, 58.0, (700, 600)),
+    ('IMG_3247', 190, 1625, -8, 290, 57.5, (-700, 600)),
+    ('IMG_3259', 895, 1655, 9, 270, 58.0, (700, 600)),
     ('IMG_3272', 540, 900, -3, 470, 58.5, (0, -1300)),
 ]
 PAPER = (0.975, 0.962, 0.935)
@@ -957,6 +984,8 @@ def polaroid_rect(p):
 
 def collage_cam(t):
     s0 = 1 + 0.03 * smooth(seg(t, 54, 64))
+    if 54.0 <= t < 64.0:
+        s0 *= 1 + 0.014 * pulse_any(t, 54.0)
     C0 = affine((W / 2, H / 2), s0, 0, (W / 2, H / 2))
     if t < 64:
         return C0
@@ -965,7 +994,7 @@ def collage_cam(t):
     hs = hw / p.w
     s0e = 1.03
     hp = apply_pt(C0, (hx, hy))
-    u = seg(t, 64, 68) ** 2.3
+    u = seg(t, 64, 68) ** 1.6
     kend = (W / p.w) / (hs * s0e)
     k = kend ** u
     pos = (lerp(hp[0], W / 2, u), lerp(hp[1], H / 2, u))
@@ -1025,7 +1054,7 @@ def sc_final(t):
     p = photo('IMG_3272')
     zf = (W / p.w) / p.cover
     z = zf * (1 + 0.045 * ease_out(seg(t, 68, 74)))
-    img = shot(p, 0.5, 0.5, z, dark=0.5, shadow=False)
+    img = shot(p, 0.5, 0.5, z, dark=0.7, shadow=False, feather=200, clampit=False)
     img *= 1 - 0.62 * TOPG
     img *= 1 - 0.55 * BOTG
     FINAL_SPARK.draw(img, t)
@@ -1037,23 +1066,24 @@ HERO_SPARK = Sparkles((280, 500, 800, 1300), 58.5, 63.8, n=12, seed=21, size=(10
 
 SCENES = [
     dict(a=0, b=8, fn=sc_intro),
-    dict(a=8, b=12, fn=pan_scene('IMG_3238', 8, 12, (0.30, 0.5, 1.06), (0.72, 0.5, 1.0),
+    dict(a=8, b=12, fn=pan_scene('IMG_3238', 8, 12, (0.36, 0.5, 1.12), (0.64, 0.5, 1.06),
                                  fin=('zoom', 0.35, 0.14), fout=('whip', 0.16, 1.0))),
-    dict(a=12, b=16, fn=pan_scene('IMG_3243', 12, 16, (0.68, 0.5, 1.0), (0.34, 0.5, 1.06),
+    dict(a=12, b=16, fn=pan_scene('IMG_3243', 12, 16, (0.75, 0.42, 1.55), (0.70, 0.45, 1.25),
                                   fin=('whip', 0.16, 1.0), fout=('zoom', 0.22, 0.14))),
-    dict(a=16, b=20, fn=pan_scene('IMG_3246', 16, 20, (0.52, 0.46, 1.20), (0.50, 0.50, 1.02),
-                                  fin=('zoom', 0.25, 0.14))),
-    dict(a=20, b=24, xin=0.5, fn=pan_scene('IMG_3247', 20, 24, (0.46, 0.5, 1.0), (0.46, 0.46, 1.08),
+    dict(a=16, b=20, fn=pan_scene('IMG_3246', 16, 20, (0.60, 0.42, 1.30), (0.50, 0.48, 1.03),
+                                  fin=('zoom', 0.25, 0.14), fout=('whip', 0.16, -1.0))),
+    dict(a=20, b=24, fn=pan_scene('IMG_3247', 20, 24, (0.26, 0.52, 1.45), (0.25, 0.50, 1.58),
+                                  fin=('whip', 0.16, -1.0),
                                            punches=[(22, .03), (22.5, .035), (23, .045), (23.5, .055)],
                                            rush=(23.55, 0.16), fout=('zoom', 0.3, 0.18))),
     dict(a=24, b=28, fn=pan_scene('IMG_3249', 24, 28, (0.22, 0.5, 1.03), (0.78, 0.5, 1.03),
                                   fin=('zoom', 0.35, 0.16), fout=('whip', 0.16, 1.0), pulse_on=True)),
-    dict(a=28, b=32, fn=pan_scene('IMG_3254', 28, 32, (0.78, 0.5, 1.04), (0.30, 0.5, 1.04),
+    dict(a=28, b=32, fn=pan_scene('IMG_3254', 28, 32, (0.70, 0.5, 1.04), (0.30, 0.5, 1.04),
                                   fin=('whip', 0.16, 1.0), fout=('zoom', 0.2, 0.14),
                                   swap=(30.0, 'IMG_3255'), pulse_on=True)),
     dict(a=32, b=36, fn=sc_strips),
     dict(a=36, b=40, fn=sc_montage),
-    dict(a=40, b=48, xin=0.6, fn=sc_film),
+    dict(a=40, b=48, fn=sc_film),
     dict(a=48, b=52, fn=pan_scene('IMG_3267', 48, 52, (0.22, 0.5, 1.0), (0.78, 0.5, 1.0),
                                   fin=('zoom', 0.35, 0.16), pulse_on=True)),
     dict(a=52, b=68, fn=sc_collage),
@@ -1063,7 +1093,7 @@ SCENES = [
 # (momento, intensidade, decaimento, subida antes do pico)
 FLASHES = [(8.0, 0.85, 0.22, 0.05), (24.0, 1.0, 0.30, 0.06), (30.0, 0.9, 0.16, 0.0),
            (32.0, 0.55, 0.15, 0.03), (36.0, 0.75, 0.14, 0.03), (48.0, 1.0, 0.30, 0.06),
-           (68.0, 1.0, 0.45, 0.14)]
+           (68.0, 1.0, 0.45, 0.04), (40.0, 0.5, 0.22, 0.02), (64.0, 0.4, 0.18, 0.0)]
 FLASHES += [(36.0 + 0.5 * i, 0.32, 0.07, 0.0) for i in range(1, 8)]
 LEAKS = [(15.6, 1.1, 0), (19.6, 1.3, 1), (39.6, 1.8, 0), (44.0, 2.2, 1), (53.0, 1.6, 0), (69.0, 3.0, 1)]
 BOKEH_LEVEL = [(0, 1.0), (7.5, 1.0), (8.3, 0.35), (23.8, 0.35), (24.2, 0.2), (39.5, 0.2), (40.5, 0.95),
@@ -1081,10 +1111,10 @@ def globals_init():
     y, x = np.mgrid[0:H, 0:W].astype(np.float32)
     r = np.sqrt(((x - W / 2) / (W * 0.75)) ** 2 + ((y - H / 2) / (H * 0.68)) ** 2)
     _G['vig'] = np.clip(1 - 0.42 * r ** 2.4, 0.35, 1)[..., None].astype(np.float32)
-    xs = np.arange(256, dtype=np.float32) / 255
-    curve = xs - 0.32 * np.sin(2 * np.pi * xs) / (2 * np.pi)
-    lut = np.stack([np.clip(curve * 1.015 + 0.004, 0, 1), curve, np.clip(curve * 0.965, 0, 1)], -1)
-    _G['lut'] = (lut * 255 + 0.5).astype(np.uint8)[None]
+    _G['warm'] = np.array([1.015, 1.0, 0.965], np.float32)
+    rng = np.random.default_rng(99)
+    _G['dither'] = [(rng.random((H, W, 1), np.float32) + rng.random((H, W, 1), np.float32)).astype(np.float32)
+                    for _ in range(4)]  # triangular, média 1 = arredondamento + dither
 
 
 def scene_frame(t):
@@ -1129,15 +1159,23 @@ def render(t, fi=0):
         np.clip(frame, 0, 1, out=frame)
         frame += (np.array([1.0, 0.97, 0.9], np.float32) - frame) * fl
     frame *= _G['vig']
-    fade = smooth(seg(t, 0, 0.25)) * (1 - smooth(seg(t, 72.2, 73.95)))
+    np.clip(frame, 0, 1, out=frame)
+    frame -= np.sin(frame * (2 * np.pi)) * (0.32 / (2 * np.pi))
+    frame *= _G['warm']
+    fade = 1 - smooth(seg(t, 71.1, 73.6))
     if fade < 1:
         frame *= fade
-    u8 = (np.clip(frame, 0, 1) * 255 + 0.5).astype(np.uint8)
-    u8 = cv2.LUT(u8, _G['lut'])
-    return u8
+    frame *= 255
+    frame += _G['dither'][fi % 4]
+    np.clip(frame, 0, 255, out=frame)
+    return frame.astype(np.uint8)
 
 
 # ------------------------------------------------------------------ saída ---
+COLOR_TAGS = ['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709',
+              '-color_range', 'tv']
+
+
 def x264_args():
     return ['-c:v', 'libx264', '-preset', 'medium', '-crf', '12', '-pix_fmt', 'yuv420p',
             '-profile:v', 'high', '-g', '60', '-bf', '2']
@@ -1145,7 +1183,8 @@ def x264_args():
 
 def render_chunk(a, b, out):
     cmd = ['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24',
-           '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-'] + x264_args() + [out]
+           '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-',
+           '-vf', 'scale=out_color_matrix=bt709:out_range=tv'] + x264_args() + COLOR_TAGS + [out]
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     for i in range(a, b):
         proc.stdin.write(render(i / FPS, i).tobytes())
@@ -1216,7 +1255,8 @@ def main():
             subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', mudo, '-i', TRILHA,
                             '-map', '0:v', '-map', '1:a', '-vf', vf, '-c:v', 'libx264', '-preset', 'slow',
                             '-profile:v', 'high', '-level', '4.1', '-pix_fmt', 'yuv420p', '-r', str(FPS),
-                            '-g', '60', '-c:a', 'aac', '-ar', '48000', '-ac', '2',
+                            '-g', '60', '-af', 'alimiter=limit=0.79:attack=2:release=60:level=false',
+                            '-c:a', 'aac', '-ar', '48000', '-ac', '2'] + COLOR_TAGS + [
                             '-t', f'{DUR:.3f}', '-movflags', '+faststart'] + rest + [out], check=True)
             print('pronto:', out)
 
