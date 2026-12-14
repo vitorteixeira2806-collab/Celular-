@@ -18,9 +18,11 @@ Forma (compasso = 2 s, tempo = 0,5 s, 4/4 estrito, sem mudanca de andamento):
                     nos contratempos, pratos em 30 s e 36 s, "HEY!" em 39 s
   BREAK   40-48  G  celesta + vibrafone no refrao, pad quente filtrado,
                     build 44-48 (filtro abre), E7 em 47 s como pivo p/ La maior
-  CHORUS2 48-64  A  refrao (2a metade) um tom acima, contracanto de cordas,
-                    metais em oitavas, pandeirola
-  OUTRO   64-68  A  "one - horse - o - pen" alargado, golpes a cada 1 s
+  CHORUS2 48-64  A  refrao (2a metade) um tom acima, contracanto de cordas
+                    (linha propria, entre o trompete e o glock 8va), metais
+                    uma oitava abaixo do trompete, pandeirola
+  OUTRO   64-68  A  "one - horse - o - pen" alargado, quatro golpes em
+                    crescendo (64, 65, 66, 67) ate o 68
   FINAL   68-74  A  "SLEIGH!" tutti em 68 s, ressoa e some ate o silencio
 
 Run from /home/user/Celular-/confraternizacao:
@@ -39,9 +41,13 @@ Pipeline (fully reproducible, fixed random seed):
      filter build
   5. Per-stem chain (stem_chain), per-bus peak limiters whose ceiling is
      lifted on the hits, mix, bus compression (threshold raised on the final
-     hit), look-ahead limiter,
-     two-pass loudness normalisation (ffmpeg loudnorm measurement) to
-     -14 LUFS / <= -1 dBTP, fade to digital silence, TPDF dither
+     hit and on the 64-67 tag), true-peak (4x oversampled) look-ahead
+     limiter, two-pass loudness normalisation (ffmpeg loudnorm measurement)
+     to -14 LUFS with the WAV at <= -1.5 dBTP (MASTER_TP); the written WAV
+     is then encoded with ffmpeg's AAC at 160k and 256k (what video.py
+     muxes) and, where the decoded AAC would overshoot, the limiter ceiling
+     gets a local dip until the AAC true peak is <= -1.0 dBTP (AAC_TP_MAX);
+     fade to digital silence, TPDF dither
                                                       -> musica/trilha.wav
   6. Write musica/estrutura.json and run the verification report.
 
@@ -82,7 +88,9 @@ NFRAMES = int(round(DUR * SR))  # 3,552,000
 RENDER_END = 76.0              # MIDI keeps running past 74 s so tails exist
 
 TARGET_LUFS = -14.0
-TARGET_TP = -1.0
+TARGET_TP = -1.0          # spec limit (true peak of the WAV)
+MASTER_TP = -1.5          # mastering aim: headroom for the lossy AAC deliverables
+AAC_TP_MAX = -1.0         # the 160k AAC encode (WhatsApp) must stay under this
 
 OUT_MID = os.path.join(HERE, 'trilha.mid')
 OUT_WAV = os.path.join(HERE, 'trilha.wav')
@@ -102,8 +110,8 @@ ACCENTS = [
     dict(t=8.0, name='verse'),
     dict(t=20.0, name='laughing'),
     dict(t=24.0, name='drop1'),
-    dict(t=30.0, name='swap'),          # chorus-1 crash (video photo swap)
-    dict(t=36.0, name='strobe'),        # chorus-1 crash (video strobes)
+    dict(t=30.0, name='swap'),          # chorus-1 crash (+ timpani; video cut)
+    dict(t=36.0, name='strobe'),        # chorus-1 crash (+ timpani; video cut)
     dict(t=39.0, name='hey'),
     dict(t=40.0, name='break'),
     dict(t=44.0, name='build'),
@@ -214,16 +222,18 @@ FINAL_NOTE = A4                                                          # "SLEI
 for _m in VERSE_G + CHORUS_G + CHORUS2_A + TAG_A:
     assert abs(sum(d for _, d in _m) - 4.0) < 1e-9, _m
 
-# Chorus-2 string counter-melody (A major, long notes above the tune)
-COUNTER_A = [
-    [(81, 4)],                       # A5          | A
-    [(85, 2), (83, 2)],              # C#6 B5      | A
-    [(81, 2), (76, 2)],              # A5 E5       | A
-    [(85, 2), (88, 2)],              # C#6 E6      | A
-    [(90, 2), (88, 2)],              # F#6 E6      | D
-    [(88, 2), (85, 2)],              # E6 C#6      | A
-    [(86, 2), (83, 2)],              # D6 B5       | E7
-    [(85, 4)],                       # C#6         | A
+# Chorus-2 string counter-melody (A major, long notes).  It lives in its OWN
+# octave: between the trumpet tune (C#5-E5) and the flute/glock octave double
+# (A5-E6), always a 3rd-6th under that double -- no unisons, no 2nds with it.
+COUNTER_A = [                        #               chord | tune 8va
+    [(81, 4)],                       # A5            | A   | C#6
+    [(76, 2), (81, 2)],              # E5 A5         | A   | C#6
+    [(81, 2), (76, 2)],              # A5 E5         | A   | C#6 E6 / A5 B5
+    [(76, 2), (78, 2)],              # E5 F#5        | A   | C#6
+    [(81, 2), (78, 2)],              # A5 F#5        | D   | D6
+    [(81, 2), (76, 2)],              # A5 E5         | A   | D6 C#6 / C#6
+    [(83, 2), (80, 2)],              # B5 G#5        | E7  | E6 E6 / D6 B5
+    [(76, 4)],                       # E5            | A   | A5
 ]
 
 
@@ -279,6 +289,12 @@ MUTE_TPT, FLUTE, VIBES = 59, 73, 11
 JB_PRE = 0.04      # sleigh-bell notes start 20 ms early: the GM jingle sample's
                    # main shake transient comes ~25 ms after its note-on
 LEAD_CH, BRASS_CH, FLUTE_CH, CELESTA_CH, GLOCK_CH, HATS_CH = 6, 7, 12, 3, 11, 17
+# Slow GM brass attacks: note-ons are written a few ticks EARLY (note-offs stay
+# on the grid) so the perceived attack (-6 dB point of the envelope) lands
+# 3-6 ms after the beat, like the clap.  Measured -6 dB points before:
+# Lead Trumpet +8 ms, Brass Section +21 ms, mute trumpet +16 ms, flute +40 ms.
+PRE_TICKS = {LEAD_CH: 5, BRASS_CH: 14}   # applied to every note of these channels
+TUNE12_PRE_TICKS = 10                    # ch 12 mute trumpet / flute (passed to tune())
 # which channel carries the tune in each section, and its octave offset
 # (used by verify() to check the MIDI melody against the tables)
 LEAD_MAP = {'INTRO': (CELESTA_CH, 12), 'VERSE': (FLUTE_CH, 12), 'CHORUS1': (LEAD_CH, 0),
@@ -304,20 +320,22 @@ class Arrangement:
     def tick(beat):
         return int(round(beat * TPB))
 
-    def note(self, ch, beat, dur, pitch, vel, human=6):
+    def note(self, ch, beat, dur, pitch, vel, human=6, pre=None):
+        """pre: note-on this many ticks early (default PRE_TICKS of the channel)"""
         if human:
             vel += self.rng.randint(-human, human)
         vel = max(1, min(127, int(round(vel))))
-        t0 = self.tick(beat)
+        pre = PRE_TICKS.get(ch, 0) if pre is None else pre
+        t0 = max(0, self.tick(beat) - pre)
         t1 = max(t0 + 1, self.tick(beat + dur))
         self.ev[ch].append((t0, 3, ('note_on', pitch, vel)))
         self.ev[ch].append((t1, 0, ('note_off', pitch, 0)))
         if ch == 9 and pitch == KICK:
             self.kicks.append((beat * BEAT, vel))
 
-    def chord(self, ch, beat, dur, pitches, vel, human=6):
+    def chord(self, ch, beat, dur, pitches, vel, human=6, pre=None):
         for p in pitches:
-            self.note(ch, beat, dur, p, vel, human)
+            self.note(ch, beat, dur, p, vel, human, pre)
 
     def cc(self, ch, beat, ctl, val, order=1):
         self.ev[ch].append((self.tick(beat), order, ('cc', ctl, int(max(0, min(127, round(val)))))))
@@ -331,12 +349,12 @@ class Arrangement:
     def program(self, ch, beat, prog):
         self.ev[ch].append((self.tick(beat), -3, ('program', prog, 0)))
 
-    def tune(self, ch, events, vel, transpose=0, legato=0.88, max_dur=None, human=3):
+    def tune(self, ch, events, vel, transpose=0, legato=0.88, max_dur=None, human=3, pre=None):
         """Play melody events; downbeats and long notes slightly accented."""
         for (t, d, p) in events:
             v = vel + (5 if abs(t % 4.0) < 1e-9 else 0) + (3 if d >= 2 else 0)
             dd = d * legato if max_dur is None else min(d * legato, max_dur)
-            self.note(ch, t, dd, p + transpose, v, human)
+            self.note(ch, t, dd, p + transpose, v, human, pre)
 
 
 def b(bar, beat=0.0):
@@ -408,7 +426,9 @@ def compose():
                 continue
             A.note(9, b(bar, p), 0.25, CLAP, (62, 64, 66, 70)[bar])
         for half in (0, 2):
-            A.note(4, b(bar, half), 1.8, CH[chord_at(bar, half)]['bass'] + 12, 68)
+            A.note(4, b(bar, half), 1.8, CH[chord_at(bar, half)]['bass'] + 12, 68 if bar < 2 else 62)
+            if bar >= 2:                                        # bars 3-4: the real octave joins
+                A.note(4, b(bar, half), 1.8, CH[chord_at(bar, half)]['bass'], 60)
     # glock answers in the gaps of the held "bells" (bars 0-1, beats 3.5-4.5)
     for bar, arp in ((0, (86, 91, 95)), (1, (88, 91, 95))):     # D6 G6 B6 | E6 G6 B6
         for j, m in enumerate(arp):
@@ -424,9 +444,9 @@ def compose():
     # mute trumpet 8va, played softly (velocity also closes the GM filter, so
     # it is darker / less buzzy); level made up with CC7 here and with
     # VERSE_LEAD_MAKEUP_DB on the lead stem
-    A.cc(FLUTE_CH, b(4), 7, 127, order=-1)
-    A.tune(FLUTE_CH, verse, 66, transpose=12, legato=0.9)
-    A.cc(FLUTE_CH, b(12), 7, CHANNELS[FLUTE_CH]['vol'], order=-1)
+    A.cc(FLUTE_CH, b(4) - 0.1, 7, 127, order=-1)
+    A.tune(FLUTE_CH, verse, 66, transpose=12, legato=0.9, pre=TUNE12_PRE_TICKS)
+    A.cc(FLUTE_CH, b(12) - 0.2, 7, CHANNELS[FLUTE_CH]['vol'], order=-1)
     A.tune(2, verse, 80, transpose=0, max_dur=0.45)               # pizzicato doubling (bounce)
     A.tune(CELESTA_CH, [e for e in verse if e[0] >= b(8)], 66, transpose=12, max_dur=1.0)
     for bar in range(4, 12):
@@ -450,10 +470,6 @@ def compose():
                 if last and p == 2:
                     continue
                 A.note(9, b(bar, p), 0.25, CLAP, 80)
-            for k in range(8):
-                if last and k >= 4:
-                    break
-                A.note(16, b(bar, k * 0.5), 0.2, TAMB, 90 if k % 2 else 66)
         for k in range(8):
             if last and k >= 4:
                 break
@@ -492,11 +508,11 @@ def compose():
     answer = [[66, 69, 74], [66, 69, 72], [62, 66, 72], [66, 69, 74]]
     third_up = {D5: 78, C5: 76, A4: 72}                            # D->F#, C->E, A->C
     for j, (t, d, p) in enumerate([e for e in verse if b(10) <= e[0] < b(11)]):
-        A.chord(BRASS_CH, t + 0.5, 0.3, answer[j], 100, human=2)
-        A.chord(15, t + 0.5, 0.3, answer[j], 86, human=2)
-        A.note(GLOCK_CH, t + 0.5, 0.4, third_up[p] + 12, 120, human=3)
-    for tb, v, ch_notes in ((b(11, 1.0), 96, [71, 74, 79]), (b(11, 1.5), 100, [71, 74, 79]),
-                            (b(11, 2.0), 110, [74, 79, 83])):
+        A.chord(BRASS_CH, t + 0.5, 0.3, answer[j], 92, human=2)
+        A.chord(15, t + 0.5, 0.3, answer[j], 80, human=2)
+        A.note(GLOCK_CH, t + 0.5, 0.4, third_up[p] + 12, 100, human=3)
+    for tb, v, ch_notes in ((b(11, 1.0), 90, [71, 74, 79]), (b(11, 1.5), 94, [71, 74, 79]),
+                            (b(11, 2.0), 104, [74, 79, 83])):
         A.chord(BRASS_CH, tb, 0.3 if tb < b(11, 2.0) else 0.7, ch_notes, v, human=2)
         A.chord(15, tb, 0.25 if tb < b(11, 2.0) else 0.5, ch_notes, v - 26, human=2)
     for i, m in enumerate([79, 83, 86, 91, 95, 98]):                       # glock run up
@@ -521,6 +537,8 @@ def compose():
         for k in range(8):
             bar = bar0 + k
             hey_bar = (not second and k == 7)
+            # last 8th before the "one" tag stab (63.75-64.0): air, like 39.5
+            air = 3.5 if (second and k == 7) else 99.0
             for p in (0, 1, 2, 3):
                 if hey_bar and p == 3:
                     continue                                    # drums drop out 39.5-40.0
@@ -535,20 +553,21 @@ def compose():
                     break
                 if hey_bar and p == 1:                          # clean 16th before "HEY!"
                     A.note(9, b(bar, p + 0.5), 0.2, CHH, 50)
-                else:                                           # house off-beat open hat
+                elif p + 0.5 < air:                             # house off-beat open hat
                     A.note(9, b(bar, p + 0.5), 0.3, OHH, min(127, 116 + lift))
                 A.note(9, b(bar, p), 0.2, PHH, 36)
             n16 = 12 if hey_bar else 16
             # sleigh 16ths, accent on the '&' (the downbeat one is masked by
             # kick + clap + crash anyway)
-            sleigh(b(bar), b(bar) + n16 * 0.25, 0.25,
+            sleigh(b(bar), b(bar) + min(n16 * 0.25, air), 0.25,
                    lambda i, tb: 0 if (hey_bar and i == 7) else [84 + lift, 52 + lift, 100, 58 + lift][i % 4])
             if second:
                 for i in (2, 4, 6, 10, 12, 14):                 # tambourine: '&'s + 2 & 4
-                    A.note(16, b(bar) + i * 0.25, 0.2, TAMB, 92 if i in (4, 12) else 66, human=5)
+                    if i * 0.25 < air:
+                        A.note(16, b(bar) + i * 0.25, 0.2, TAMB, 92 if i in (4, 12) else 66, human=5)
             # octave-pumping bass (finger + synth layer)
             for p in range(8):
-                if hey_bar and p >= 3:
+                if (hey_bar and p >= 3) or p * 0.5 >= air:
                     break
                 ch_ = chord_at(bar, p * 0.5)
                 r = CH[ch_]['bass']
@@ -557,12 +576,15 @@ def compose():
                 A.note(5, b(bar, p * 0.5), 0.40, note, (92 if p % 2 == 0 else 80) + lift // 2)
             # house piano stabs: off-beat 8ths + a syncopated 16th push
             for pos in (0.5, 1.5, 2.5, 3.5) + ((1.75,) if k % 2 else (3.25,)):
-                if hey_bar and pos >= 1.75:
+                if (hey_bar and pos >= 1.75) or pos >= air:
                     continue
                 ch_ = chord_at(bar, pos)
-                A.chord(1, b(bar, pos), 0.22, CH[ch_]['keys'], (98 if pos % 1 == 0.5 else 80) + lift // 2)
-            # sustained strings + pad (half-bar chords)
-            half_chords(8, bar, 88 + lift, key='str')
+                A.chord(1, b(bar, pos), 0.22, CH[ch_]['keys'], 94 if pos % 1 == 0.5 else 78)
+            # sustained strings + pad (half-bar chords); the strings stay UNDER
+            # the tune (their top notes were above the trumpet and masked it)
+            for half in (0, 2):
+                A.chord(8, b(bar, half), 2.0, [p for p in CH[chord_at(bar, half)]['str'] if p < (72 if second else 70)],
+                        88 + lift, 4)
             half_chords(0, bar, 60)
             # synth-brass stabs answering the tune's long notes
             ch_ = chord_at(bar)
@@ -575,26 +597,30 @@ def compose():
                 A.chord(15, b(bar, 1.5), 0.2, stab, 84 + lift)
                 A.chord(15, b(bar, 2.5), 0.4, stab, 94 + lift)
             if second:
+                # off-beat chord-tone sparkles on the CELESTA (silent 48-64 s): on
+                # the glock they cut off / re-struck its own octave copy of the tune
                 tones = sorted(set((t % 12) + 84 for t in CH[ch_]['keys']))
                 for j, p in enumerate((0.5, 1.5, 2.5, 3.5)):
-                    A.note(GLOCK_CH, b(bar, p), 0.3, tones[j % len(tones)], 42, human=4)
+                    if p < air:
+                        A.note(CELESTA_CH, b(bar, p), 0.3, tones[j % len(tones)], 50, human=4)
         tune = mel_events(CHORUS2_A if second else CHORUS_G, bar0)
         A.tune(LEAD_CH, tune, 104 + lift, legato=0.86)
-        A.tune(BRASS_CH, tune, 90 + lift, legato=0.86)
-        A.tune(GLOCK_CH, tune, 76 if second else 80, transpose=12, max_dur=1.0)
-        A.tune(FLUTE_CH, tune, 70 + lift, transpose=12, legato=0.9)
+        # brass section an octave BELOW the trumpet: in unison the two GM brass
+        # samples cancelled on the hook notes (B4 -9.5 dB at the fundamental)
+        A.tune(BRASS_CH, tune, 92 + lift, transpose=-12, legato=0.86)
+        A.tune(GLOCK_CH, tune, 94 if second else 92, transpose=12, max_dur=1.0)
+        A.tune(FLUTE_CH, tune, 62 + lift, transpose=12, legato=0.9, pre=TUNE12_PRE_TICKS)
         if second:
-            A.tune(BRASS_CH, tune, 84, transpose=-12, legato=0.86)          # octave brass
             A.tune(14, mel_events(COUNTER_A, bar0), 100, legato=0.98)        # string counter-melody
             A.cc(14, b(bar0), 11, 118, order=-1)
-            A.cc(14, b(bar0), 7, 127, order=-1)                                # +4 dB (was 100)
+            A.cc(14, b(bar0), 7, 108, order=-1)
             A.cc(14, b(bar0 + 8), 7, CHANNELS[14]['vol'], order=-1)
 
-    A.program(FLUTE_CH, b(12), FLUTE)                            # mute trumpet -> flute
+    A.program(FLUTE_CH, b(12) - 0.2, FLUTE)                      # mute trumpet -> flute (before the early 24.0 note-on)
     chorus(12, second=False)
     # "HEY!" at 39.0 (bar 19 beat 3): orchestra hit + crash + sub, then air
-    A.chord(10, b(19, 2), 1.0, [62, 74], 112, human=0)          # roots only: sample = root+5th
-    A.chord(15, b(19, 2), 0.5, [66, 69, 72, 74], 88, human=0)
+    A.chord(10, b(19, 2), 1.0, [62, 74], 127, human=0)          # roots only: sample = root+5th
+    A.chord(15, b(19, 2), 0.5, [66, 69, 72, 74], 72, human=0)   # under the hit, not over it
     A.note(9, b(19, 2), 4.0, CRASH, 112, human=0)
     A.note(9, b(19, 2), 0.25, CLAP, 108, human=0)
     A.note(13, b(19, 2), 1.0, 38 + 12, 100, human=0)                     # timpani D3
@@ -609,9 +635,25 @@ def compose():
     brk_b = [e for e in brk if e[0] >= b(22)]                     # build: stay above the swell
     A.tune(CELESTA_CH, brk_a, 96, transpose=12)
     A.tune(CELESTA_CH, brk_b, 106, transpose=12)
-    A.tune(FLUTE_CH, brk_a, 88, transpose=12)                     # vibraphone
-    A.tune(FLUTE_CH, brk_b, 98, transpose=12)
-    A.tune(GLOCK_CH, [e for e in brk if e[0] >= b(22)], 56, transpose=12, max_dur=1.0)
+    A.tune(FLUTE_CH, brk_a, 98, transpose=12)                     # vibraphone
+    A.tune(FLUTE_CH, brk_b, 104, transpose=12)
+    A.tune(GLOCK_CH, brk_b, 78, transpose=12, max_dur=1.0)       # sparkle over the build
+    # the held B (46-48 s) rings on over the build: vibraphone re-strike at
+    # 47.0 (B is the 5th of E7) and glock 8ths on B, getting louder into 48.0
+    A.note(FLUTE_CH, b(23, 2), 1.8, B4 + 12, 106, human=0)
+    for j in range(4):
+        A.note(GLOCK_CH, b(23, 2 + 0.5 * j), 0.45, B4 + 12, 86 + 6 * j, human=0)
+    # 40-44: sustain pedal on celesta + vibraphone (changed with the chord at
+    # 42.0) so their tails bridge the held "bells" -- no drop-outs on a phone
+    for ch_ in (CELESTA_CH, FLUTE_CH):
+        A.cc(ch_, b(20), 64, 127)
+        A.cc(ch_, b(20, 3.95), 64, 0)
+        A.cc(ch_, b(21), 64, 127)
+        A.cc(ch_, b(21, 3.95), 64, 0)
+    # glock answers in the gaps of the held B's, echoing the intro (bars 0-1)
+    for bar, arp in ((20, (88, 91, 95)), (21, (88, 91, 96))):     # E6 G6 B6 | E6 G6 C7
+        for j, m in enumerate(arp):
+            A.note(GLOCK_CH, b(bar, 2.5 + 0.5 * j), 1.0, m, 82 + 4 * j, human=2)
     for bar in range(20, 24):
         half_chords(0, bar, 76)
         half_chords(8, bar, 64, key='str')
@@ -619,9 +661,9 @@ def compose():
             c = CH[chord_at(bar, half)]
             A.chord(1, b(bar, half), 1.9, c['keys'], 50)
             A.note(4, b(bar, half), 1.9, c['bass'] + 12, 72)
-        if bar < 22:
-            pizz_arp(bar, 58, steps=(0, 2, 1, 3), every=1.0, accent=6)
-            sleigh(b(bar), b(bar + 1), 1.0, [64, 50, 58, 50])
+        if bar < 22:                                            # 8th-note motion, soft
+            pizz_arp(bar, 56, steps=(0, 2, 1, 3, 0, 2, 1, 3), every=0.5, accent=6)
+            sleigh(b(bar), b(bar + 1), 0.5, [60, 38])
         else:
             pizz_arp(bar, 60 + 6 * (bar - 22))
     # build 44-48: kick quarters -> 8ths, snare 8ths -> 16ths, sleigh 8ths -> 16ths
@@ -632,34 +674,34 @@ def compose():
         A.note(9, b(23) + i * 0.5, 0.25, KICK, 96 + 2 * i)
     snares = [b(22) + i * 0.5 for i in range(8)] + [b(23) + i * 0.25 for i in range(15)]
     for j, tb in enumerate(snares):
-        A.note(9, tb, 0.12, SNARE, 38 + j * (78 / len(snares)), human=2)
+        A.note(9, tb, 0.12, SNARE, 36 + j * (66 / len(snares)), human=2)
     sleigh(b(22), b(23), 0.5, lambda i, tb: 62 + 3 * i)
     sleigh(b(23), b(23, 3.75), 0.25, lambda i, tb: 70 + 2 * i)
     A.cc_ramp(8, b(22), b(24) - 0.125, 11, 84, 112, curve=1.4)
-    A.chord(BRASS_CH, b(23, 2), 1.9, [64, 68, 71, 74], 70, human=0)   # E7 swell
-    A.cc(BRASS_CH, b(23, 2), 11, 60, order=-1)
-    A.cc_ramp(BRASS_CH, b(23, 2), b(23, 3.875), 11, 60, 127, curve=1.5)
+    A.chord(BRASS_CH, b(23, 2), 1.9, [64, 68, 74], 64, human=0)   # E7 swell (no B: the tune holds B)
+    A.cc(BRASS_CH, b(23, 1.9), 11, 56, order=-1)                   # before the early brass note-on
+    A.cc_ramp(BRASS_CH, b(23, 2), b(23, 3.875), 11, 56, 118, curve=1.7)
     A.cc(BRASS_CH, b(24), 11, 127, order=-1)
 
     # ================= CHORUS 2 (bars 24-31, 48-64 s, A major) =================
-    A.program(FLUTE_CH, b(24), FLUTE)                            # vibraphone -> flute
+    A.program(FLUTE_CH, b(24) - 0.2, FLUTE)                      # vibraphone -> flute
     chorus(24, second=True)
     A.note(9, b(24), 0.25, CLAP, 110, human=0)
-    A.chord(10, b(24), 1.0, [57, 69], 104, human=0)              # orchestra hit on the drop
-    # turnaround tom fill 63.0-64.0 (beat 4 of bar 31; 16th breath before 64.0)
-    for i, n in enumerate([SNARE, SNARE, HTOM, HTOM, HMTOM, LTOM, FTOM]):
-        A.note(9, b(31, 2) + i * 0.25, 0.22, n, 78 + i * 5, human=3)
-    A.chord(10, b(12), 1.0, [55, 67], 96, human=0)               # orchestra hit on drop 1
+    A.chord(10, b(24), 1.0, [57, 69], 118, human=0)              # orchestra hit on the drop
+    # turnaround tom fill 63.0-63.75 (an 8th of air before the "one" stab at 64.0)
+    for i, n in enumerate([SNARE, SNARE, HTOM, HMTOM, LTOM, FTOM]):
+        A.note(9, b(31, 2) + i * 0.25, 0.22, n, 80 + i * 6, human=3)
+    A.chord(10, b(12), 1.0, [55, 67], 116, human=0)              # orchestra hit on drop 1
 
     # ================= OUTRO (bars 32-33, 64-68 s) =================
+    # four tutti stabs, one per second, as a clear crescendo into 68.0
     tag = mel_events(TAG_A, 32)
-    A.tune(LEAD_CH, tag, 102, legato=0.9)
-    A.tune(BRASS_CH, tag, 88, legato=0.9)
-    A.tune(BRASS_CH, tag, 80, transpose=-12, legato=0.9)
-    A.tune(GLOCK_CH, tag, 80, transpose=12, max_dur=1.5)
-    A.tune(FLUTE_CH, tag, 72, transpose=12, legato=0.9)
-    A.note(9, b(32), 6.0, CRASH, 106, human=0)
-    A.note(9, b(32), 6.0, CRASH2, 92, human=0)
+    for i, (t, d, p) in enumerate(tag):
+        A.note(LEAD_CH, t, d * 0.9, p, (100, 104, 106, 112)[i], human=0)
+        A.note(BRASS_CH, t, d * 0.9, p - 12, 86 + 4 * i, human=0)            # octave below
+        A.note(GLOCK_CH, t, min(d * 0.9, 1.5), p + 12, 86 + 4 * i, human=0)
+        A.note(FLUTE_CH, t, d * 0.9, p + 12, 64 + 3 * i, human=0, pre=TUNE12_PRE_TICKS)
+    A.note(9, b(32), 6.0, CRASH, 98, human=0)
     toms = [HTOM, HMTOM, LTOM, FTOM]
     stabs = [[69, 73, 76], [68, 73, 76], [66, 69, 74], [62, 64, 68, 71]]
     hit_roots = [[57, 69], [61, 73], [62, 74], [64, 76]]           # orchestra hit: roots only
@@ -667,28 +709,32 @@ def compose():
         tb = b(32) + 2 * i
         ch_ = chord_at(32 + i // 2, 2 * (i % 2))
         c = CH[ch_]
-        A.chord(10, tb, 0.9, hit_roots[i], 100 + 2 * i, human=0)
-        A.chord(15, tb, 0.6, stabs[i], 80, human=0)
+        # the crescendo is carried by the sustained mid-range (orchestra hit,
+        # strings, pad, piano, brass); the transients (kit) and the low end stay
+        # constant, so the peaks -- and the master limiter -- do not grow with it
+        cr = (-3, 4, 9, 16)[i]
+        A.chord(10, tb, 0.9, hit_roots[i], 100 + cr, human=0)
+        A.chord(15, tb, 0.6, stabs[i], 70 + 2 * i, human=0)
         A.note(9, tb, 0.25, KICK, 112, human=0)
-        A.note(9, tb, 0.25, CLAP, 100, human=0)
-        A.note(9, tb, 0.4, toms[i], 104, human=0)
-        if i:
-            A.note(9, tb, 2.0, SPLASH, 84, human=0)
-        A.note(13, tb, 1.5, c['bass'] + 12, 96 + 4 * i, human=0)
-        A.note(4, tb, 1.7, c['bass'] + 12, 100, human=0)
-        A.note(5, tb, 1.6, c['bass'], 88, human=0)
-        A.chord(8, tb, 1.8, c['str'], 92, human=2)
-        A.chord(0, tb, 1.8, c['pad'], 80, human=2)
-        A.chord(1, tb, 1.0, c['keys'], 88, human=2)
-        A.chord(1, tb + 1.0, 0.22, c['keys'], 70, human=2)
+        A.note(9, tb, 0.25, CLAP, 96, human=0)
+        A.note(9, tb, 0.4, toms[i], (100, 100, 94, 86)[i], human=0)   # low toms: less boom
+        if i:                                                       # "-pen": a real crash
+            A.note(9, tb, 2.0, SPLASH if i < 3 else CRASH2, 86 if i < 3 else 92, human=0)
+        A.note(13, tb, 1.5, c['bass'] + (24 if c['bass'] < 31 else 12), 100 + 2 * i, human=0)   # E3, not E2
+        # (stabs, not pads: the chord is released before the next one -> air)
+        A.note(4, tb, 1.5, c['bass'] + 12, 98, human=0)
+        A.note(5, tb, 1.4, c['bass'] + (12 if c['bass'] < 31 else 0), 86, human=0)   # E2, not E1
+        A.chord(8, tb, 1.5, c['str'], 84 + cr, human=2)
+        A.chord(0, tb, 1.5, c['pad'], 72 + cr, human=2)
+        A.chord(1, tb, 1.0, c['keys'], 80 + cr, human=2)
+        A.chord(1, tb + 1.0, 0.22, c['keys'], 62 + cr, human=2)
         A.note(9, tb + 1.0, 0.25, KICK, 92)
-    sleigh(b(32), b(33, 2), 0.25, lambda i, tb: [96, 52, 72, 56][i % 4])
-    for i in range(8):
-        A.note(16, b(32) + i * 0.5, 0.2, TAMB, 86 if i % 2 else 60)
-    # snare roll crescendo 67.0-68.0 (16ths -> 32nds, 16th breath before the hit)
-    roll = [b(33, 2) + i * 0.25 for i in range(4)] + [b(33, 3) + i * 0.125 for i in range(6)]
+    sleigh(b(32), b(33, 2), 0.25, lambda i, tb: [88, 48, 68, 52][i % 4])   # (no tambourine: stabs + air)
+    # snare roll crescendo 67.125-68.0 (16ths -> 32nds, 16th breath before the
+    # hit; it starts a 16th after the "-pen" stab instead of on top of it)
+    roll = [b(33, 2) + i * 0.25 for i in range(1, 4)] + [b(33, 3) + i * 0.125 for i in range(6)]
     for j, tb in enumerate(roll):
-        A.note(9, tb, 0.1, SNARE, 64 + j * 6, human=2)
+        A.note(9, tb, 0.1, SNARE, 70 + j * 6, human=2)
     sleigh(b(33, 2), b(33, 3.75), 0.125, lambda i, tb: 62 + 3 * i)
 
     # ================= FINAL HIT "SLEIGH!" (t = 68.0) =================
@@ -701,19 +747,19 @@ def compose():
     A.note(9, f0, 0.5, CLAP, 84, human=0)
     A.note(9, f0, 0.5, SNARE, 76, human=0)
     A.note(13, f0, 3.0, 45, 112, human=0)          # timpani A2
-    A.note(13, f0, 3.0, 40, 96, human=0)           # timpani E2
+    A.note(13, f0, 3.0, 40, 88, human=0)           # timpani E2
     A.chord(10, f0, 2.0, [45, 57, 69], 120, human=0)               # roots only (sample = root+5th)
     A.chord(10, f0, 2.0, [69, 81], 100, human=0)
-    A.note(4, f0, 4.0, 33 + 12, 112, human=0)
-    A.note(5, f0, 3.0, 33, 100, human=0)
-    A.note(LEAD_CH, f0, ring, FINAL_NOTE, 112, human=0)
-    A.note(LEAD_CH, f0, ring, FINAL_NOTE + 12, 96, human=0)
-    A.chord(BRASS_CH, f0, ring, [57, 61, 64, 69, 73, 76], 116, human=0)
+    A.note(4, f0, 4.0, 33 + 12, 94, human=0)       # (the low shelf on the bass stem
+    A.note(5, f0, 3.0, 33, 84, human=0)            #  already makes these bigger)
+    A.note(LEAD_CH, f0, ring, FINAL_NOTE, 106, human=0)
+    A.note(LEAD_CH, f0, ring, FINAL_NOTE + 12, 90, human=0)
+    A.chord(BRASS_CH, f0, ring, [57, 61, 64, 73, 76], 106, human=0)   # no A4: the trumpet has it
     A.chord(15, f0, 1.0, [69, 73, 76, 81], 96, human=0)
     A.note(FLUTE_CH, f0, ring, 81, 90, human=0)
-    A.chord(8, f0, ring, A_full, 124, human=0)
+    A.chord(8, f0, ring, A_full, 116, human=0)      # slow-attack strings + pad a bit lower:
     A.chord(14, f0, ring, [81, 85, 88], 108, human=0)
-    A.chord(0, f0, ring, [45, 57, 61, 64, 69], 112, human=0)
+    A.chord(0, f0, ring, [45, 57, 61, 64, 69], 96, human=0)   # no swell after the hit
     A.cc(1, f0, 64, 127, order=-1)
     A.chord(1, f0, ring, [45, 57, 61, 64, 69, 73], 96, human=0)
     A.chord(CELESTA_CH, f0, 4.0, [81, 85, 88], 84, human=0)
@@ -781,6 +827,8 @@ def write_midi(A, path, channels=None, end_s=DUR):
                 msg = mido.Message('program_change', channel=mch, program=e[1], time=dt)
             elif e[0] == 'cc':
                 msg = mido.Message('control_change', channel=mch, control=e[1], value=e[2], time=dt)
+            elif e[0] == 'pitch':
+                msg = mido.Message('pitchwheel', channel=mch, pitch=e[1], time=dt)
             elif e[0] == 'note_on':
                 msg = mido.Message('note_on', channel=mch, note=e[1], velocity=e[2], time=dt)
             else:
@@ -1085,6 +1133,52 @@ def ffmpeg_loudness(x):
     return float(js['input_i']), float(js['input_tp']), float(js['input_lra'])
 
 
+def aac_decoded(x, bitrate='160k'):
+    """encode x with ffmpeg's native AAC at `bitrate` (48 kHz stereo, like the
+    MP4 deliverables), decode it again and return it aligned with x"""
+    p = os.path.join(BUILD, 'aac_src.f32')
+    write_f32(p, x)
+    out = os.path.join(BUILD, f'aac_loop_{bitrate}.m4a')
+    subprocess.run(['ffmpeg', '-y', '-hide_banner', '-loglevel', 'error', '-f', 'f32le', '-ar', str(SR),
+                    '-ac', '2', '-i', p, '-c:a', 'aac', '-b:a', bitrate, '-ar', str(SR), '-ac', '2', out],
+                   check=True)
+    r = subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-i', out, '-f', 'f32le', '-ac', '2',
+                        '-ar', str(SR), '-'], capture_output=True, check=True)
+    y = np.frombuffer(r.stdout, dtype='<f4').reshape(-1, 2).astype(np.float64)
+    seg = int(4 * SR)                                # find the decoder delay (normally 0)
+    a, b_ = x[int(20 * SR):int(20 * SR) + seg, 0], y[int(20 * SR) - 2048:int(20 * SR) + seg + 2048, 0]
+    lag = int(np.argmax(sps.correlate(b_, a, mode='valid', method='fft'))) - 2048
+    y = y[lag:] if lag >= 0 else np.vstack([np.zeros((-lag, 2)), y])
+    if len(y) < len(x):
+        y = np.vstack([y, np.zeros((len(x) - len(y), 2))])
+    return y[:len(x)]
+
+
+def aac_true_peak(src, bitrate='160k'):
+    """True peak (dBTP, ffmpeg ebur128) of an AAC encode of src (float array
+    or WAV path) at `bitrate`, encoded the way the MP4 deliverables are
+    (ffmpeg native aac, 48 kHz stereo).  Lossy coding adds overshoot, so the
+    master keeps ~0.5 dB of true-peak headroom for it."""
+    if isinstance(src, str):
+        inp = ['-i', src]
+    else:
+        p = os.path.join(BUILD, 'aac_src.f32')
+        write_f32(p, src)
+        inp = ['-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', p]
+    out = os.path.join(BUILD, f'aac_test_{bitrate}.m4a')
+    subprocess.run(['ffmpeg', '-y', '-hide_banner', '-loglevel', 'error'] + inp +
+                   ['-c:a', 'aac', '-b:a', bitrate, '-ar', str(SR), '-ac', '2', out], check=True)
+    return file_true_peak(out)
+
+
+def file_true_peak(path):
+    """true peak (dBTP) of an audio file, ffmpeg ebur128 (no re-encoding)"""
+    r = subprocess.run(['ffmpeg', '-hide_banner', '-nostats', '-i', path, '-af', 'ebur128=peak=true',
+                        '-f', 'null', '-'], capture_output=True, text=True)
+    summ = r.stderr[r.stderr.rfind('Summary:'):]
+    return float(re.search(r'Peak:\s+(-?[\d.]+|-inf) dBFS', summ).group(1))
+
+
 def bus_compressor(x, thr_db=-20.0, ratio=2.0, knee=6.0, rms_ms=20.0,
                    attack_ms=10.0, release_ms=160.0, block=48):
     """Feed-forward RMS bus compressor, strictly CAUSAL (no look-ahead):
@@ -1116,13 +1210,23 @@ def bus_compressor(x, thr_db=-20.0, ratio=2.0, knee=6.0, rms_ms=20.0,
     return x * (10 ** (-g / 20))[:, None], g
 
 
-def limiter(x, ceil_db, radius_ms=8.0):
+def tp_envelope(x, os_factor=4):
+    """per-sample true-peak envelope: max |x| over the sample and the
+    os_factor-times oversampled points up to the next sample (both channels)"""
+    u = np.abs(sps.resample_poly(x, os_factor, 1, axis=0)).max(axis=1)
+    u = u[:os_factor * len(x)].reshape(len(x), os_factor).max(axis=1)
+    return np.maximum(u, np.abs(x).max(axis=1))
+
+
+def limiter(x, ceil_db, radius_ms=8.0, true_peak=False):
     """Zero-phase look-ahead limiter: centred min-filter of the required gain,
     then a centred moving average no wider than the min radius (so the
     smoothed gain never exceeds what each sample needs).  ceil_db may be a
-    scalar or a per-sample array (time-varying ceiling)."""
+    scalar or a per-sample array (time-varying ceiling).  true_peak: detect
+    on the 4x oversampled signal (inter-sample peaks), so the ceiling is a
+    true-peak ceiling and no gain is wasted on a sample-peak margin."""
     c = 10 ** (np.asarray(ceil_db, dtype=float) / 20)
-    pk = np.abs(x).max(axis=1)
+    pk = tp_envelope(x) if true_peak else np.abs(x).max(axis=1)
     need = np.minimum(1.0, c / np.maximum(pk, 1e-12))
     R = int(radius_ms * 1e-3 * SR)
     g = ndimage.minimum_filter1d(need, size=2 * R + 1, mode='nearest')
@@ -1131,9 +1235,11 @@ def limiter(x, ceil_db, radius_ms=8.0):
     return x * g[:, None], g
 
 
-def final_fade(n, t0=68.5, slope_db_s=4.5, c0=73.2, t1=73.90):
+def final_fade(n, t0=68.25, slope_db_s=4.5, c0=73.2, t1=73.90):
     """The ONE fade of the song (no MIDI expression fades): after the final
-    hit the ringing chord decays smoothly in dB (slope_db_s, so the natural
+    hit the ringing chord decays smoothly in dB from 68.25 s (the limiter
+    holds the first 250 ms of the hit, and the slow GM brass/pad attacks would
+    otherwise bloom back up right after it) (slope_db_s, so the natural
     +-1 dB loop/vibrato wobble of the GM strings and pad cannot make the level
     rise again), and a short raised-cosine taper from c0 brings it to digital
     silence exactly at t1 (73.90 s, before the 73.92 s deadline)."""
@@ -1179,18 +1285,18 @@ def read_wav16(path):
 # Build
 # --------------------------------------------------------------------------
 FX_GAP = 0.010     # risers / reverse cymbals stop 10 ms before the downbeat they lead into
-RISERS = [(6.0, 8.0, -30, 1), (22.0, 24.0, -33, 2), (44.0, 48.0, -28, 3), (66.0, 68.0, -30, 4)]
+RISERS = [(6.0, 8.0, -30, 1), (22.0, 24.0, -33, 2), (44.0, 48.0, -33, 3), (66.0, 68.0, -30, 4)]
 REV_CYMBALS = [(8.0, 1.5, -25), (24.0, 2.0, -24), (48.0, 2.0, -23), (68.0, 1.5, -25)]
 # sub drops (t, level dB, duration s, chord root Hz): each glides 2*root -> root
 G1, A1, CS1, D1, E1 = 49.00, 55.00, 34.65, 36.71, 41.20
 SUB_HITS = [(8.0, -20, 1.0, G1), (24.0, -16, 1.2, G1), (39.0, -18, 0.9, D1), (48.0, -17, 1.2, A1),
-            (64.0, -20, 0.8, A1), (65.0, -20, 0.8, CS1), (66.0, -20, 0.8, D1), (67.0, -20, 0.8, E1),
-            (68.0, -16, 3.0, A1)]
+            (64.0, -20, 0.8, A1), (65.0, -20, 0.8, CS1), (66.0, -20, 0.8, D1), (67.0, -22, 0.8, E1),
+            (68.0, -21, 3.0, A1)]
 AIR_CRASHES = [(8.0, -25, 0.7, 21), (24.0, -23, 0.8, 22), (39.0, -25, 0.6, 23),
                (48.0, -22, 0.9, 24), (64.0, -27, 0.5, 25), (68.0, -22, 1.2, 26)]
 
-STEM_GAINS_DB = dict(drums=3.0, hats=6.3, kick=-11.5, perc=0.5, bass=-0.5, keys=0.5, bells=1.0, pads=-1.5,
-                     lead=0.5, brass7=0.5, brass=-2.0, hits=-4.0, fx=-3.0)
+STEM_GAINS_DB = dict(drums=3.0, hats=6.3, kick=-10.5, perc=0.5, bass=-0.5, keys=0.5, bells=1.0, pads=-1.5,
+                     lead=0.5, brass7=0.5, brass=-2.0, hits=1.0, fx=-3.0)
 # bus peak limiters (ceiling = chorus RMS of the bus + crest dB).  Around the
 # hits the video is cut to, the ceiling is lifted by BUS_LIFT_DB (T-10 ms ..
 # T+80 ms, raised-cosine edges) so the drops, the tag stabs and the final
@@ -1198,14 +1304,23 @@ STEM_GAINS_DB = dict(drums=3.0, hats=6.3, kick=-11.5, perc=0.5, bass=-0.5, keys=
 BUS_PEAK_CREST = dict(drums=15.5, brass=19.5, perc=14.0)
 BUS_LIFT_TIMES = (24.0, 39.0, 48.0, 64.0, 65.0, 66.0, 67.0, 68.0)
 BUS_LIFT_DB = 4.0
-VERSE_LEAD_MAKEUP_DB = 6.5          # lead stem 8-24 s: the softly played mute trumpet ...
+VERSE_LEAD_MAKEUP_DB = 4.5          # lead stem 8-24 s: the softly played mute trumpet ...
 VERSE_LEAD_DARKEN_DB = 10.0         # ... with its buzzy 3.5-7.5 kHz band cut (verse < chorus)
 INTRO_BELLS_PRESENCE_DB = 4.0       # bells stem 0-8 s, 2-5 kHz
+# tune lift on the 'lead' + 'brass7' stems in the choruses (melody 3-6 dB over
+# the band): chorus 1, then chorus 2 + tag + final (the densest part)
+CHORUS_LEAD_LIFT = [(23.93, 23.99, 39.9, 39.98, 2.0), (47.93, 47.98, 63.8, 63.95, 3.0),
+                    (63.7, 63.75, 73.0, 74.0, 2.5)]
+BASS_LOW_SHELF_DB = 4.0             # bass stem: more fundamental below ~80 Hz
+PERC_WIDTH = 0.42                   # sleigh bells: decorrelated side from the >5 kHz band
 # master bus compressor threshold automation: raised on the final "SLEIGH!"
 # (68-69 s, back by 70.5 s), so the tutti chord is not squeezed harder than
 # the drops -- the final hit stays the single biggest moment
 COMP_THR_DB = -21.0
 FINAL_COMP_LIFT = (67.98, 68.0, 69.0, 70.5, 3.0)
+# ... and eased off step by step over the four tag stabs (64-68 s), so the
+# bus compressor does not flatten their crescendo
+TAG_COMP_LIFT = (64.0, 67.9, 69.0, 70.5, 4.0)
 PUMP_DB = dict(chorus=5.0, verse=1.2)   # pads/strings sidechain depth (bass: half, fixed)
 PUMP_TAU = 0.15
 
@@ -1224,6 +1339,19 @@ def span_curve(n, spans):
     return c
 
 
+def decorrelate(m, seed=5, n_taps=9, span_ms=7.0, tau_ms=4.0):
+    """Sparse random-sign FIR (velvet-noise style, unit energy, 0.4-7 ms):
+    a mono signal comes out decorrelated from itself, for a side channel."""
+    rng = np.random.default_rng(seed)
+    pos = np.sort(rng.choice(np.arange(int(0.0004 * SR), int(span_ms * 1e-3 * SR)), n_taps, replace=False))
+    g = rng.choice([-1.0, 1.0], n_taps) * np.exp(-pos / (tau_ms * 1e-3 * SR))
+    g /= np.sqrt(np.sum(g ** 2))
+    out = np.zeros_like(m)
+    for k, gk in zip(pos, g):
+        out[k:] += gk * m[:len(m) - k]
+    return out
+
+
 def stem_chain(st, x, pump, pump_bass):
     """Per-stem processing: EQ, filters, sidechain pump, break filter, stereo.
     Linear in the signal (apart from the bass exciter), so build() and the
@@ -1234,9 +1362,16 @@ def stem_chain(st, x, pump, pump_bass):
     if st == 'hats':                                    # off-beat open hats: air, no thump
         return shelf_high(hp(x, 250, 2), 9000, 1.5)
     if st == 'perc':                                    # sleigh bells: bright, not harsh
-        return peak_eq(lp(hp(x, 1800, 2), 13000, 2), 4200, -3.0, 1.0)
+        y = peak_eq(lp(hp(x, 1800, 2), 13000, 2), 4200, -3.0, 1.0)
+        # widen the shimmer: a decorrelated copy of the >5 kHz mid goes to the
+        # side channel (+L / -R), so the bells spread out while the mono sum
+        # is untouched (the side cancels in L+R)
+        d = decorrelate(hp(y.mean(axis=1), 5000.0, 2))
+        return y + PERC_WIDTH * np.stack([d, -d], 1)
     if st == 'bass':
-        y = lp(hp(x, 32), 2600) * pump_bass[:, None]
+        y = lp(hp(x, 32), 2600)
+        y = y + (10 ** (BASS_LOW_SHELF_DB / 20) - 1) * lp(y, 80.0, 2)   # low shelf: fundamental
+        y = y * pump_bass[:, None]
         # harmonic enhancement so the bass line also reads on phone speakers
         ref = np.percentile(np.abs(y), 99.5) + 1e-9
         sat = np.tanh(4.0 * y / ref) * ref / 4.0      # unity small-signal gain
@@ -1260,9 +1395,11 @@ def stem_chain(st, x, pump, pump_bass):
         w = span_curve(n, [(7.96, 8.0, 23.85, 23.98, 1.0)])
         sos = sps.butter(1, [3500.0, 7500.0], 'bandpass', fs=SR, output='sos')
         y = y + ((10 ** (-VERSE_LEAD_DARKEN_DB / 20) - 1) * w)[:, None] * sps.sosfiltfilt(sos, y, axis=0)
-        return y * (10 ** (VERSE_LEAD_MAKEUP_DB * w / 20))[:, None]
-    if st == 'brass7':                                  # brass section (tune double), near-dry
-        return peak_eq(hp(x, 160), 2500, 2.0, 1.2)
+        lift = VERSE_LEAD_MAKEUP_DB * w + span_curve(n, CHORUS_LEAD_LIFT)
+        return y * (10 ** (lift / 20))[:, None]
+    if st == 'brass7':                                  # brass section (tune 8vb), near-dry
+        y = peak_eq(hp(x, 110), 2500, 2.0, 1.2)
+        return y * (10 ** (span_curve(n, CHORUS_LEAD_LIFT) / 20))[:, None]
     if st == 'brass':                                   # synth brass: one side of the pair, re-panned
         m = shelf_high(hp(x, 150), 4000, 1.0)[:, 0]
         th = SYNTH_BRASS_PAN / 127 * np.pi / 2
@@ -1375,7 +1512,7 @@ def build():
     I0, tp0, _ = ffmpeg_loudness(mix)
     pre_db = -18.0 - I0
     mix *= 10 ** (pre_db / 20)                      # pre-normalise for the compressor
-    thr = COMP_THR_DB + span_curve(len(mix), [FINAL_COMP_LIFT])
+    thr = COMP_THR_DB + span_curve(len(mix), [FINAL_COMP_LIFT, TAG_COMP_LIFT])
     comp, gr = bus_compressor(mix, thr_db=thr, ratio=2.2)
     print(f'[master] pre-mix loudness {I0:.2f} LUFS; bus comp max GR {gr.max():.2f} dB, '
           f'mean GR in choruses {gr[int(24 * SR):int(40 * SR)].mean():.2f} dB')
@@ -1385,23 +1522,48 @@ def build():
     fade = final_fade(NFRAMES)
     I1, _, _ = ffmpeg_loudness(comp * fade[:, None])
     gain_db = TARGET_LUFS - I1                       # pass 1 -> linear gain
-    ceil_db = -1.5
+    # true-peak limiter at MASTER_TP; where the 160k AAC encode still overshoots
+    # (lossy coding of the noisy drop transients), the ceiling is pulled down
+    # locally (codec-aware dips, +-40 ms) until the encode stays < AAC_TP_MAX
+    ceil_db = MASTER_TP - 0.1
+    dips = np.zeros(NFRAMES)
     out = None
-    for it in range(8):
-        y, lg = limiter(comp * 10 ** (gain_db / 20), ceil_db)
+    for it in range(12):
+        y, lg = limiter(comp * 10 ** (gain_db / 20), ceil_db - dips, true_peak=True)
         y *= fade[:, None]
         I, TP, LRA = ffmpeg_loudness(y)             # pass 2 (verification / correction)
         lgr = -20 * np.log10(lg)
-        print(f'[master] pass {it + 2}: gain {gain_db:+.2f} dB ceiling {ceil_db:.2f} dBFS -> '
-              f'I {I:.2f} LUFS, TP {TP:.2f} dBTP, LRA {LRA:.1f}; limiter max GR {lgr.max():.2f} dB '
+        ok_i = abs(I - TARGET_LUFS) <= 0.1
+        ok_tp = TP <= MASTER_TP - 0.02
+        aac = {}
+        if ok_i and ok_tp:
+            # measure exactly what will be written (silent tail, dither, int16),
+            # encoded at both deliverable bitrates; ebur128 decides, the decoded
+            # true-peak envelope says where to dip
+            yq = y.copy()
+            yq[-int(0.1 * SR):] = 0.0
+            yq = to_int16(yq).astype(np.float64) / 32768.0
+            env = None
+            for br in ('160k', '256k'):
+                e_ = 20 * np.log10(tp_envelope(aac_decoded(yq, br)) + 1e-12)
+                aac[br] = file_true_peak(os.path.join(BUILD, f'aac_loop_{br}.m4a'))
+                env = e_ if env is None else np.maximum(env, e_)
+        print(f'[master] pass {it + 2}: gain {gain_db:+.2f} dB ceiling {ceil_db:.2f} dBTP '
+              f'(AAC dips max {dips.max():.2f} dB on {np.mean(dips > 0.05) * DUR:.2f} s) -> I {I:.2f} LUFS, '
+              f'TP {TP:.2f} dBTP, AAC TP ' + (' '.join(f'{k} {v:.2f}' for k, v in aac.items()) or '-') +
+              f', LRA {LRA:.1f}; limiter max GR {lgr.max():.2f} dB '
               f'@ {np.argmax(lgr) / SR:.3f}s, GR>1dB on {100 * np.mean(lgr > 1):.2f}% of samples')
         out, out_lgr, out_lg, out_gain = y, lgr, lg, gain_db
-        ok_i = abs(I - TARGET_LUFS) <= 0.1
-        ok_tp = TP <= TARGET_TP - 0.1
         if ok_i and ok_tp:
-            break
+            if max(aac.values()) <= AAC_TP_MAX - 0.15:
+                break
+            over = np.maximum(0.0, env - (AAC_TP_MAX - 0.3))
+            R = int(0.04 * SR)
+            over = ndimage.maximum_filter1d(over, size=2 * R + 1)
+            dips = dips + ndimage.uniform_filter1d(over, size=R)     # what is still over, added
+            continue
         if not ok_tp:
-            ceil_db -= (TP - (TARGET_TP - 0.2))
+            ceil_db -= (TP - (MASTER_TP - 0.05))
         gain_db += TARGET_LUFS - I
     print('[master] limiter GR on the hits (max in T-10..T+80 ms): ' + ', '.join(
         f'{T:g}s {out_lgr[int((T - 0.01) * SR):int((T + 0.08) * SR)].max():.2f}'
@@ -1521,8 +1683,10 @@ def melody_check(notes):
     lines = []
     for nm, s, e in SECTIONS:
         ch, off = LEAD_MAP[nm]
-        got = sorted((t0, t1 - t0, p - off) for (_, c, t0, t1, p, _) in notes
-                     if c == ch and s - 1e-6 <= t0 < e - 1e-6)
+        # note-ons written early on purpose (slow brass attacks): undo the shift
+        pre = (TUNE12_PRE_TICKS if ch == FLUTE_CH else PRE_TICKS.get(ch, 0)) / TPB * BEAT
+        got = sorted((t0 + pre, t1 - t0 - pre, p - off) for (_, c, t0, t1, p, _) in notes
+                     if c == ch and s - 1e-6 <= t0 + pre < e - 1e-6)
         want = exp[nm]
         if nm == 'FINAL':
             got = [g for g in got if g[2] == FINAL_NOTE][:1]
@@ -1536,7 +1700,7 @@ def melody_check(notes):
                 bad.append(f'{gt:.3f}s {nn(gp)} length {gd:.3f}s vs {wd:.3f}s')
         ok = not bad
         ok_all &= ok
-        lines.append(f'  {nm:8s} {CHANNELS[ch]["name"]:20s} (octave {off:+d}): {len(got):2d} notes '
+        lines.append(f'  {nm:8s} {CHANNELS[ch]["name"]:20s} (octave {off:+d}, on {-pre * 1000:+.1f} ms): {len(got):2d} notes '
                      f'{" ".join(nn(p) for _, _, p in want[:12])}{" ..." if len(want) > 12 else ""}  '
                      f'{"OK" if ok else "MISMATCH " + "; ".join(bad[:4])}')
     return ok_all, lines
@@ -1562,7 +1726,11 @@ def verify(A=None):
     I = float(re.search(r'I:\s+(-?[\d.]+) LUFS', summ).group(1))
     LRA = float(re.search(r'LRA:\s+(-?[\d.]+) LU', summ).group(1))
     TPk = float(re.search(r'Peak:\s+(-?[\d.]+|-inf) dBFS', summ).group(1))
-    print(f'ebur128: integrated {I:.1f} LUFS, LRA {LRA:.1f} LU, true peak {TPk:.1f} dBTP')
+    print(f'ebur128: integrated {I:.1f} LUFS, LRA {LRA:.1f} LU, true peak {TPk:.1f} dBTP '
+          f'({"OK" if TPk <= MASTER_TP + 0.05 else "CHECK"}: aim {MASTER_TP}, limit {TARGET_TP})')
+    aac = {br: aac_true_peak(OUT_WAV, br) for br in ('160k', '256k')}
+    print('AAC encodes (ffmpeg aac): ' + ', '.join(f'{br} true peak {v:.2f} dBTP' for br, v in aac.items()) +
+          f' -> {"OK" if max(aac.values()) <= AAC_TP_MAX else "FAIL"} (limit {AAC_TP_MAX} dBTP)')
     r = subprocess.run(['ffmpeg', '-hide_banner', '-nostats', '-i', OUT_WAV, '-af',
                         'loudnorm=I=-14:TP=-1:LRA=11:print_format=json', '-f', 'null', '-'],
                        capture_output=True, text=True)
@@ -1672,7 +1840,12 @@ def verify(A=None):
     #      chromatic dominants A7 / E7 allowed while those chords sound) ----
     outkey = []
     total = 0
-    for (_, c, t0, t1, p, v) in notes:
+    # note-ons written early (PRE_TICKS / TUNE12_PRE_TICKS) are judged at their grid time
+    q = BEAT / 4
+    knotes = [(nm_, c, round(t0 / q) * q if (c in (LEAD_CH, BRASS_CH, FLUTE_CH) and
+                                            0 < round(t0 / q) * q - t0 < 0.02) else t0, t1, p, v)
+             for (nm_, c, t0, t1, p, v) in notes]
+    for (_, c, t0, t1, p, v) in knotes:
         if c in (9, 13):
             continue
         total += 1
@@ -1681,7 +1854,7 @@ def verify(A=None):
         if p % 12 not in allowed:
             outkey.append((round(t0, 3), c, nn(p)))
     chrom = sorted(set((nn(p)[:-1], chord_at(min(36, int(t0 // BAR)), (t0 % BAR) / BEAT))
-                       for (_, c, t0, _, p, _) in notes
+                       for (_, c, t0, _, p, _) in knotes
                        if c not in (9, 13) and p % 12 not in key_pcs_at(t0)))
     tim = [nn(p) for (_, c, _, _, p, _) in notes if c == 13]
     print(f'\nKey check: {total} pitched notes (+{len(tim)} timpani: {", ".join(tim)}); '
@@ -1701,7 +1874,8 @@ def verify(A=None):
     print('\n'.join(lines))
     print(f'melody: {"OK" if mel_ok else "MISMATCH"}')
 
-    report = dict(frames=nfr, integrated_lufs=I, true_peak_dbtp=TPk, lra=LRA, onsets_ms=onsets,
+    report = dict(frames=nfr, integrated_lufs=I, true_peak_dbtp=TPk, aac_true_peak_dbtp=aac, lra=LRA,
+                  onsets_ms=onsets,
                   per_bar_rms_db=[round(v, 1) for v in rms], section_rms=sec_rms,
                   kick_max_abs_offset_ms=float(np.abs(kick_offs).max()), out_of_key=outkey,
                   melody_ok=mel_ok)

@@ -9,9 +9,14 @@ Compasso = 2 s, tempo = 0,5 s. Viradas de cena caem nos compassos da música.
 
 Uso (dentro de confraternizacao/):
   python3 video.py --stills 2,10,25        # quadros de teste em tmp/stills/
+  python3 video.py --stills 2,10 --stills-dir /tmp/x --stills-fmt png
   python3 video.py --render --jobs 4       # vídeo final em saida/
 """
 import argparse
+import glob
+import hashlib
+import inspect
+import json
 import math
 import os
 import subprocess
@@ -82,6 +87,46 @@ def ease_out_back(u, s=1.5):
     return 1 + (s + 1) * u ** 3 + s * u ** 2
 
 
+# --------------------------------------------------------- notas da trilha ---
+MIDI = os.path.join(BASE, 'musica', 'trilha.mid')
+
+
+def midi_onsets(track, t0, t1, fallback, q=0.0625):
+    """Ataques (s) das notas da faixa `track` de musica/trilha.mid em [t0, t1), arredondados à grade de q s
+    (desfaz o adiantamento de alguns ms das notas de metais/lead, ver PRE_TICKS em compose.py). Se o MIDI ou
+    o mido faltarem (o .mid não é versionado), ou a faixa não tiver notas ali, devolve `fallback`."""
+    try:
+        import mido
+        mf = mido.MidiFile(MIDI)
+        tempo = 500000
+        out = set()
+        for tr in mf.tracks:
+            name, tick = None, 0
+            for msg in tr:
+                tick += msg.time
+                if msg.type == 'set_tempo':
+                    tempo = msg.tempo
+                elif msg.type == 'track_name':
+                    name = msg.name
+                elif msg.type == 'note_on' and msg.velocity > 0 and name == track:
+                    s = round(mido.tick2second(tick, mf.ticks_per_beat, tempo) / q) * q
+                    if t0 <= s < t1:
+                        out.add(round(s, 4))
+        if out:
+            return tuple(sorted(out))
+    except Exception:  # noqa: BLE001 (sem MIDI: usa a lista fixa, que é a da trilha atual)
+        pass
+    return tuple(fallback)
+
+
+# 'jin-gle bells' da celesta/glock na introdução; o 'jin-gle bells' do trompete nos dois refrões;
+# a escala do glock no 'SLEIGH!' final (fusas: 68.0 + i/16 s, não i/8)
+GLOCK_HOOK = midi_onsets('Celesta', 0.0, 7.0, (0.0, 0.5, 1.0, 2.0, 2.5, 3.0, 4.0, 4.5, 5.0, 5.75, 6.0))
+JINGLE_HITS = (midi_onsets('Lead Trumpet', 23.9, 27.5, (24.0, 24.5, 25.0, 26.0, 26.5, 27.0))
+               + midi_onsets('Lead Trumpet', 47.9, 51.5, (48.0, 48.5, 49.0, 50.0, 50.5, 51.0)))
+GLOCK_RUN_T = midi_onsets('Glockenspiel', 67.95, 68.5, tuple(68.0 + 0.0625 * i for i in range(6)))
+
+
 # ------------------------------------------------------------- geometria ---
 def affine(pos, scale, rot_deg, anchor):
     """2x3: leva o ponto `anchor` (coords da fonte) para `pos` (quadro)."""
@@ -124,11 +169,177 @@ def poly_mask(pts, x0, y0, w, h):
     return m
 
 
+# ------------------------------------------------------ tratamento das fotos ---
+# Cada foto passa uma vez por prep_photo() ao ser carregada (cache em tmp/prep/):
+# balanço de branco parcial rumo a um neutro quente comum (corta os saltos de cor entre
+# cortes), levanta os médios das fotos escuras, limpa o ruído das duas fotos noturnas,
+# contraste local suave, vibração que poupa a pele e doma os laranjas, nitidez leve só em L.
+_X8 = np.arange(256, dtype=np.float32) / 255
+_S2L = np.where(_X8 <= 0.04045, _X8 / 12.92, ((_X8 + 0.055) / 1.055) ** 2.4).astype(np.float32)
+_LUMA = np.array([0.2126, 0.7152, 0.0722], np.float32)
+WB_TARGET = (1.62, 0.70)  # R/G e B/G lineares do gray-world de IMG_3238/3243 (tungstênio quente natural)
+PREP_DEFAULT = dict(k_wb=0.55, ev=None, clahe=0.40, vib=0.18, usm=0.35, nr=0.0)
+PREP = {  # k_wb: fração do caminho até WB_TARGET; ev: mediana-alvo de Y linear (só levanta)
+    'IMG_3246': dict(k_wb=0.80, vib=0.12),                       # as mais laranjas (Lab b 24 vs 15)
+    'IMG_3247': dict(k_wb=0.80, vib=0.12),
+    'IMG_3254': dict(ev=0.15, clahe=0.45),                       # rostos a contraluz: L* 40 -> ~49
+    'IMG_3255': dict(ev=0.15, clahe=0.45),
+    'IMG_3259': dict(k_wb=0.0, clahe=0.25, vib=0.0, usm=0.25),   # placa iluminada: manter o brilho
+    'IMG_3267': dict(k_wb=0.45, clahe=0.30, usm=0.15, nr=1.0),   # noturnas, 2-4x mais ruído
+    'IMG_3272': dict(k_wb=0.45, clahe=0.30, usm=0.15, nr=1.0),
+}
+PREP_DIR = os.path.join(TMP, 'prep')
+
+
+def prep_params(name):
+    return dict(PREP_DEFAULT, **PREP.get(name, {}))
+
+
+def _l2s(v):
+    v = np.clip(v, 0, 1)
+    return np.where(v <= 0.0031308, v * 12.92, 1.055 * np.power(v, 1 / 2.4) - 0.055).astype(np.float32)
+
+
+_XYZ2RGB = np.array([[3.240479, -1.53715, -0.498535], [-0.969256, 1.875991, 0.041556],
+                     [0.055648, -0.204043, 1.057311]], np.float32)  # D65, a mesma do OpenCV
+
+
+def _lab2lin(L, A, B):
+    """Lab (L 0..100) -> RGB linear SEM cortar em 0..1 (o cvtColor do OpenCV corta e
+    desvia o matiz das altas luzes, p.ex. o vermelho estourado na pele)."""
+    fy = (L + 16) / 116
+    d = 6 / 29
+
+    def finv(f):
+        return np.where(f > d, f ** 3, (f - 4 / 29) * (3 * d * d))
+    xyz = np.stack([finv(fy + A / 500) * 0.950456, finv(fy), finv(fy - B / 200) * 1.088754], -1)
+    return xyz.astype(np.float32) @ _XYZ2RGB.T
+
+
+def _shoulder(lin, knee=0.85):
+    """Rolagem suave das altas luzes em luz linear: o pixel inteiro é escalado (mantém o matiz)
+    para que o canal mais alto acima de `knee` tenda a 1 sem estourar."""
+    m = lin.max(-1)
+    over = m > knee
+    mo = m[over]
+    mn = knee + (1 - knee) * (1 - np.exp(-(mo - knee) / (1 - knee)))
+    lin[over] *= (mn / mo)[:, None]
+    return np.maximum(lin, 0, out=lin)
+
+
+def prep_photo(rgb, P):
+    """rgb uint8 -> uint8 com o tratamento P (ver PREP_DEFAULT)."""
+    lin = _S2L[rgb]
+    if P['k_wb'] > 0:  # gray-world parcial, preservando a luminância
+        Y = lin @ _LUMA
+        m = (Y > 0.01) & (Y < 0.85) & (rgb.max(-1) < 248)
+        mr, mg, mb = (float(lin[..., c][m].mean()) for c in range(3))
+        gr = (WB_TARGET[0] / (mr / mg)) ** P['k_wb']
+        gb = (WB_TARGET[1] / (mb / mg)) ** P['k_wb']
+        lin = lin * (np.array([gr, 1.0, gb], np.float32) / (0.2126 * gr + 0.7152 + 0.0722 * gb))
+    if P['ev']:  # levanta os médios só se a foto for escura (gama em Y linear, 0.80..1.0)
+        Y = lin @ _LUMA
+        med = float(np.median(Y[Y > 0.003]))
+        if med < P['ev']:
+            gam = clamp(math.log(P['ev']) / math.log(med), 0.80, 1.0)
+            Yc = np.maximum(Y, 1e-6)
+            lin = lin * (np.power(Yc, gam) / Yc)[..., None]
+    lab = cv2.cvtColor(_l2s(lin), cv2.COLOR_RGB2LAB)  # float: L 0..100
+    L, A, B = lab[..., 0], lab[..., 1], lab[..., 2]
+    if P['nr'] > 0:  # NLM no L + desfoque de croma (fotos noturnas)
+        L8 = np.clip(L * 2.55 + 0.5, 0, 255).astype(np.uint8)
+        Ld = cv2.fastNlMeansDenoising(L8, None, h=4 * P['nr'], templateWindowSize=5, searchWindowSize=15)
+        L = L + (Ld.astype(np.float32) / 2.55 - L) * 0.7
+        A = cv2.GaussianBlur(A, (0, 0), 1.6)
+        B = cv2.GaussianBlur(B, (0, 0), 1.6)
+    if P['clahe'] > 0:  # delta de CLAHE calculado num L suavizado (não realça ruído)
+        Lb = cv2.GaussianBlur(L, (0, 0), 2.0)
+        Lc = cv2.createCLAHE(clipLimit=1.6, tileGridSize=(6, 8)).apply(
+            np.clip(Lb * 655.35, 0, 65535).astype(np.uint16)).astype(np.float32) / 655.35
+        L = L + P['clahe'] * (Lc - Lb)
+    C = np.hypot(A, B)  # vibração que poupa a pele + rolagem dos laranjas quentes acima de C 34
+    h = np.degrees(np.arctan2(B, A))
+    skin = np.exp(-((h - 55.0) / 20.0) ** 2) * np.clip((C - 6) / 8, 0, 1)
+    Cn = C * (1 + P['vib'] * np.clip(1 - C / 45.0, 0, 1) * (1 - 0.85 * skin))
+    hot = Cn > 34.0
+    Cn[hot] = 34.0 + (Cn[hot] - 34.0) * (1 - 0.45 * skin[hot])
+    f = Cn / np.maximum(C, 1e-4)
+    A, B = A * f, B * f
+    if P['usm'] > 0:  # máscara de nitidez leve, só em L, com limiar 0.6..2.4 L*
+        d = L - cv2.GaussianBlur(L, (0, 0), 1.2)
+        L = L + P['usm'] * d * np.clip((np.abs(d) - 0.6) / 1.8, 0, 1)
+    out = _l2s(_shoulder(_lab2lin(np.clip(L, 0, 100), A, B)))
+    return np.clip(out * 255 + 0.5, 0, 255).astype(np.uint8)
+
+
+def _code_id(fn):
+    try:
+        return inspect.getsource(fn)
+    except (OSError, TypeError):
+        return fn.__code__.co_code.hex()
+
+
+def load_photo(name):
+    """Foto tratada (RGB uint8). Cache em tmp/prep/, chave = hash dos parâmetros, do código do
+    tratamento, da versão do OpenCV e do conteúdo do JPG: mudar qualquer um refaz o cache."""
+    src = os.path.join(FOTOS, name + '.jpg')
+    with open(src, 'rb') as fh:
+        raw = fh.read()
+    P = prep_params(name)
+    key = json.dumps([WB_TARGET, P, [_code_id(f) for f in (prep_photo, _l2s, _lab2lin, _shoulder)],
+                      cv2.__version__, hashlib.md5(raw).hexdigest()], sort_keys=True)
+    hx = hashlib.md5(key.encode()).hexdigest()[:12]
+    fn = os.path.join(PREP_DIR, f'{name}_{hx}.png')
+    if os.path.exists(fn):
+        im = cv2.imread(fn, cv2.IMREAD_COLOR)
+        if im is not None:
+            return cv2.cvtColor(im, cv2.COLOR_BGR2RGB)
+    im = cv2.imdecode(np.frombuffer(raw, np.uint8), cv2.IMREAD_COLOR)
+    im = prep_photo(cv2.cvtColor(im, cv2.COLOR_BGR2RGB), P)
+    os.makedirs(PREP_DIR, exist_ok=True)
+    tmpf = f'{fn}.{os.getpid()}.png'  # escrita atômica: os trechos do render começam juntos
+    cv2.imwrite(tmpf, cv2.cvtColor(im, cv2.COLOR_RGB2BGR))
+    os.replace(tmpf, fn)
+    for old in glob.glob(os.path.join(PREP_DIR, f'{name}_' + '[0-9a-f]' * 12 + '.png')):
+        if old != fn:  # caches de parâmetros antigos
+            try:
+                os.remove(old)
+            except OSError:
+                pass
+    return im
+
+
+def photo_names():
+    return sorted(f[:-4] for f in os.listdir(FOTOS) if f.endswith('.jpg'))
+
+
+def usm_out(img, sc, amt=0.45, thr=0.006):
+    """Nitidez no espaço de saída para fotos ampliadas: 0 em <=1.05x até `amt` em >=1.65x.
+    Limiar suave (máximo entre canais) para não realçar textura de pele nem ruído.
+    Atenção: modifica `img` (float32 0..1) no lugar e o devolve limitado a 0..1."""
+    if sc <= 1.05:
+        return img
+    k = amt * min((sc - 1.05) / 0.6, 1.0)
+    bl = cv2.GaussianBlur(img, (0, 0), 0.7 + 0.5 * (sc - 1.0))
+    d = cv2.subtract(img, bl)
+    c = cv2.split(cv2.absdiff(img, bl))
+    w = (cv2.max(cv2.max(c[0], c[1]), c[2]) - thr) * (k / (2 * thr))
+    np.clip(w, 0, k, out=w)
+    img += d * w[..., None]
+    return np.clip(img, 0, 1, out=img)
+
+
 # ------------------------------------------------------------------ fotos ---
+UP_BLEND = 0.06  # faixa de escala (1..1.06x) em que a ampliação passa de bilinear a bicúbica
+
+
 class Photo:
-    def __init__(self, name):
-        im = cv2.imread(os.path.join(FOTOS, name + '.jpg'), cv2.IMREAD_COLOR)
-        im = cv2.cvtColor(im, cv2.COLOR_BGR2RGB)
+    def __init__(self, name, crop=None):
+        im = load_photo(name)
+        if crop:  # (u0, v0, u1, v1) em frações da foto: recorte próprio (polaroides da colagem)
+            h, w = im.shape[:2]
+            u0, v0, u1, v1 = crop
+            im = np.ascontiguousarray(im[int(round(v0 * h)):int(round(v1 * h)), int(round(u0 * w)):int(round(u1 * w))])
         self.name = name
         self.h, self.w = im.shape[:2]
         self.levels = [(1.0, im)]
@@ -161,18 +372,29 @@ class Photo:
         Ml[:, :2] = M[:, :2] / ls
         Ml[0, 2] -= x0
         Ml[1, 2] -= y0
-        out = cv2.warpAffine(arr, Ml, (x1 - x0, y1 - y0), flags=cv2.INTER_LINEAR,
-                             borderMode=cv2.BORDER_REPLICATE)
-        return out.astype(np.float32) * (1 / 255)
+        size = (x1 - x0, y1 - y0)
+        local = sc / ls  # >1: ampliando (sempre no nível 0); <=1: mipmaps + bilinear, como antes
+        if local <= 1.0:
+            out = cv2.warpAffine(arr, Ml, size, flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+            return out.astype(np.float32) * (1 / 255)
+        out = cv2.warpAffine(arr, Ml, size, flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
+        out = out.astype(np.float32) * (1 / 255)
+        w = (local - 1.0) / UP_BLEND
+        if w < 1:  # logo acima de 1x mistura bilinear -> bicúbica: sem salto de nitidez num zoom
+            lin = cv2.warpAffine(arr, Ml, size, flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+            out *= w
+            out += lin.astype(np.float32) * ((1 - w) / 255)
+        return usm_out(out, local)
 
 
 _P = {}
 
 
-def photo(name):
-    if name not in _P:
-        _P[name] = Photo(name)
-    return _P[name]
+def photo(name, crop=None):
+    key = (name, crop)
+    if key not in _P:
+        _P[key] = Photo(name, crop)
+    return _P[key]
 
 
 def cam(p, cx, cy, z=1.0, rot=0.0, dx=0.0, dy=0.0, clampit=True):
@@ -224,7 +446,7 @@ def drop_shadow(frame, pts, off=(10, 16), blur=22, strength=0.5):
 _RAMP = np.arange(max(W, H), dtype=np.float32)
 
 
-def shot(p, cx, cy, z, rot=0.0, dark=0.45, dx=0.0, dy=0.0, shadow=True, feather=0, clampit=True):
+def shot(p, cx, cy, z, rot=0.0, dark=0.45, dx=0.0, dy=0.0, shadow=True, feather=0, clampit=True, feather_x=True):
     M = cam(p, cx, cy, z, rot, dx, dy, clampit)
     pts = rect_pts(M, 0, 0, p.w, p.h)
     if abs(rot) < 1e-6 and pts[:, 0].min() <= 0 and pts[:, 0].max() >= W \
@@ -237,7 +459,7 @@ def shot(p, cx, cy, z, rot=0.0, dark=0.45, dx=0.0, dy=0.0, shadow=True, feather=
         y0, y1 = pts[:, 1].min(), pts[:, 1].max()
         ys, xs = _RAMP[:H], _RAMP[:W]
         my = np.clip((ys - y0) / feather, 0, 1) * np.clip((y1 - ys) / feather, 0, 1)
-        mx = np.clip((xs - x0) / feather, 0, 1) * np.clip((x1 - xs) / feather, 0, 1)
+        mx = np.clip((xs - x0) / feather, 0, 1) * np.clip((x1 - xs) / feather, 0, 1) if feather_x else np.ones(W, np.float32)
         my, mx = my * my * (3 - 2 * my), mx * mx * (3 - 2 * mx)
         m = (my[:, None] * mx[None, :])[..., None]
         img = p.warp_into(M, 0, 0, W, H)
@@ -260,49 +482,153 @@ def blur_fast(img, sigma):
     return img * (1 - k) + up * k
 
 
-def zoom_blur(img, amt, center=(W / 2, H / 2), n=7):
-    if amt < 0.004:
+def tent_blur(img, k, axis=1):
+    """Borrão de movimento linear com núcleo triangular de ~k px (axis=1 horizontal, 0 vertical).
+    Bordas replicadas: nunca aparece pixel espelhado. Até 81 px: filter2D; acima: 2 caixas."""
+    if k < 3:
+        return img
+    if k <= 81:
+        r = int(k) // 2
+        ker = np.concatenate([np.arange(1, r + 2), np.arange(r, 0, -1)]).astype(np.float32)
+        ker /= ker.sum()
+        ker = ker[None, :] if axis == 1 else ker[:, None]
+        return cv2.filter2D(img, -1, ker, borderType=cv2.BORDER_REPLICATE)
+    L = 2 * int(round(k / 4)) + 1  # caixa ímpar (sem meio pixel de deslocamento); caixa*caixa = triângulo
+    ks = (L, 1) if axis == 1 else (1, L)
+    out = cv2.blur(img, ks, borderType=cv2.BORDER_REPLICATE)
+    return cv2.blur(out, ks, borderType=cv2.BORDER_REPLICATE)
+
+
+_RADC = {}
+
+
+def _radius(cx, cy):
+    key = (int(round(cx)), int(round(cy)))
+    r = _RADC.get(key)
+    if r is None:
+        r = np.hypot(_RAMP[:W][None, :] - key[0], _RAMP[:H][:, None] - key[1]).astype(np.float32)
+        if len(_RADC) > 4:
+            _RADC.clear()
+        _RADC[key] = r
+    return r
+
+
+def radial_blur(img, s0, s1, center=None, tent=False):
+    """Rastro radial contínuo: média da imagem escalada em torno de `center` por fatores
+    log-uniformes de s0 a s1 (um zoom durante a exposição). Meia resolução, por duplicação:
+    m warps dão 2^m amostras (espaçamento <= ~0.75 px), então não sobra 'escada' de cópias.
+    tent=True: duas metades em série = peso triangular. Onde o rastro tem < ~1 px a imagem
+    nítida original é mantida (máscara radial), então o centro de um zoom não amolece."""
+    if center is None:
+        center = (W / 2, H / 2)
+    cx, cy = center
+    l0, l1 = math.log(s0), math.log(s1)
+    span = abs(l1 - l0)
+    rmax = max(math.hypot(cx, cy), math.hypot(W - cx, cy), math.hypot(cx, H - cy), math.hypot(W - cx, H - cy))
+    if span * rmax < 1.5:
         return img
     w2, h2 = W // 2, H // 2
-    small = cv2.resize(img, (w2, h2), interpolation=cv2.INTER_AREA)
-    acc = np.zeros_like(small)
-    cx, cy = center[0] / 2, center[1] / 2
-    for i in range(n):
-        s = 1 + amt * i / (n - 1)
-        M = np.array([[s, 0, cx - s * cx], [0, s, cy - s * cy]], np.float64)
-        acc += cv2.warpAffine(small, M, (w2, h2), borderMode=cv2.BORDER_REFLECT)
-    acc /= n
+    c2x, c2y = cx / 2 - 0.25, cy / 2 - 0.25  # centro em coordenadas da meia resolução
+
+    def warp(src, s):
+        M = np.array([[s, 0, c2x - s * c2x], [0, s, c2y - s * c2y]], np.float64)
+        return cv2.warpAffine(src, M, (w2, h2), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+
+    acc = cv2.resize(img, (w2, h2), interpolation=cv2.INTER_AREA)
+    if abs(l0) > 1e-6:
+        acc = warp(acc, s0)
+    sgn = 1.0 if l1 >= l0 else -1.0
+    for L in ((span / 2, span / 2) if tent else (span,)):
+        taps = L * rmax / 2 / 0.75
+        m = int(clamp(math.ceil(math.log2(max(taps, 2.0))), 1, 8))
+        for k in range(1, m + 1):
+            acc = cv2.addWeighted(acc, 0.5, warp(acc, math.exp(sgn * L * 2.0 ** -k)), 0.5, 0)
     up = cv2.resize(acc, (W, H), interpolation=cv2.INTER_LINEAR)
-    k = clamp(amt * 7)
-    return img * (1 - k) + up * k
+    w = _radius(cx, cy) * (span / 2.0) - 0.5  # rastro de 1..3 px: passa de nítido a borrado
+    np.clip(w, 0, 1, out=w)
+    up -= img
+    up *= w[..., None]
+    up += img
+    return up
 
 
-def whip(img, v, entering):
-    a = abs(v)
-    if a < 0.01:
+def zoom_blur(img, amt, center=(W / 2, H / 2)):
+    """Zoom blur das viradas: rastro radial de 1x a (1+amt)x, liso para qualquer amt."""
+    if amt < 0.002:
         return img
-    shift = W * 0.24 * a * (1 if entering else -1) * (1 if v > 0 else -1)
-    M = np.array([[1, 0, shift], [0, 1, 0]], np.float64)
-    out = cv2.warpAffine(img, M, (W, H), borderMode=cv2.BORDER_REFLECT)
-    k = int(8 + 170 * a)
-    return cv2.blur(out, (k, 1))
+    return radial_blur(img, 1.0, 1.0 + amt, center)
+
+
+MB_K, MB_THR = 0.5, 6.0  # borrão de movimento: fração do deslocamento por quadro; limiar (px/quadro)
+
+
+def cam_motion_blur(img, M0, M1, k=MB_K, thr=MB_THR):
+    """Borrão de movimento pelo deslocamento real da câmera entre M0 (t - 1/2 quadro) e M1
+    (t + 1/2 quadro), ambas foto->quadro sem rotação. Translação no centro do quadro ->
+    borrão direcional triangular de k x deslocamento; o resto (zoom) -> rastro radial
+    triangular de k x o zoom do quadro. Nada é feito abaixo de `thr` px por quadro."""
+    F = compose(M1, cv2.invertAffineTransform(M0))
+    fx, fy = apply_pt(F, (W / 2, H / 2))
+    dx, dy = fx - W / 2, fy - H / 2
+    if math.hypot(dx, dy) > thr:
+        img = tent_blur(img, k * abs(dx), 1)
+        img = tent_blur(img, k * abs(dy), 0)
+    r = math.sqrt(abs(F[0, 0] * F[1, 1] - F[0, 1] * F[1, 0]))
+    if abs(r - 1) * math.hypot(W / 2, H / 2) > thr:
+        img = radial_blur(img, r ** (-k / 2), r ** (k / 2), tent=True)
+    return img
 
 
 def edge_fx(img, t, a, b, fin=None, fout=None):
+    """Zoom blur de entrada/saída da cena. Fora de [a, b] (cena avaliada além das bordas,
+    p.ex. durante um whip-pan) não faz nada."""
     for spec, entering in ((fin, True), (fout, False)):
         if not spec:
             continue
         kind, d, amt = spec
+        assert kind == 'zoom', 'whips agora são transições (chave whip= em SCENES)'
         if entering:
-            if t >= a + d:
+            if t >= a + d or t < a:
                 continue
             u = 1 - ease_out(seg(t, a, a + d))
         else:
-            if t <= b - d:
+            if t <= b - d or t > b:
                 continue
             u = ease_in(seg(t, b - d, b))
-        img = zoom_blur(img, u * amt) if kind == 'zoom' else whip(img, u * amt, entering)
+        img = zoom_blur(img, u * amt)
     return img
+
+
+WHIP_D = 0.17      # meia duração do whip-pan (s): a faixa A|B desliza em [T - D, T + D]
+WHIP_BLUR = 0.6    # borrão horizontal = 0.6 x o deslocamento por quadro
+
+
+def _whip_p(t, T):
+    return ease_in_out(seg(t, T - WHIP_D, T + WHIP_D))
+
+
+def whip_pan(fa, fb, t, T, d):
+    """Whip-pan de verdade na fronteira T: a cena que sai (A) e a que entra (B), ambas
+    avaliadas no mesmo t, ficam lado a lado numa faixa 2W que desliza com ease_in_out.
+    d=+1: câmera vai para a direita (conteúdo anda para a esquerda, B entra pela direita);
+    d=-1: o contrário. Sem pixels espelhados; borrão triangular do tamanho da velocidade."""
+    p = _whip_p(t, T)
+    o = int(round(p * W))
+    if o <= 0:
+        return fa(t)
+    if o >= W:
+        return fb(t)
+    A, B = fa(t), fb(t)
+    out = np.empty((H, W, 3), np.float32)
+    if d > 0:
+        out[:, :W - o] = A[:, o:]
+        out[:, W - o:] = B[:, :o]
+    else:
+        out[:, o:] = A[:, :W - o]
+        out[:, :o] = B[:, W - o:]
+    h = 0.5 / FPS
+    move = W * (_whip_p(t + h, T) - _whip_p(t - h, T))
+    return tent_blur(out, WHIP_BLUR * move, 1)
 
 
 def vgrad(y0, y1, power=1.5, top=True):
@@ -483,8 +809,10 @@ def fit_size(text, fontfile, size, maxw, var=None, tracking=0):
 class Caption:
     """kind: serif (palavras sobem), script (dourado escrito à mão), caps (versal espaçado)."""
 
-    def __init__(self, kind, text, t_in, t_out, y, size=None, glint=False, grad=True, grad_k=0.5, plate=0.0):
+    def __init__(self, kind, text, t_in, t_out, y, size=None, glint=False, grad=True, grad_k=0.5, plate=0.0,
+                 tracking=0.32, gold=False):
         self.kind, self.text, self.t_in, self.t_out, self.y = kind, text, t_in, t_out, y
+        self.tracking, self.gold = tracking, gold  # caps: espaçamento (x tamanho) e dourado em vez de creme
         self.grad_k = grad_k
         self.plate = plate
         self.glint = glint
@@ -515,10 +843,15 @@ class Caption:
                                   glow=((1.0, 0.72, 0.32), size * 0.09, 0.55), shadow=(0, 6, 10, 0.7))
         else:
             size = self.size or 44
-            tr = int(size * 0.32)
+            tr = int(size * self.tracking)
             size = fit_size(self.text, SANS, size, 920, 'SemiBold', tr)
-            self.spr = TextSprite(self.text, SANS, size, 'SemiBold', tracking=int(size * 0.32),
-                                  fill=(0.99, 0.93, 0.80), shadow=(0, 4, 7, 0.8))
+            if self.gold:
+                self.spr = TextSprite(self.text, SANS, size, 'SemiBold', tracking=int(size * self.tracking),
+                                      gradient=GOLD, glow=((1.0, 0.70, 0.30), size * 0.18, 0.30), shadow=(0, 4, 7, 0.85))
+            else:
+                self.spr = TextSprite(self.text, SANS, size, 'SemiBold', tracking=int(size * self.tracking),
+                                      fill=(0.99, 0.93, 0.80), shadow=(0, 4, 7, 0.8))
+            self.size_px = size
         self.built = True
 
     def alpha(self, t):
@@ -565,20 +898,109 @@ class Caption:
             draw_text(frame, self.spr, W / 2, self.y + (1 - u) * 22, lerp(1.06, 1.0, u), 0, u * (1 - out))
 
 
+COUPLET_SCRIM = None
+
+
+class Couplet:
+    """Legenda de verso em duas linhas que atravessa o corte. A linha 1 entra e fica parada no
+    mesmo lugar através do corte/whip (legendas são desenhadas depois da cena); a linha 2 entra
+    embaixo dela no compasso seguinte e as duas saem juntas. Cada palavra sobe de trás de uma linha
+    de corte (máscara macia na altura da descendente), com fade e escalonamento de 0.1 s.
+    Leitura sobre qualquer fundo: véu escuro suave na base do quadro (y > ~1150) + halo escuro
+    largo em volta das letras. Linhas de base em 1338 e 1438: a cedilha termina em ~1456 (< 1460).
+    bounce=[(t, amt), ...]: a linha 2 inteira pulsa (escala em torno do próprio centro)."""
+    SIZE, BASE1, BASE2, RISE = 96, 1338, 1438, 0.62
+
+    def __init__(self, l1, l2, t1, t2, t_out, bounce=()):
+        self.lines = [(l1, t1, self.BASE1), (l2, t2, self.BASE2)]
+        self.t1, self.t_out = t1, t_out
+        self.bounce = bounce
+        self.built = None
+
+    def build(self):
+        if self.built is not None:
+            return self.built
+        f = font(SERIF_IT, self.SIZE, 'SemiBold Italic')
+        space = f.getlength(' ')
+        out = []
+        for text, t0, base in self.lines:
+            words, x = [], 0.0
+            for wd in text.split(' '):
+                spr = TextSprite(wd, SERIF_IT, self.SIZE, 'SemiBold Italic', fill=CREAM,
+                                 shadow=(0, 4, 8, 0.85), glow=((0.0, 0.0, 0.0), self.SIZE * 0.24, 0.62))
+                words.append((spr, x))
+                x += f.getlength(wd) + space
+            out.append((words, x - space, t0, base))
+        self.built = out
+        return out
+
+    @staticmethod
+    def scrim():
+        global COUPLET_SCRIM
+        if COUPLET_SCRIM is None:
+            y = _RAMP[:H]
+            g = np.clip((y - 1130) / (1330 - 1130), 0, 1)
+            COUPLET_SCRIM = (0.50 * g * g * (3 - 2 * g))[:, None, None].astype(np.float32)
+        return COUPLET_SCRIM
+
+    def bump(self, t):
+        v = 0.0
+        for tb, amt in self.bounce:
+            if t >= tb:
+                v += amt * math.exp(-(t - tb) / 0.12)
+        return v
+
+    def draw(self, frame, t):
+        if t < self.t1 - 0.05 or t > self.t_out + 0.05:
+            return
+        lines = self.build()
+        a = smooth(seg(t, self.t1 - 0.1, self.t1 + 0.5)) * (1 - smooth(seg(t, self.t_out - 0.4, self.t_out + 0.05)))
+        if a > 0.003:
+            frame *= 1 - a * self.scrim()
+        out = ease_in(seg(t, self.t_out - 0.38, self.t_out))
+        rise = self.RISE * self.SIZE
+        for li, (words, total, t0, base) in enumerate(lines):
+            x0 = W / 2 - total / 2
+            sc = 1 + (self.bump(t) if li == 1 else 0.0)
+            ccx, ccy = W / 2, base - 0.36 * self.SIZE        # centro óptico da linha (meio da altura-x)
+            clip_y = base + 0.30 * self.SIZE                  # abaixo da cedilha: palavra assentada sai inteira
+            for i, (spr, xo) in enumerate(words):
+                ti = t0 + i * 0.1
+                u = ease_out(seg(t, ti, ti + 0.62))
+                op = smooth(seg(t, ti, ti + 0.4)) * (1 - out)
+                if op <= 0.003:
+                    continue
+                dy = (1 - u) * rise - out * 20
+                bx, by = x0 + xo, base + dy
+                rgba = spr.rgba
+                if u < 1:  # esconde o que ainda está abaixo da linha de corte (sobe 'de dentro' da base)
+                    ys = by - spr.oy + np.arange(spr.h, dtype=np.float32)
+                    m = np.clip((clip_y - ys) / 10.0, 0, 1)
+                    rgba = rgba * m[:, None, None]
+                if sc != 1:
+                    bx, by = ccx + (bx - ccx) * sc, ccy + (by - ccy) * sc
+                blit(frame, rgba, affine((bx, by), sc, 0, (spr.ox, spr.oy)), op)
+
+
 CAPTIONS = [
-    Caption('serif', 'Mesa cheia,', 8.45, 11.7, 1440, grad_k=0.62),
-    Caption('serif', 'coração cheio.', 12.45, 15.7, 1440, grad_k=0.62),
-    Caption('serif', 'Boas conversas,', 16.45, 19.7, 1440, grad_k=0.62),
-    Caption('serif', 'muitas risadas.', 20.45, 23.55, 1440, grad_k=0.62),
-    Caption('script', 'Um brinde', 24.2, 27.75, 300, size=170, glint=True, grad_k=0.8, plate=0.45),
+    Couplet('Mesa cheia,', 'coração cheio.', 8.45, 12.45, 15.7),
+    Couplet('Boas conversas,', 'muitas risadas.', 16.45, 20.45, 23.55,
+            bounce=[(22.5, 0.04), (22.75, 0.04), (23.0, 0.08)]),   # o 'ha-ha-HA' dos metais
+    Caption('script', 'Um brinde', 24.2, 27.75, 314, size=170, glint=True, grad_k=0.8, plate=0.45),  # tinta 231-397
     Caption('caps', 'À AMIZADE', 24.8, 27.75, 455, size=52, grad=False, plate=0.5),
-    Caption('serif', 'Momentos assim...', 40.6, 47.45, 300, plate=0.62),
-    Caption('serif', 'ficam pra sempre.', 44.1, 47.45, 1440, plate=0.62),
-    Caption('script', 'Obrigado a todos!', 59.2, 63.75, 1430, size=150, glint=True, grad_k=0.7, plate=0.55),
-    Caption('caps', 'PELA NOITE INCRÍVEL', 59.8, 63.75, 1570, size=40, grad=False, plate=0.45),
-    Caption('script', 'Até a próxima!', 68.35, 74.5, 420, size=175, glint=True),
-    Caption('caps', 'ARTEC GALVANOTÉCNICA', 69.0, 74.5, 1415, size=50, grad=False),
-    Caption('caps', 'CONFRATERNIZAÇÃO 2026', 69.5, 74.5, 1505, size=34, grad=False),
+    # 'Momentos assim...' sai no E7 (46.8-47.2) e 'ficam pra sempre.' fica até o mergulho (47.45): a linha de
+    # cima não passa pelos rostos de IMG_3243 que sobem por baixo dela em 47.0-47.4 (ver FILM)
+    Caption('serif', 'Momentos assim...', 40.6, 47.2, 300, plate=0.62),
+    Caption('serif', 'ficam pra sempre.', 44.1, 47.45, 1408, plate=0.62),   # tinta 1363-1458 (descendentes)
+    # agradecimento acima da faixa de interface do Reels (texto importante entre y 230 e 1460)
+    Caption('script', 'Obrigado a todos!', 59.2, 63.75, 1320, size=150, glint=True, grad_k=0.7, plate=0.55),
+    Caption('caps', 'PELA NOITE INCRÍVEL', 59.8, 63.75, 1440, size=42, grad=False, plate=0.45),
+    # cartão final: um bloco só no alto, sobre o tijolo escurecido (sc_final); rostos limpos no meio, base vazia.
+    # Sem fade de saída próprio: em 71.8-73.9 o quadro inteiro funde no quadro 0 (loop do Reels, ver render)
+    Caption('script', 'Até a próxima!', 68.35, 74.5, 333, size=175, glint=True, grad=False),
+    Caption('caps', 'ARTEC GALVANOTÉCNICA', 68.95, 74.5, 482, size=48, grad=False, tracking=0.24),
+    Caption('caps', 'CONFRATERNIZAÇÃO 2026', 69.3, 74.5, 550, size=40, grad=False, tracking=0.28),
+    Caption('caps', 'BOAS FESTAS · FELIZ 2027', 69.65, 74.5, 622, size=40, grad=False, tracking=0.22, gold=True),
 ]
 
 
@@ -639,38 +1061,182 @@ class Bokeh:
             frame[ya:yb, xa:xb] += spr[ya - y0:yb - y0, xa - x0:xb - x0, None] * (self.col[i] * k)
 
 
+def ring_env(dt, tau=0.16, pre=0.022):
+    """Envelope de 'sino' de um brilho: dt = tempo desde o ataque (s). Antes do ataque sobe numa gaussiana
+    curta (o quadro anterior a uma nota entre quadros já acende), depois decai exponencialmente."""
+    if dt >= 0:
+        return math.exp(-dt / tau)
+    return math.exp(-(dt / pre) ** 2)
+
+
+def add_sprite(frame, spr, x, y, col):
+    """Soma (luz) o sprite 2D `spr` centrado em (x, y), cor/ganho `col` (3,)."""
+    s = spr.shape[0]
+    x0, y0 = int(round(x - s / 2)), int(round(y - s / 2))
+    xa, ya, xb, yb = max(x0, 0), max(y0, 0), min(x0 + s, W), min(y0 + s, H)
+    if xb <= xa or yb <= ya:
+        return
+    frame[ya:yb, xa:xb] += spr[ya - y0:yb - y0, xa - x0:xb - x0, None] * col
+
+
+_STARS = {}
+
+
+def star_sprite(R):
+    R = max(3, int(round(R)))
+    if R not in _STARS:
+        _STARS[R] = _star(R)
+    return _STARS[R]
+
+
+def halo_sprite(R):
+    R = max(3, int(round(R)))
+    key = ('halo', R)
+    if key not in _STARS:
+        s = 2 * R + 1
+        y, x = np.mgrid[0:s, 0:s].astype(np.float32) - R
+        _STARS[key] = np.exp(-(x * x + y * y) / (2 * (0.38 * R) ** 2))
+    return _STARS[key]
+
+
+SPARK_COL = np.array([1.0, 0.92, 0.75], np.float32)
+
+
 class Sparkles:
-    def __init__(self, box, t0, t1, n=14, seed=3, size=(12, 34)):
+    """Estrelinhas que cintilam numa caixa, presas à grade de colcheias (grid = 0.25 s, tempo absoluto da
+    música): a estrela i acende em t = j_i * grid (mod per_i), per_i de 1 ou 2 s, com o envelope de sino
+    (ataque de ~1 quadro, decaimento tau): os picos batem junto com os guizos, em vez de ondular soltos.
+    As fases j são distribuídas pelos 8 pontos da grade (nunca todas juntas num tempo)."""
+
+    def __init__(self, box, t0, t1, n=14, seed=3, size=(12, 34), grid=0.25, tau=0.16, gain=0.9):
         rng = np.random.default_rng(seed)
-        self.t0, self.t1 = t0, t1
+        self.t0, self.t1, self.tau, self.gain = t0, t1, tau, gain
         self.x = rng.uniform(box[0], box[2], n)
         self.y = rng.uniform(box[1], box[3], n)
-        self.per = rng.uniform(0.9, 1.8, n)
-        self.off = rng.uniform(0, 3, n)
+        self.per = rng.choice([1.0, 2.0], n)
+        self.ph = rng.permutation(np.arange(n) % 8) * grid
         self.R = rng.integers(size[0], size[1], n)
-        self.spr = {int(R): _star(int(R)) for R in set(self.R.tolist())}
 
     def draw(self, frame, t):
         if t < self.t0 or t > self.t1:
             return
         env = smooth(seg(t, self.t0, self.t0 + 0.5)) * (1 - smooth(seg(t, self.t1 - 0.6, self.t1)))
         for i in range(len(self.x)):
-            ph = ((t - self.t0 + self.off[i]) / self.per[i]) % 1.0
-            k = math.sin(math.pi * ph) ** 3 * env
+            dt = (t - self.ph[i]) % self.per[i]
+            k = max(ring_env(dt, self.tau), ring_env(dt - self.per[i], self.tau)) * env
             if k < 0.02:
                 continue
-            spr = self.spr[int(self.R[i])]
-            s = spr.shape[0]
-            x0, y0 = int(self.x[i] - s / 2), int(self.y[i] - s / 2)
-            xa, ya, xb, yb = max(x0, 0), max(y0, 0), min(x0 + s, W), min(y0 + s, H)
-            if xb <= xa or yb <= ya:
+            spr = star_sprite(self.R[i] * (0.8 + 0.2 * k))
+            add_sprite(frame, spr, self.x[i], self.y[i], SPARK_COL * (k * self.gain))
+
+
+class HitSparkles:
+    """Estrelas douradas disparadas por notas da trilha: no ataque hits[i] acendem as estrelas spots[i]
+    (lista de (x, y, R)), com o envelope de sino (tau) e encolhendo 25% enquanto apagam. draw(..., xform)
+    leva (x, y) a coordenadas do quadro (p.ex. presas ao título que se move) e escala o tamanho."""
+
+    def __init__(self, hits, spots, tau=0.30, gain=0.95, col=(1.0, 0.90, 0.66), halo=0.0):
+        assert len(hits) == len(spots)
+        self.hits, self.spots, self.tau, self.gain, self.halo = list(hits), list(spots), tau, gain, halo
+        self.col = np.array(col, np.float32)
+        self.hcol = np.array([1.0, 0.72, 0.36], np.float32)   # halo quente em volta da estrela
+
+    def draw(self, frame, t, xform=None, scale=1.0):
+        for h, spots in zip(self.hits, self.spots):
+            dt = t - h
+            if dt < -0.06 or dt > 6 * self.tau:
                 continue
-            frame[ya:yb, xa:xb] += spr[ya - y0:yb - y0, xa - x0:xb - x0, None] * (np.array([1.0, 0.92, 0.75], np.float32) * k * 0.9)
+            k = ring_env(dt, self.tau)
+            if k < 0.02:
+                continue
+            for x, y, R in spots:
+                if xform is not None:
+                    x, y = xform(x, y)
+                if self.halo > 0:
+                    add_sprite(frame, halo_sprite(R * scale), x, y, self.hcol * (k * self.halo))
+                add_sprite(frame, star_sprite(R * scale * (0.75 + 0.25 * k)), x, y, self.col * (k * self.gain))
+
+
+def _glitter(R, soft):
+    """Floco de purpurina: disco de borda macia (soft = desfoque relativo ao raio; perto = bokeh)."""
+    s = 2 * int(math.ceil(R * (1 + 2 * soft))) + 3
+    y, x = np.mgrid[0:s, 0:s].astype(np.float32) - (s - 1) / 2
+    r = np.sqrt(x * x + y * y)
+    a = np.clip(R + 0.5 - r, 0, 1)
+    if soft > 0:
+        a = cv2.GaussianBlur(a, (0, 0), max(0.5, R * soft))
+    return a / max(a.max(), 1e-6)
+
+
+class GoldSnow:
+    """Purpurina dourada caindo, em 3 camadas de profundidade com paralaxe: longe = pontinhos nítidos e
+    lentos, meio = flocos maiores, perto = poucos discos grandes, desfocados, mais rápidos e bem
+    transparentes. Deriva lateral e balanço suaves; cintilação lenta e, nos flocos de longe e do meio,
+    o 'pegar a luz' da purpurina (pico curto de brilho quando o floco gira de frente). Só nos trechos
+    calmos (SNOW_LEVEL); snow_weight() tira a densidade de cima dos rostos."""
+    # (fração, raio px, alfa, desfoque, queda px/s, balanço px)
+    LAYERS = ((0.56, (1.3, 2.3), 0.80, 0.0, (28, 42), (5, 11)),
+              (0.32, (2.8, 4.2), 0.55, 0.25, (52, 74), (10, 20)),
+              (0.12, (9.0, 14.0), 0.13, 0.45, (105, 140), (18, 32)))
+
+    def __init__(self, n=150, seed=17):
+        rng = np.random.default_rng(seed)
+        self.n = n
+        lay = rng.choice(3, n, p=[L[0] for L in self.LAYERS])
+        self.layer = lay
+        self.R = np.array([rng.uniform(*self.LAYERS[k][1]) for k in lay])
+        self.R = np.round(self.R * 2) / 2                                    # sprites em passos de 0.5 px
+        self.alpha = np.array([self.LAYERS[k][2] for k in lay]) * rng.uniform(0.65, 1.0, n)
+        self.vy = np.array([rng.uniform(*self.LAYERS[k][4]) for k in lay])
+        self.sway = np.array([rng.uniform(*self.LAYERS[k][5]) for k in lay])
+        self.sf = rng.uniform(0.12, 0.35, n) * 2 * math.pi                  # balanço lento (rad/s)
+        self.drift = rng.uniform(-9, 9, n)
+        self.x0 = rng.uniform(0, W, n)
+        self.y0 = rng.uniform(0, H, n)
+        self.ph = rng.uniform(0, 2 * math.pi, n)
+        self.tw = rng.uniform(0.6, 1.4, n) * 2 * math.pi                    # cintilação (rad/s)
+        self.spin = rng.uniform(0.25, 0.6, n) * 2 * math.pi                 # giro do floco (rad/s)
+        self.sph = rng.uniform(0, 2 * math.pi, n)
+        gold, champ = np.array([1.0, 0.80, 0.46], np.float32), np.array([1.0, 0.93, 0.78], np.float32)
+        m = rng.uniform(0, 1, n)[:, None].astype(np.float32)
+        self.col = gold * (1 - m) + champ * m
+        self.spr = {}
+        for R, k in set(zip(self.R.tolist(), lay.tolist())):
+            self.spr[(R, k)] = _glitter(R, self.LAYERS[k][3])
+
+    def positions(self, t):
+        pad = 40
+        y = (self.y0 + self.vy * t) % (H + 2 * pad) - pad
+        x = (self.x0 + self.drift * t + self.sway * np.sin(self.ph + self.sf * t)) % (W + 2 * pad) - pad
+        return x, y
+
+    def draw(self, frame, t, level, layers=(0, 1, 2), weight=None):
+        if level <= 0.01:
+            return
+        x, y = self.positions(t)
+        k = self.alpha * level * (0.78 + 0.22 * np.sin(self.ph * 3 + self.tw * t))
+        glint = np.maximum(np.cos(self.sph + self.spin * t), 0) ** 30 * (self.layer < 2) * 1.6
+        k = k * (1 + glint)
+        if weight is not None:
+            k = k * weight(x, y)
+        for i in range(self.n):
+            if self.layer[i] not in layers or k[i] < 0.01:
+                continue
+            add_sprite(frame, self.spr[(self.R[i], self.layer[i])], x[i], y[i], self.col[i] * k[i])
 
 
 class Confetti:
-    PAL = np.array([[1.0, 0.80, 0.30], [1.0, 0.90, 0.62], [0.98, 0.98, 0.98], [0.95, 0.36, 0.34],
-                    [0.25, 0.78, 0.74], [0.96, 0.45, 0.66], [0.99, 0.65, 0.20]], np.float32)
+    # paleta de festa elegante (combina com o dourado/creme dos títulos): ouro, champanhe, marfim, rubi,
+    # verde-pinheiro, ouro rosé. Peso de sorteio e brilho metálico por cor (o ouro aparece mais e reluz mais).
+    PAL = np.array([[1.00, 0.76, 0.28],    # ouro
+                    [0.96, 0.86, 0.62],    # champanhe
+                    [0.97, 0.94, 0.86],    # marfim
+                    [0.70, 0.07, 0.14],    # rubi
+                    [0.07, 0.34, 0.20],    # verde-pinheiro
+                    [0.93, 0.64, 0.52]],   # ouro rosé
+                   np.float32)
+    PAL_P = np.array([0.30, 0.18, 0.12, 0.16, 0.10, 0.14])
+    METAL = np.array([1.0, 0.85, 0.35, 0.45, 0.35, 0.9], np.float32)
 
     def __init__(self, t0, n, mode, seed, center=(540, 960)):
         rng = np.random.default_rng(seed)
@@ -692,12 +1258,12 @@ class Confetti:
             self.vx = np.cos(ang) * sp
             self.vy = np.sin(ang) * sp - 500
             self.delay = np.zeros(n)
-        else:  # rain
+        else:  # rain: começa logo acima do quadro, com atraso curto: já há peças na tela no próprio tempo forte
             self.x0 = rng.uniform(-40, W + 40, n)
-            self.y0 = rng.uniform(-700, -30, n)
+            self.y0 = rng.uniform(-260, -20, n)
             self.vx = rng.uniform(-80, 80, n)
             self.vy = rng.uniform(150, 450, n)
-            self.delay = rng.uniform(0, 0.6, n)
+            self.delay = rng.uniform(0, 0.25, n)
         self.k = rng.uniform(1.6, 2.8, n)
         self.g = 950.0
         self.w = rng.uniform(13, 26, n)
@@ -708,7 +1274,9 @@ class Confetti:
         self.flw = rng.uniform(6, 15, n)
         self.wob = rng.uniform(20, 55, n)
         self.wobf = rng.uniform(1.2, 2.8, n)
-        self.col = self.PAL[rng.integers(0, len(self.PAL), n)]
+        ci = rng.choice(len(self.PAL), n, p=self.PAL_P)
+        self.col = self.PAL[ci]
+        self.metal = self.METAL[ci]
         self.life = 5.5
 
     def draw(self, frame, t):
@@ -723,7 +1291,6 @@ class Confetti:
         rot = self.rot0 + self.om * tt
         flip = np.cos(self.fl0 + self.flw * tt)
         fade = np.clip((self.life - tau) / 0.8, 0, 1)
-        overlay = None
         for i in range(self.n):
             if tau[i] < 0 or tau[i] > self.life:
                 continue
@@ -734,8 +1301,11 @@ class Confetti:
             c, s = math.cos(rot[i]), math.sin(rot[i])
             pts = np.array([[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]])
             pts = pts @ np.array([[c, s], [-s, c]]) + [x[i], y[i]]
-            shade = 0.55 + 0.45 * abs(flip[i])
-            col = self.col[i] * shade
+            af = abs(flip[i])
+            col = self.col[i] * (0.55 + 0.45 * af)
+            if af > 0.86:  # de frente para a câmera: reflexo metálico (puxa para o branco quente)
+                g = self.metal[i] * ((af - 0.86) / 0.14) ** 2
+                col = col + (np.array([1.0, 0.97, 0.88], np.float32) - col) * (0.75 * g)
             a = fade[i]
             if a >= 0.999:
                 cv2.fillConvexPoly(frame, np.round(pts * 16).astype(np.int32), tuple(float(v) for v in col),
@@ -749,11 +1319,12 @@ class Confetti:
                 roi += (col - roi) * m[..., None]
 
 
-def light_leak(frame, t, t0, dur, seed=0):
+def light_leak(frame, t, t0, dur, seed=0, peak=0.6):
+    """Vazamento de luz em screen; envelope sin^1.4 com pico `peak` no meio (t0 + dur/2)."""
     u = (t - t0) / dur
     if u <= 0 or u >= 1:
         return
-    k = math.sin(math.pi * u) ** 1.4 * 0.6
+    k = math.sin(math.pi * u) ** 1.4 * peak
     sw, sh = 108, 192
     y, x = np.mgrid[0:sh, 0:sw].astype(np.float32)
     x /= sw
@@ -784,11 +1355,52 @@ def pulse(t):
     return 0.0
 
 
-def pan_scene(name, a, b, c0, c1, ease=ease_in_out, fin=None, fout=None, swap=None,
-              punches=(), rush=None, pulse_on=False):
-    def fn(t):
-        u = ease(seg(t, a, b))
-        cx, cy, z = lerp(c0[0], c1[0], u), lerp(c0[1], c1[1], u), lerp(c0[2], c1[2], u)
+def moving_shot(state, t, **kw):
+    """shot() com borrão de movimento pelo deslocamento real da câmera em um quadro.
+    state(t) -> (chave, foto, cx, cy, z, rot); a chave identifica o plano: o borrão nunca mistura
+    dois planos (num corte usa só o lado do plano atual, com o dobro do peso). kw vai para shot()."""
+    st = state(t)
+    p = photo(st[1])
+    img = shot(p, *st[2:], **kw)
+    h = 0.5 / FPS
+    s0, s1 = state(t - h), state(t + h)
+    k = MB_K
+    if s0[:2] != st[:2]:   # primeiro quadro do plano: diferença só para a frente (x2)
+        s0, k = st, 2 * MB_K
+    if s1[:2] != st[:2]:   # último quadro antes de um corte: só para trás
+        s1, k = st, 2 * MB_K
+    if s0 is not s1:
+        ck = (kw.get('dx', 0.0), kw.get('dy', 0.0), kw.get('clampit', True))
+        img = cam_motion_blur(img, cam(p, *s0[2:], *ck), cam(p, *s1[2:], *ck), k)
+    return img
+
+
+def pan_ease(u):
+    """Curva dos Ken Burns: quase linear (65% linear + 35% smoothstep). Pico de velocidade
+    1.18x a média (o cúbico dava 3x: parado nas pontas e 'tranco' no meio); a câmera ainda
+    está andando no fim da cena, o que casa com os whips."""
+    u = clamp(u)
+    return 0.65 * u + 0.35 * u * u * (3 - 2 * u)
+
+
+def toast_ease(u):
+    """Metade linear, metade ease_out: sai rápido e assenta no fim, ainda andando (casa com o whip)."""
+    return 0.5 * clamp(u) + 0.5 * ease_out(u)
+
+
+def pan_scene(name, a, b, c0, c1, ease=pan_ease, fin=None, fout=None, swap=None,
+              punches=(), rush=None, pulse_on=False, cut=None):
+    """Ken Burns de c0 a c1 (cx, cy, z) em [a, b]. swap=(t, foto): troca a foto (mesmo enquadramento).
+    cut=(t, foto, c0b, c1b, ease_b): corte seco em t para outra foto e outro movimento; o primeiro
+    movimento vai de c0 a c1 em [a, t] e o segundo de c0b a c1b em [t, b]."""
+    def state(t):  # (foto, cx, cy, z) no instante t; u preso em [0, 1] fora de [a, b]
+        if cut and t >= cut[0]:
+            u = cut[4](seg(t, cut[0], b))
+            p0, p1 = cut[2], cut[3]
+        else:
+            u = ease(seg(t, a, cut[0] if cut else b))
+            p0, p1 = c0, c1
+        cx, cy, z = lerp(p0[0], p1[0], u), lerp(p0[1], p1[1], u), lerp(p0[2], p1[2], u)
         if pulse_on:
             z *= 1 + 0.022 * pulse(t)
         for tp, amt in punches:
@@ -797,36 +1409,71 @@ def pan_scene(name, a, b, c0, c1, ease=ease_in_out, fin=None, fout=None, swap=No
         if rush:
             z *= 1 + rush[1] * ease_in(seg(t, rush[0], b))
         nm = swap[1] if (swap and t >= swap[0]) else name
-        img = shot(photo(nm), cx, cy, z)
-        return edge_fx(img, t, a, b, fin, fout)
+        if cut and t >= cut[0]:
+            nm = cut[1]
+        return nm, cx, cy, z
+
+    def cam_state(t):  # chave = (foto, trecho): o borrão de movimento nunca atravessa o corte
+        nm, cx, cy, z = state(t)
+        return (nm, bool(cut and t >= cut[0])), nm, cx, cy, z, 0.0
+
+    def fn(t):
+        return edge_fx(moving_shot(cam_state, t), t, a, b, fin, fout)
+    fn.state = state
     return fn
 
 
+INTRO_TY = (840.0, 318.0)    # centro do título: no quadro 0 (miniatura) e no fim da subida (tinta em y >= 234)
+INTRO_SC = (1.0, 0.80)       # escala do bloco: 0.80 deixa o 'ARTEC GALVANOTÉCNICA' (48 px) com 38.4 px
+INTRO_DY = (150.0, 250.0)    # empresa e ano abaixo do centro do título (x escala)
+INTRO_SUB_Y = 1440           # 'UMA NOITE ENTRE AMIGOS' (tinta 1425-1455, acima da faixa de UI de baixo)
+
+
+def glint_at(f):
+    """Parâmetro de draw_text(glint=) que põe o centro da faixa de brilho na fração f da largura da tinta,
+    na meia altura (a faixa é inclinada: x - 0.35 y = lerp(-0.4, 1.3, g))."""
+    return (f - 0.175 + 0.4) / 1.7
+
+
+def intro_lockup(t):
+    """(ty, escala) do bloco do título: parado e inteiro desde o quadro 0; sobe no compasso 3 (4.0-5.5) junto
+    com o foco no letreiro; respiração lenta de 1.5% até a subida."""
+    mv = ease_in_out(seg(t, 4.0, 5.5))
+    ty = lerp(INTRO_TY[0], INTRO_TY[1], mv)
+    sc = lerp(INTRO_SC[0], INTRO_SC[1], mv) * (1 + 0.015 * smooth(seg(t, 0.0, 4.0)))
+    return ty, sc, mv
+
+
 def sc_intro(t):
+    """Abertura (0-8). O quadro 0 já é o pôster (é a miniatura no WhatsApp/galeria): o bloco inteiro
+    'Confraternização / ARTEC GALVANOTÉCNICA / 2026' em opacidade total sobre o letreiro desfocado.
+    Na música: brilho dourado varrendo o título no primeiro 'jin-gle bells' (0-1 s), brilho no '2026' no
+    terceiro 'bells' (3.0), uma estrela em cada nota do gancho da celesta/glock (GLOCK_HOOK, lida do MIDI),
+    foco no letreiro e subida do título no compasso 3 (4.0-5.5), 'UMA NOITE ENTRE AMIGOS' na subida do
+    riser (6.0-6.6) e o mergulho com zoom blur no rufo (7.3-8.0)."""
     p = photo('IMG_3259')
-    z = 0.80 + 0.10 * ease_in_out(seg(t, 0, 7.6)) + 0.14 * ease_in(seg(t, 7.3, 8.0))
-    img = shot(p, 0.48, lerp(0.47, 0.405, ease_in_out(seg(t, 3.8, 5.3))), z, dark=0.6, shadow=False,
-               feather=260, clampit=False)
-    foc = 1 - smooth(seg(t, 3.7, 5.4))
+    # z 0.80 -> 0.86 e cy 0.47 -> 0.355: no fim da subida o letreiro inteiro (malas em y ~565 até a luz do
+    # balcão em ~1375) cabe entre o bloco do título (tinta até y 540) e o subtítulo (1425-1455)
+    z = 0.80 + 0.06 * ease_in_out(seg(t, 0, 7.6)) + 0.14 * ease_in(seg(t, 7.3, 8.0))
+    ty, sc, mv = intro_lockup(t)
+    img = shot(p, 0.48, lerp(0.47, 0.355, mv), z, dark=0.6, shadow=False, feather=260, clampit=False)
+    foc = 1 - smooth(seg(t, 4.0, 5.5))
     if foc > 0.01:
         img = blur_fast(img, 30 * foc)
-    img *= lerp(0.42, 1.0, smooth(seg(t, 3.7, 5.6)))
-    mv = ease_in_out(seg(t, 3.8, 5.3))
+    img *= lerp(0.62, 1.0, smooth(seg(t, 4.0, 5.6)))
     img *= 1 - 0.9 * INTRO_TOP * mv
-    img *= 1 - 0.6 * BOTG * smooth(seg(t, 5.0, 6.0))
+    img *= 1 - 0.6 * BOTG * smooth(seg(t, 5.5, 6.5))
+    GOLD_SNOW.draw(img, t, snow_level(t), layers=(0, 1))   # camadas de trás: atrás do título
     INTRO_SPARK.draw(img, t)
     T = intro_text()
-    ty = lerp(840, 245, mv)
-    sc = lerp(1.0, 0.78, mv)
-    gl = seg(t, 2.0, 2.8)
-    draw_text(img, T['title'], W / 2, ty, sc * (1 + 0.02 * seg(t, 0.8, 3.8)), 0, 1.0,
-              reveal=seg(t, 0.15, 1.6), glint=gl if 0 < gl < 1 else None)
-    ac = ease_out(seg(t, 1.3, 2.1))
-    draw_text(img, T['company'], W / 2, ty + 150 * sc + (1 - ac) * 24, sc * lerp(1.08, 1.0, ac), 0, ac)
-    ay = ease_out(seg(t, 1.9, 2.7))
-    draw_text(img, T['year'], W / 2, ty + 250 * sc + (1 - ay) * 26, sc * lerp(1.12, 1.0, ay), 0, ay)
-    sb = ease_out(seg(t, 5.5, 6.3))
-    draw_text(img, T['sub'], W / 2, 1470 + (1 - sb) * 20, 1.0, 0, sb)
+    g1 = glint_at(lerp(-0.05, 1.05, seg(t, 0.0, 1.0))) if t < 1.05 else None
+    draw_text(img, T['title'], W / 2, ty, sc, 0, 1.0, glint=g1)
+    draw_text(img, T['company'], W / 2, ty + INTRO_DY[0] * sc, sc, 0, 1.0)
+    g2 = glint_at(lerp(-0.05, 1.05, seg(t, 3.0, 3.6))) if 3.0 <= t < 3.65 else None
+    draw_text(img, T['year'], W / 2, ty + INTRO_DY[1] * sc, sc, 0, 1.0, glint=g2)
+    intro_pings().draw(img, t, lambda x, y: (W / 2 + x * sc, ty + y * sc), sc)
+    sb = ease_out(seg(t, 6.0, 6.6))
+    draw_text(img, T['sub'], W / 2, INTRO_SUB_Y + (1 - sb) * 20, 1.0, 0, sb)
     return zoom_blur(img, 0.16 * ease_in(seg(t, 7.55, 8.0)))
 
 
@@ -838,74 +1485,259 @@ def intro_text():
         size = fit_size('Confraternização', SCRIPT, 190, 960)
         _INTRO['title'] = TextSprite('Confraternização', SCRIPT, size, gradient=GOLD,
                                      glow=((1.0, 0.70, 0.30), size * 0.10, 0.6), shadow=(0, 7, 12, 0.75))
-        _INTRO['company'] = TextSprite('ARTEC GALVANOTÉCNICA', SANS, 46, 'SemiBold', tracking=13,
+        _INTRO['company'] = TextSprite('ARTEC GALVANOTÉCNICA', SANS, 48, 'SemiBold', tracking=13,
                                        fill=(0.99, 0.93, 0.80), glow=((1.0, 0.7, 0.3), 8, 0.25), shadow=(0, 4, 8, 0.85))
         _INTRO['year'] = TextSprite('2026', 'PlayfairDisplay-VF.ttf', 74, 'SemiBold', tracking=30,
                                     gradient=GOLD, glow=((1.0, 0.7, 0.3), 9, 0.35), shadow=(0, 4, 8, 0.7), rules=120)
-        _INTRO['sub'] = TextSprite('UMA NOITE ENTRE AMIGOS', SANS, 36, 'Medium', tracking=12,
+        _INTRO['sub'] = TextSprite('UMA NOITE ENTRE AMIGOS', SANS, 40, 'Medium', tracking=13,
                                    fill=(0.99, 0.94, 0.84), shadow=(0, 3, 6, 0.85))
     return _INTRO
 
 
-INTRO_SPARK = Sparkles((140, 680, 940, 1180), 0.3, 7.4, n=16, seed=5)
+def ink_top(spr, f, dy):
+    """Ponto (em coords do bloco: relativo ao centro do título, escala 1) na borda de cima do traço do sprite
+    na fração f da largura da tinta: onde a luz 'pega' na letra. dy = deslocamento do sprite no bloco."""
+    m = spr.mask
+    xc = int(round(spr.ink[0] + f * spr.ink_w))
+    for d in range(0, 80, 2):
+        for xx in (xc + d, xc - d):
+            col = m[:, max(xx - 2, 0):xx + 3].max(1)
+            ys = np.nonzero(col > 0.6)[0]
+            if len(ys):  # centro da estrela na própria borda: metade do brilho cai no fundo escuro
+                return xx - spr.cx, ys[0] - 1 - spr.cy + dy
+    return xc - spr.cx, spr.ink[1] - spr.cy + dy
+
+
+def intro_pings():
+    """Uma estrela (mais um satélite pequeno nas notas fortes) em cada nota do gancho da introdução.
+    Frase 1 (0, 0.5, 1): esquerda, meio e fim do título, junto com o brilho que varre; frase 2 (2, 2.5, 3):
+    as pontas de 'ARTEC GALVANOTÉCNICA' e o '2026' (com o brilho dele); 'jin-gle all the way' (4-6):
+    título e filetes do ano, já subindo; a última (6.0) no til de 'ã', com o subtítulo."""
+    if 'pings' in _INTRO:
+        return _INTRO['pings']
+    T = intro_text()
+    ti, co, ye = T['title'], T['company'], T['year']
+    yr = (ye.ink[1] + ye.ink[3]) / 2 - ye.cy + INTRO_DY[1]
+
+    def rule_end(side):
+        return ((ye.ink[0] if side < 0 else ye.ink[2]) - ye.cx, yr)
+
+    plan = [  # (ponto, raio, satélite)
+        (ink_top(ti, 0.04, 0), 46, True), (ink_top(ti, 0.50, 0), 40, False), (ink_top(ti, 0.95, 0), 46, True),
+        (ink_top(co, 0.03, INTRO_DY[0]), 32, False), (ink_top(co, 0.97, INTRO_DY[0]), 32, False),
+        (ink_top(ye, 0.50, INTRO_DY[1]), 44, True),
+        (ink_top(ti, 0.28, 0), 40, False), (ink_top(ti, 0.72, 0), 40, False),
+        (rule_end(-1), 30, False), (rule_end(1), 30, False), (ink_top(ti, 0.93, 0), 50, True)]
+    hits = list(GLOCK_HOOK)
+    spots = []
+    for i in range(len(hits)):
+        (x, y), R, sat = plan[i % len(plan)]   # o plano tem uma entrada por nota do gancho atual (11)
+        sp = [(x, y, R)]
+        if sat:
+            sp.append((x + 1.5 * R, y + 1.1 * R, 0.42 * R))
+        spots.append(sp)
+    _INTRO['pings'] = HitSparkles(hits, spots, tau=0.30, gain=1.0, halo=0.22)
+    return _INTRO['pings']
+
+
+INTRO_SPARK = Sparkles((140, 680, 940, 1180), 0.3, 7.4, n=12, seed=5, gain=0.7)
 
 STRIPS = [  # foto, u, v, largura relativa do recorte, lado de entrada, deriva horizontal
-    ('IMG_3249', 0.30, 0.55, 0.52, -1, 0.04),
-    ('IMG_3254', 0.38, 0.40, 0.50, 1, -0.04),
-    ('IMG_3247', 0.58, 0.40, 0.55, -1, 0.03),
+    # janelas conferidas contra caixas de rosto em todo quadro 32.4-35.7 (deriva, empurrão de 5% e pulso de 6%):
+    ('IMG_3238', 0.745, 0.33, 0.50, -1, 0.02),   # a ponta da mesa longa, x 0.49-0.99: as amigas, a loira, o de xadrez
+    ('IMG_3247', 0.4725, 0.40, 0.50, 1, -0.02),  # x 0.22-0.73: entre a moça comendo (fora) e as de óculos (fora)
+    ('IMG_3246', 0.435, 0.40, 0.65, -1, 0.02),   # x 0.11-0.76: do menino de vermelho à de óculos, sem a garçonete
 ]
+STRIP_Y0, STRIP_H, STRIP_GAP = 20, 600, 40
 
 
-def sc_strips(t):
-    frame = warm_bg()
-    uu = seg(t, 32, 36)
-    for i, (nm, u0, v0, wf, d, pan) in enumerate(STRIPS):
-        ti = 32.0 + 0.5 * i
-        if t < ti:
-            continue
-        p = photo(nm)
-        ui = ease_out_back(seg(t, ti, ti + 0.4), 1.15)
-        te = 35.52 + 0.1 * i
-        uo = ease_in(seg(t, te, te + 0.3))
-        xoff = (1 - ui) * d * 1150 - uo * d * 1150
-        y0, hh = 20 + i * 640, 600
-        x0, x1 = int(round(max(xoff, 0))), int(round(min(xoff + W, W)))
-        if x1 - x0 < 2:
-            continue
-        rect = np.array([[xoff, y0], [xoff + W, y0], [xoff + W, y0 + hh], [xoff, y0 + hh]], np.float64)
-        drop_shadow(frame, rect, (0, 14), 26, 0.7)
-        scale = W / (wf * p.w) * (1 + 0.05 * uu)
-        M = affine((W / 2 + xoff, y0 + hh / 2), scale, 0, ((u0 + pan * (uu - 0.5)) * p.w, v0 * p.h))
-        frame[y0:y0 + hh, x0:x1] = p.warp_into(M, x0, y0, x1, y0 + hh)
-        line = np.array([1.0, 0.86, 0.6], np.float32)
-        for yy in (y0, y0 + hh - 3):
-            frame[yy:yy + 3, x0:x1] = frame[yy:yy + 3, x0:x1] * 0.3 + line * 0.7
+def scene_starting(a):
+    return next(s for s in SCENES if s['a'] == a)
+
+
+_SBG = {}
+
+
+def strips_bg(t):
+    """Fundo das faixas: em 32.0 o último quadro de 28-32 desfoca e escurece (0.3 s) e vira o fundo
+    quente até 32.6 (o tempo forte de 32.0 não cai num quadro marrom vazio); a partir de 35.45 o
+    fundo vira o primeiro plano da montagem (estado de 36.0), que as faixas revelam ao sair."""
+    if 'b1' not in _SBG:
+        nm, cx, cy, z = scene_starting(28)['fn'].state(32.0)
+        sharp = shot(photo(nm), cx, cy, z)
+        _SBG['b1'] = blur_fast(sharp, 9) * 0.8
+        _SBG['b2'] = blur_fast(sharp, 24) * 0.42
+        _, nm, cx, cy, z, rot = montage_state(36.0)
+        _SBG['mont'] = shot(photo(nm), cx, cy, z, rot)
+    w = smooth(seg(t, 32.0, 32.6))
+    if w >= 1:
+        frame = warm_bg()
+    else:
+        b = smooth(seg(t, 32.0, 32.3))
+        frame = _SBG['b1'] * ((1 - b) * (1 - w)) + _SBG['b2'] * (b * (1 - w))
+        if w > 0:
+            frame += warm_bg() * w
+    m = smooth(seg(t, 35.45, 35.8))
+    if m > 0:
+        frame *= 1 - m
+        frame += _SBG['mont'] * m
     return frame
 
 
-MONTAGE = [('IMG_3238', 0.24, 0.40, 1.55), ('IMG_3243', 0.77, 0.40, 1.55),
-           ('IMG_3246', 0.60, 0.45, 1.50), ('IMG_3249', 0.40, 0.50, 1.25),
-           ('IMG_3254', 0.37, 0.42, 1.20), ('IMG_3267', 0.30, 0.58, 1.40),
-           ('IMG_3249', 0.80, 0.55, 1.20), ('IMG_3254', 0.17, 0.55, 1.15)]
+def strip_xoff(i, t):
+    """Deslocamento horizontal da faixa i: entra pelo lado d com ease_out_back, sai pelo mesmo lado."""
+    d = STRIPS[i][4]
+    ti = 32.0 + 0.5 * i
+    ui = ease_out_back(seg(t, ti, ti + 0.4), 1.15)
+    te = 35.48 + 0.1 * i  # a última sai inteira em 35.98, antes do corte de 36.0
+    uo = ease_in(seg(t, te, te + 0.3))
+    return (1 - ui) * d * 1150 - uo * d * 1150
 
 
-def sc_montage(t):
-    i = min(7, max(0, int((t - 36) / 0.5)))
+def sc_strips(t):
+    frame = strips_bg(t)
+    uu = seg(t, 32, 36)
+    h = 0.5 / FPS
+    line = np.array([1.0, 0.86, 0.6], np.float32)
+    for i, (nm, u0, v0, wf, d, pan) in enumerate(STRIPS):
+        if t < 32.0 + 0.5 * i:
+            continue
+        p = photo(nm)
+        xoff = strip_xoff(i, t)
+        y0, hh = STRIP_Y0 + i * (STRIP_H + STRIP_GAP), STRIP_H
+        x0, x1 = int(round(max(xoff, 0))), int(round(min(xoff + W, W)))
+        if x1 - x0 < 2:
+            continue
+        tp = 34.0 + 0.5 * i  # pulso no tempo: faixa 0 em 34.0, 1 em 34.5, 2 em 35.0
+        kick = math.exp(-(t - tp) / 0.13) if t >= tp else 0.0
+        rect = np.array([[xoff, y0], [xoff + W, y0], [xoff + W, y0 + hh], [xoff, y0 + hh]], np.float64)
+        drop_shadow(frame, rect, (0, 14), 26, 0.7)
+        scale = W / (wf * p.w) * (1 + 0.05 * uu) * (1 + 0.06 * kick)
+        M = affine((W / 2 + xoff, y0 + hh / 2), scale, 0, ((u0 + pan * (uu - 0.5)) * p.w, v0 * p.h))
+        lay = np.zeros((hh, W, 3), np.float32)
+        alp = np.zeros((hh, W), np.float32)
+        lay[:, x0:x1] = p.warp_into(M, x0, y0, x1, y0 + hh) * (1 + 0.10 * kick)
+        alp[:, x0:x1] = 1.0
+        for yy in (0, hh - 3):
+            lay[yy:yy + 3, x0:x1] = lay[yy:yy + 3, x0:x1] * 0.3 + line * (0.7 + 0.3 * kick)
+        v = abs(strip_xoff(i, t + h) - strip_xoff(i, t - h))  # px por quadro
+        if v > MB_THR:  # borrão de movimento da faixa (cor pré-multiplicada + alfa juntos)
+            lay = tent_blur(lay, MB_K * v, 1)
+            alp = tent_blur(alp, MB_K * v, 1)
+        band = frame[y0:y0 + hh]
+        band *= (1 - alp)[..., None]
+        band += lay
+    return frame
+
+
+MONTAGE = [  # foto, cx, cy, z: recortes fechados novos (nenhum repete um quadro de 8-36), rostos inteiros,
+    # ninguém comendo em destaque, ampliação <= 1.5x (retrato z <= 1.9, paisagem z <= 1.5)
+    ('IMG_3238', 0.2975, 0.36, 1.90),   # 36.0 o casal jovem e os senhores de vermelho (x 0.10-0.50)
+    ('IMG_3249', 0.78, 0.62, 1.35),     # 36.5 o senhor de óculos rindo (x 0.62-0.94)
+    ('IMG_3246', 0.3775, 0.40, 1.90),   # 37.0 a moça de azul rindo (x 0.18-0.575, a de óculos fica fora)
+    ('IMG_3254', 0.71, 0.57, 1.45),     # 37.5 as duas amigas (x 0.565-0.855; o dispenser do banheiro fica na faixa de UI do topo)
+    ('IMG_3249', 0.32, 0.50, 1.50),     # 38.0 a moça de azul e o menino (x 0.18-0.46; o rapaz comendo fica fora)
+    ('IMG_3254', 0.375, 0.36, 1.45),    # 38.5 a mesa dos rapazes, o de verde em pé (x 0.23-0.52)
+]
+HEY = ('IMG_3249', 0.18, 0.60, 1.27)    # 39.0 'HEY!': o brinde de copo erguido, com o menino e o Minion
+HEY_T = 39.0
+
+
+def montage_state(t):
+    """Cortes secos a cada tempo de 36.0 a 38.5; o 'HEY!' de 39.0 segura até 40.0 (sem corte em 39.5).
+    Cada plano entra 16% mais perto e girado 1.5 grau e assenta em 0.35 s; o HEY entra 18% mais
+    perto com ease_out_back (0.28 s) e um tranco de 3 graus; no respiro da bateria (39.5-40.0)
+    um empurrão lento de 5%."""
+    if t >= HEY_T:
+        nm, cx, cy, z = HEY
+        tau = t - HEY_T
+        ub = ease_out_back(seg(tau, 0, 0.28), 1.7)
+        zz = z * (1 + 0.18 * (1 - ub)) * (1 + 0.05 * smooth(seg(t, 39.5, 40.0)))
+        rot = -3.0 * (1 - ub)
+        return 6, nm, cx, cy, zz, rot
+    k = math.floor((t - 36) / 0.5)  # chave do plano (sem limitar: o corte não é borrado)
+    i = min(5, max(0, k))
     nm, cx, cy, z = MONTAGE[i]
     tau = t - (36 + 0.5 * i)
     zz = z * (1 + 0.12 * (1 - ease_out(seg(tau, 0, 0.35))))
-    if i == 7:
-        zz *= 1 + 0.06 * seg(tau, 0, 0.8)
     rf = 1 - ease_out(seg(tau, 0, 0.3))
     rot = (1.5 if i % 2 else -1.5) * rf
     zz *= 1 + 0.04 * rf
-    return shot(photo(nm), cx, cy, zz, rot)
+    return k, nm, cx, cy, zz, rot
 
 
-FILM = [('IMG_3238', 0.36), ('IMG_3254', None), ('IMG_3246', 0.42), ('IMG_3249', None),
-        ('IMG_3243', 0.36), ('IMG_3255', None), ('IMG_3247', 0.42)]
-FILM_SW, FILM_FW, FILM_FH, FILM_PITCH, FILM_Y0 = 860, 720, 540, 600, 300
+_SEPIA = np.array([1.08, 0.92, 0.72], np.float32)
+
+
+def sc_montage(t):
+    img = moving_shot(montage_state, t)
+    k = smooth(seg(t, 39.5, 40.0))
+    if k > 0:  # respiro antes do intervalo: escurece 12% e sangra para o sépia do filme de 40-48
+        gray = img @ np.array([0.299, 0.587, 0.114], np.float32)
+        img = img * (1 - 0.12 * k)
+        img *= 1 - 0.32 * k
+        img += gray[..., None] * (_SEPIA * (0.32 * k * (1 - 0.12 * k)))
+    return img
+
+
+LEADER = 'LEADER'
+FILM = [  # (foto, recorte). recorte: None = paisagem inteira (4:3); float vc = retrato na largura toda, centro
+    # vertical vc; (cx, cy, wf) = recorte 4:3 de largura wf (fração da foto) centrado em (cx, cy).
+    # Ordem/posição conferidas contra caixas de rosto (tools/filmsim.py do WP4): com FILM_Y0 = 475 e o
+    # movimento de film_yc(), 'Momentos assim...' (y 300) passa pela ponta escura do rolo de 41.5 a 46.0 e
+    # 'ficam pra sempre.' (y 1440) pela metade de baixo (mesa, sem rostos) de IMG_3243 e pela emenda escura
+    # de 44.5 a 47.2; só toca rostos enquanto some (alfa < 0.56). Em 48.0 o centro da tela está no meio de
+    # IMG_3238 (fileira de rostos): o zoom de 47-48 entra nas pessoas.
+    (LEADER, None),                       # ponta do rolo
+    ('IMG_3255', (0.47, 0.56, 0.86)),     # y 0.13-0.99: a placa TOALETES (y < 0.11) fica fora
+    ('IMG_3243', 0.43),                   # y 0.15-0.71: TOALETES fora; metade de baixo = mesa e pratos
+    (LEADER, None),                       # emenda escura sob 'ficam pra sempre.'
+    ('IMG_3238', (0.47, 0.32, 0.90)),     # x 0.02-0.92, y 0.07-0.57: alvo do zoom de 48.0 (TOALETES fora)
+    ('IMG_3246', 0.42),
+    ('IMG_3259', 0.47),                   # a placa do restaurante
+    ('IMG_3254', (0.45, 0.55, 0.88)),     # y 0.11-0.99: TOALETES fora
+]
+FILM_SW, FILM_FW, FILM_FH, FILM_PITCH, FILM_Y0 = 860, 720, 540, 600, 475
+FILM_V0, FILM_VMAX = 150.0, 1000.0            # rolagem (px da fita/s): 150 até 44.0, chega a 1000 em 48.0
+FILM_C = (FILM_VMAX - FILM_V0) / 48.0         # cúbico: v(u) = 150 + 3 C u^2, u = t - 44 em [0, 4]
 _FILM = {}
+
+
+def film_crop(p, crop):
+    """Recorte 4:3 da foto para um fotograma do filme (ver FILM)."""
+    src = p.levels[0][1]
+    if crop is None:
+        return src
+    if isinstance(crop, tuple):
+        cx, cy, wf = crop
+        cw = int(round(wf * p.w))
+        ch = int(round(cw * 3 / 4))
+    else:
+        cx, cy = 0.5, crop
+        cw, ch = p.w, int(p.w * 3 / 4)
+    xa = int(clamp(round(cx * p.w - cw / 2), 0, p.w - cw))
+    ya = int(clamp(round(cy * p.h - ch / 2), 0, p.h - ch))
+    return src[ya:ya + ch, xa:xa + cw]
+
+
+def film_leader():
+    """Fotograma de ponta/emenda: preto quente com grão leve, um filete creme fino por dentro e marcas
+    de canto. Escuro de propósito: as legendas do intervalo passam por cima dele."""
+    rng = np.random.default_rng(7)
+    img = np.empty((FILM_FH, FILM_FW, 3), np.float32)
+    img[:] = (31, 27, 23)
+    img += cv2.GaussianBlur(rng.normal(0, 4.0, (FILM_FH, FILM_FW)).astype(np.float32), (0, 0), 0.8)[..., None]
+    yy, xx = np.mgrid[0:FILM_FH, 0:FILM_FW].astype(np.float32)
+    r = ((xx / FILM_FW - 0.5) ** 2 + (yy / FILM_FH - 0.5) ** 2) * 2
+    img *= (1 - 0.30 * r ** 1.5)[..., None]
+    line = np.zeros((FILM_FH, FILM_FW), np.float32)
+    cv2.rectangle(line, (18, 18), (FILM_FW - 19, FILM_FH - 19), 1.0, 2, cv2.LINE_AA)
+    for (x, y, dx, dy) in ((34, 34, 1, 1), (FILM_FW - 35, 34, -1, 1), (34, FILM_FH - 35, 1, -1),
+                           (FILM_FW - 35, FILM_FH - 35, -1, -1)):
+        cv2.line(line, (x, y), (x + 26 * dx, y), 1.0, 2, cv2.LINE_AA)
+        cv2.line(line, (x, y), (x, y + 26 * dy), 1.0, 2, cv2.LINE_AA)
+    img += line[..., None] * (np.array([238, 222, 190], np.float32) - img) * 0.22
+    return img
 
 
 def film_strip():
@@ -920,23 +1752,17 @@ def film_strip():
         for x in (20, FILM_SW - 20 - 26):
             cv2.rectangle(rgba, (x, y + 12), (x + 26, y + 46), (0, 0, 0, 0), -1)
     mx = (FILM_SW - FILM_FW) // 2
-    for i, (nm, vc) in enumerate(FILM):
-        p = photo(nm)
-        src = p.levels[0][1]
-        if vc is None:
-            crop = src
+    yy, xx = np.mgrid[0:FILM_FH, 0:FILM_FW].astype(np.float32)
+    vig = (1 - 0.35 * (((xx / FILM_FW - 0.5) ** 2 + (yy / FILM_FH - 0.5) ** 2) * 2) ** 1.5)[..., None]
+    for i, (nm, crop) in enumerate(FILM):
+        if nm == LEADER:
+            img = film_leader()
         else:
-            ch = int(p.w * 3 / 4)
-            yc = int(vc * p.h)
-            ya = clamp(yc - ch // 2, 0, p.h - ch)
-            crop = src[int(ya):int(ya) + ch]
-        img = cv2.resize(crop, (FILM_FW, FILM_FH), interpolation=cv2.INTER_AREA).astype(np.float32)
-        gray = img @ np.array([0.299, 0.587, 0.114], np.float32)
-        sep = gray[..., None] * np.array([1.08, 0.92, 0.72], np.float32)
-        img = img * 0.72 + sep * 0.28
-        yy, xx = np.mgrid[0:FILM_FH, 0:FILM_FW].astype(np.float32)
-        r = ((xx / FILM_FW - 0.5) ** 2 + (yy / FILM_FH - 0.5) ** 2) * 2
-        img *= (1 - 0.35 * r ** 1.5)[..., None]
+            img = cv2.resize(film_crop(photo(nm), crop), (FILM_FW, FILM_FH),
+                             interpolation=cv2.INTER_AREA).astype(np.float32)
+            gray = img @ np.array([0.299, 0.587, 0.114], np.float32)
+            sep = gray[..., None] * np.array([1.08, 0.92, 0.72], np.float32)
+            img = (img * 0.72 + sep * 0.28) * vig
         y0 = FILM_Y0 + i * FILM_PITCH
         rgba[y0:y0 + FILM_FH, mx:mx + FILM_FW, :3] = np.clip(img, 0, 255).astype(np.uint8)
         rgba[y0:y0 + FILM_FH, mx:mx + FILM_FW, 3] = 255
@@ -944,36 +1770,82 @@ def film_strip():
     return rgba
 
 
+def film_yc(t):
+    """Posição da fita (y da fita no centro da tela). 40-44: 150 px/s constantes (a calma do intervalo);
+    44-48: posição cúbica 150u + C u^3, velocidade 150 -> 1000 px/s e aceleração nula em 44.0 (sem tranco).
+    Em 48.0: yc = 1440 + 600 + 64 C = 3173; com zoom 1.3 o canto mais distante da tela mostra a fita até
+    y ~4020, antes do fim do último fotograma (FILM_Y0 + 7*600 + 540 = 5215) e da fita (5775)."""
+    if t <= 44.0:
+        return 840.0 + FILM_V0 * (t - 40.0)
+    u = min(t, 48.0) - 44.0
+    return 840.0 + 4 * FILM_V0 + FILM_V0 * u + FILM_C * u ** 3
+
+
+def film_zoom(t):
+    """Zoom da fita: pulso de 1.5% no bumbo (semínimas 44-46, colcheias 46-47.5) e o mergulho de 30%
+    que começa no E7 (47.0)."""
+    z = 1 + 0.3 * ease_in(seg(t, 47.0, 48.0))
+    if 44.0 <= t < 47.5:
+        beat = 0.5 if t < 46.0 else 0.25
+        z *= 1 + 0.015 * math.exp(-((t - 44.0) % beat) / 0.08)
+    return z
+
+
+def film_M(t):
+    return affine((W / 2, H / 2), film_zoom(t), -6, (FILM_SW / 2, film_yc(t)))
+
+
+FILM_MB = 1.0  # borrão: triângulo de base 1.0x o deslocamento por quadro (= caixa de ~0.7x em variância)
+
+
 def sc_film(t):
     frame = warm_bg()
     strip = film_strip()
-    zoom = 1 + 0.3 * ease_in(seg(t, 47.1, 48.0))
-    yc = 840 + (t - 40) * 228
-    M = affine((W / 2, H / 2), zoom, -6, (FILM_SW / 2, yc))
+    M = film_M(t)
     shadow_pts = rect_pts(M, 0, 0, FILM_SW, strip.shape[0])
     drop_shadow(frame, shadow_pts, (0, 0), 40, 0.75)
     wr = cv2.warpAffine(strip, M, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT,
                         borderValue=(0, 0, 0, 0)).astype(np.float32) * (1 / 255)
     a = wr[..., 3:4]
     frame = frame * (1 - a) + wr[..., :3] * a
-    frame *= 1 + 0.03 * math.sin(t * 31) * math.sin(t * 17.3)
-    return zoom_blur(frame, 0.2 * ease_in(seg(t, 47.45, 48.0)))
+    frame *= (1 + 0.03 * math.sin(t * 31) * math.sin(t * 17.3)) * lerp(0.88, 1.05, seg(t, 44.0, 48.0) ** 2)
+    # borrão de movimento pelo deslocamento real da fita em um quadro (rolagem + pulsos + zoom): sem ele as
+    # perfurações (passo de 62 px) 'andam para trás' quando a fita passa de ~30 px por quadro
+    h = 0.5 / FPS
+    frame = cam_motion_blur(frame, film_M(t - h), film_M(t + h), FILM_MB, 3.0)
+    return zoom_blur(frame, 0.2 * ease_in(seg(t, 47.5, 48.0)))
 
 
-# colagem de polaroids: (foto, x, y, rotação, largura da foto, momento de pouso, vetor de entrada)
+# 48-52: a foto do grupo (IMG_3267). Mesmo enquadramento final no pan e no início da colagem (sem salto em 52.0)
+GROUP_C0, GROUP_C1 = (0.20, 0.60, 1.25), (0.80, 0.60, 1.25)   # olhos no terço de cima; 0.20/0.80 (não 0.24/0.76): pontas sem rosto cortado e tempo de tela 0.9-1.7 s por pessoa
+
+# colagem de polaroids: (foto, recorte (u0, v0, u1, v1) ou None, x, y, rotação, largura da foto, pouso, vetor
+# de entrada). Ordem = ordem de pouso e de desenho. IMG_3267 vira a própria polaroide (52.0-53.0); as outras
+# pousam a cada 0.5 s de 53.0 a 56.5, alternando metade de baixo / metade de cima (a de baixo nunca fica vazia);
+# a principal (IMG_3272) pousa em 58.5. Pares quase iguais com recortes diferentes: 3238 = lado esquerdo da
+# mesa longa, 3243 = lado direito; 3254 = a mesa dos rapazes, 3255 = as duas amigas; 3246 = a mesa (boné,
+# camisa vermelha, de azul, de óculos), 3247 = o salão ao fundo (luminárias, quadros, mesas).
 SLOTS = [
-    ('IMG_3267', 330, 300, -7, 500, 54.0, (0, 0)),
-    ('IMG_3238', 845, 330, 6, 330, 54.5, (700, -500)),
-    ('IMG_3254', 255, 760, 5, 450, 55.0, (-800, 0)),
-    ('IMG_3243', 865, 830, -5, 320, 55.5, (800, 100)),
-    ('IMG_3249', 300, 1215, -6, 460, 56.0, (-800, 200)),
-    ('IMG_3246', 840, 1290, 7, 320, 56.5, (800, -100)),
-    ('IMG_3255', 575, 1600, 3, 470, 57.0, (0, 900)),
-    ('IMG_3247', 190, 1625, -8, 290, 57.5, (-700, 600)),
-    ('IMG_3259', 895, 1655, 9, 270, 58.0, (700, 600)),
-    ('IMG_3272', 540, 900, -3, 470, 58.5, (0, -1300)),
+    ('IMG_3267', None, 330, 330, -7, 490, 53.0, (0, 0)),                          # alto, esquerda
+    ('IMG_3249', None, 290, 1215, -6, 450, 53.0, (-700, 200)),                    # baixo, esquerda
+    ('IMG_3243', (0.43, 0.20, 0.93, 0.62), 860, 815, -5, 330, 53.5, (850, 50)),    # meio, direita
+    ('IMG_3246', (0.10, 0.24, 0.74, 0.62), 815, 1250, 7, 420, 54.0, (850, 150)),   # baixo, direita
+    ('IMG_3254', (0.0, 0.15, 0.56, 0.76), 240, 770, 5, 420, 54.5, (-850, -100)),   # meio, esquerda
+    ('IMG_3255', (0.52, 0.33, 0.93, 0.82), 560, 1600, 3, 400, 55.0, (0, 950)),     # pé, centro
+    ('IMG_3238', (0.02, 0.20, 0.53, 0.62), 840, 345, 6, 340, 55.5, (750, -600)),   # alto, direita
+    ('IMG_3247', (0.05, 0.10, 0.70, 0.42), 185, 1640, -8, 360, 56.0, (-800, 650)),  # pé, esquerda
+    ('IMG_3259', (0.0, 0.12, 1.0, 0.68), 895, 1660, 9, 330, 56.5, (750, 650)),     # pé, direita
+    ('IMG_3272', None, 540, 880, -3, 470, 58.5, (0, -1450)),                       # a principal, no centro
 ]
 PAPER = (0.975, 0.962, 0.935)
+GROUP_END = 53.0                                # IMG_3267: 52.0 -> 53.0 de tela cheia a polaroide
+FLIGHT = {1: 0.58}                              # duração do voo (s), padrão 0.42: a primeira de baixo entra
+                                                # pela borda já em 52.42, enquanto a do grupo ainda encolhe
+STABS = (64.0, 65.0, 66.0, 67.0)               # 'one / horse / o- / pen'
+
+
+def slot_photo(i):
+    return photo(SLOTS[i][0], SLOTS[i][1])
 
 
 def polaroid_rect(p):
@@ -982,81 +1854,260 @@ def polaroid_rect(p):
     return -s, -s, p.w + s, p.h + b
 
 
+def outro_u(t):
+    """Escada de 64-68 (0 = colagem, 1 = enquadramento do cartão final): um degrau por ataque (ease_out_back
+    em 0.3 s) e a corrida final com ease_in de 67.3 a 68.0, que chega exatamente a 1 em 68.0.
+    u = 0.21 em 64.2, 0.40 em 65.3, 0.60 em 66.3, 0.75 em 67.3."""
+    def E(t0):
+        return ease_out_back(seg(t, t0, t0 + 0.30), 1.2)
+    return (0.20 * E(64.0) + 0.20 * E(65.0) + 0.20 * E(66.0) + 0.15 * E(67.0)
+            + 0.25 * ease_in(seg(t, 67.30, 68.0)))
+
+
 def collage_cam(t):
+    """Câmera da colagem. Pulso no bumbo de 52 a 64, mais forte nos tempos 1 e 3 (1.6%) que nos 2 e 4 (0.9%),
+    empurrão lento de 3% (54-64) e soco de 2% no prato de 56.0. Em 64-68: zoom em escada para dentro da
+    polaroide principal (outro_u), com tranco alternado de rotação de +-1.5 grau em cada ataque e tremor de
+    2-3 px crescendo no rufo de 67-68; em 68.0 a foto está exatamente como no cartão final (largura da tela,
+    centrada, sem rotação)."""
     s0 = 1 + 0.03 * smooth(seg(t, 54, 64))
-    if 54.0 <= t < 64.0:
-        s0 *= 1 + 0.014 * pulse_any(t, 54.0)
+    if 52.0 <= t < 64.0:
+        bi = int((t - 52.0) / BEAT)
+        s0 *= 1 + (0.016 if bi % 2 == 0 else 0.009) * pulse_any(t, 52.0)
+    if 56.0 <= t < 58.0:
+        s0 *= 1 + 0.02 * math.exp(-(t - 56.0) / 0.15)
     C0 = affine((W / 2, H / 2), s0, 0, (W / 2, H / 2))
     if t < 64:
         return C0
-    nm, hx, hy, hrot, hw, _, _ = SLOTS[-1]
-    p = photo(nm)
+    _, _, hx, hy, hrot, hw, _, _ = SLOTS[-1]
+    p = slot_photo(len(SLOTS) - 1)
     hs = hw / p.w
-    s0e = 1.03
     hp = apply_pt(C0, (hx, hy))
-    u = seg(t, 64, 68) ** 1.6
-    kend = (W / p.w) / (hs * s0e)
+    u = outro_u(t)
+    kend = (W / p.w) / (hs * s0)
     k = kend ** u
-    pos = (lerp(hp[0], W / 2, u), lerp(hp[1], H / 2, u))
-    Z = affine(pos, k, -hrot * u, hp)
+    kick = sum((1.5 if j % 2 else -1.5) * math.exp(-(t - tj) / 0.12) for j, tj in enumerate(STABS) if t >= tj)
+    sh = 2.5 * seg(t, 67.0, 68.0)  # tremor do rufo (determinístico, ~12 Hz)
+    pos = (lerp(hp[0], W / 2, u) + sh * math.sin(t * 77.0 + 0.4), lerp(hp[1], H / 2, u) + sh * math.sin(t * 91.0 + 2.1))
+    Z = affine(pos, k, -hrot * u + kick, hp)
     return compose(Z, C0)
 
 
 def element_state(i, t):
-    nm, x, y, rot, pw, tl, vec = SLOTS[i]
-    p = photo(nm)
+    """(M foto->colagem, papel 0..1) do elemento i no instante t, ou None antes de entrar."""
+    nm, crop, x, y, rot, pw, tl, vec = SLOTS[i]
+    p = slot_photo(i)
     ss = pw / p.w
-    if nm == 'IMG_3267':
-        if t < 53.1:
-            u = ease_in_out(seg(t, 52, 53.1))
-            anc = (lerp(0.78, 0.5, u) * p.w, 0.5 * p.h)
-            sc = math.exp(lerp(math.log(p.cover), math.log(W / p.w), u))
-            return affine((W / 2, H / 2), sc, 0, anc), 0.0, 1.0
-        u = ease_in_out(seg(t, 53.1, 54.0))
-        sc = math.exp(lerp(math.log(W / p.w), math.log(ss), u))
-        M = affine((lerp(W / 2, x, u), lerp(H / 2, y, u)), sc, lerp(0, rot, u), (p.w / 2, p.h / 2))
-        return M, smooth(seg(t, 53.0, 53.6)), 1.0
-    if t < tl - 0.42:
+    if i == 0:
+        # IMG_3267 vira a sua polaroide num movimento só: em 52.0 é exatamente o último quadro do pan de
+        # 48-52 (GROUP_C1); a escala vai em linha reta (log) de 1.25x a cobertura até a polaroide, o ponto
+        # ancorado vai de (0.76, 0.60) ao centro e o papel já está lá desde 52.0 (sem faixas pretas)
+        cx, cy, z = GROUP_C1
+        u = smooth(seg(t, 52.0, GROUP_END))
+        sc = math.exp(lerp(math.log(p.cover * z), math.log(ss), u))
+        anc = (lerp(cx, 0.5, u) * p.w, lerp(cy, 0.5, u) * p.h)
+        return affine((lerp(W / 2, x, u), lerp(H / 2, y, u)), sc, lerp(0, rot, u), anc), 1.0
+    fd = FLIGHT.get(i, 0.42)
+    if t < tl - fd:
         return None
-    u = seg(t, tl - 0.42, tl)
+    u = seg(t, tl - fd, tl)
     uo = ease_out(u)
     sc = ss * lerp(1.35, 1.0, ease_out_back(u, 1.3))
     spin = 18 if i % 2 else -18
     M = affine((x + vec[0] * (1 - uo), y + vec[1] * (1 - uo)), sc, rot + spin * (1 - uo), (p.w / 2, p.h / 2))
-    return M, 1.0, smooth(seg(t, tl - 0.42, tl - 0.22))
+    return M, 1.0
+
+
+def _clip_box(pts, tw, th, pad):
+    return (max(int(math.floor(pts[:, 0].min())) - pad, 0), max(int(math.floor(pts[:, 1].min())) - pad, 0),
+            min(int(math.ceil(pts[:, 0].max())) + pad, tw), min(int(math.ceil(pts[:, 1].max())) + pad, th))
+
+
+def polaroid_paint(cv, al, p, M, border=1.0):
+    """Sombra + papel + foto de uma polaroide em `cv` (H x W x 3, coords de cv; M foto->cv). al: None (cv é o
+    próprio quadro) ou a cobertura de uma camada pré-multiplicada (cv começa preto e al zero)."""
+    th, tw = cv.shape[:2]
+    outer = rect_pts(M, *polaroid_rect(p))
+
+    def over(pts, col, k, img=None):
+        x0, y0, x1, y1 = _clip_box(pts, tw, th, 2)
+        if x1 <= x0 or y1 <= y0:
+            return
+        m = poly_mask(pts, x0, y0, x1 - x0, y1 - y0) * k
+        roi = cv[y0:y1, x0:x1]
+        src = p.warp_into(M, x0, y0, x1, y1) if img else np.asarray(col, np.float32)
+        roi += (src - roi) * m[..., None]
+        if al is not None:
+            a = al[y0:y1, x0:x1]
+            a += (1 - a) * m
+
+    if border > 0:  # sombra (como drop_shadow, em 1/4 da resolução)
+        q = outer + np.array((10, 18), np.float64)
+        x0, y0, x1, y1 = _clip_box(q, tw, th, 76)
+        if x1 - x0 >= 8 and y1 - y0 >= 8:
+            sw, shh = max(2, (x1 - x0) // 4), max(2, (y1 - y0) // 4)
+            m = np.zeros((shh, sw), np.float32)
+            cv2.fillConvexPoly(m, np.round(((q - [x0, y0]) / 4) * 16).astype(np.int32), 1.0, lineType=cv2.LINE_AA, shift=4)
+            m = cv2.resize(cv2.GaussianBlur(m, (0, 0), 6.0), (x1 - x0, y1 - y0), interpolation=cv2.INTER_LINEAR)
+            m *= 0.55 * border
+            cv[y0:y1, x0:x1] *= (1 - m)[..., None]
+            if al is not None:
+                a = al[y0:y1, x0:x1]
+                a += (1 - a) * m
+        over(outer, PAPER, border)
+        over(rect_pts(M, -2, -2, p.w + 2, p.h + 2), (0.82, 0.80, 0.76), border)
+    over(rect_pts(M, 0, 0, p.w, p.h), None, 1.0, img=True)
+
+
+def draw_polaroid(frame, p, M, border, vel):
+    """Polaroide no quadro. vel = deslocamento do centro em px por quadro: acima de MB_THR ela vai para uma
+    camada própria (pré-multiplicada) com borrão triangular de MB_K x o deslocamento, em x e em y (o voo
+    de entrada passa de 200 px por quadro; opaca e sem borrão ela 'pularia')."""
+    vx, vy = abs(vel[0]), abs(vel[1])
+    if math.hypot(vx, vy) <= MB_THR:
+        polaroid_paint(frame, None, p, M, border)
+        return
+    kx, ky = MB_K * vx, MB_K * vy
+    outer = rect_pts(M, *polaroid_rect(p))
+    x0, y0, x1, y1 = bbox(outer, 0)
+    x0, x1 = max(x0 - 90 - int(kx), 0), min(x1 + 90 + int(kx), W)
+    y0, y1 = max(y0 - 90 - int(ky), 0), min(y1 + 90 + int(ky), H)
+    if x1 - x0 < 4 or y1 - y0 < 4:
+        return
+    lay = np.zeros((y1 - y0, x1 - x0, 3), np.float32)
+    al = np.zeros((y1 - y0, x1 - x0), np.float32)
+    polaroid_paint(lay, al, p, compose(np.array([[1, 0, -x0], [0, 1, -y0]], np.float64), M), border)
+    lay, al = tent_blur(tent_blur(lay, kx, 1), ky, 0), tent_blur(tent_blur(al, kx, 1), ky, 0)
+    roi = frame[y0:y1, x0:x1]
+    roi *= (1 - al)[..., None]
+    roi += lay
 
 
 def sc_collage(t):
-    p67 = photo('IMG_3267')
     C = collage_cam(t)
-    bg = p67.bg(0.42)
+    frame = warm_bg()
     if abs(C[0, 0] - 1) > 1e-4 or abs(C[0, 2]) > 0.5 or abs(C[0, 1]) > 1e-5:
-        bg = cv2.warpAffine(bg, C, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
-    frame = bg
+        frame = cv2.warpAffine(frame, C, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)  # nunca espelhar
+    h = 0.5 / FPS
+    C0, C1 = collage_cam(t - h), collage_cam(t + h)
     for i in range(len(SLOTS)):
         st = element_state(i, t)
         if st is None:
             continue
-        Me, border, op = st
-        p = photo(SLOTS[i][0])
+        Me, border = st
+        p = slot_photo(i)
         M = compose(C, Me)
-        if border > 0:
-            outer = rect_pts(M, *polaroid_rect(p))
-            drop_shadow(frame, outer, (10, 18), 24, 0.55 * border * op)
-            fill_poly(frame, outer, PAPER, border * op)
-            inner = rect_pts(M, -2, -2, p.w + 2, p.h + 2)
-            fill_poly(frame, inner, (0.82, 0.80, 0.76), border * op)
-        draw_photo(frame, p, M, op)
+        if i == 0 and t < GROUP_END:
+            # a foto do grupo encolhendo: borrão radial em torno do ponto fixo do movimento entre t -+ 1/2 quadro
+            # (aplicado antes das outras polaroides, então só pega ela e o fundo liso)
+            draw_polaroid(frame, p, M, border, (0, 0))
+            A0, A1 = element_state(0, t - h)[0], element_state(0, t + h)[0]
+            F = compose(A1, cv2.invertAffineTransform(A0))
+            r = math.sqrt(abs(F[0, 0] * F[1, 1] - F[0, 1] * F[1, 0]))
+            if abs(r - 1) > 0.004:
+                c = np.linalg.solve(np.eye(2) - F[:, :2], F[:, 2])
+                c = apply_pt(C, (float(c[0]), float(c[1])))
+                frame = radial_blur(frame, r ** (-MB_K / 2), r ** (MB_K / 2), center=c, tent=True)
+            continue
+        e0, e1 = element_state(i, t - h), element_state(i, t + h)
+        vel = (0.0, 0.0)
+        if e0 is not None and e1 is not None:
+            cpt = (p.w / 2, p.h / 2)
+            a, b = apply_pt(compose(C0, e0[0]), cpt), apply_pt(compose(C1, e1[0]), cpt)
+            ca, cb = apply_pt(C0, apply_pt(Me, cpt)), apply_pt(C1, apply_pt(Me, cpt))  # parte da câmera: borrão global
+            vel = ((b[0] - a[0]) - (cb[0] - ca[0]), (b[1] - a[1]) - (cb[1] - ca[1]))
+        draw_polaroid(frame, p, M, border, vel)
+    frame = cam_motion_blur(frame, C0, C1)  # borrão da câmera (pulsos, soco de 56.0, escada e corrida de 64-68)
+    if t >= 64.0:  # chute de zoom blur curto em cada ataque, centrado na polaroide principal
+        for s_ in STABS:
+            if s_ <= t < s_ + 0.35:
+                _, _, hx, hy, _, _, _, _ = SLOTS[-1]
+                frame = zoom_blur(frame, 0.035 * math.exp(-(t - s_) / 0.09), apply_pt(C, (hx, hy)))
     return frame
 
 
+def _end_top():
+    """Escurecimento do alto do cartão final: 0.80 até y 600 (bloco de texto sobre o tijolo), cai suave a 0 em
+    y 770, logo acima das cabeças (a mais alta em ~750 com a foto na largura da tela)."""
+    y = _RAMP[:H]
+    u = np.clip((y - 600) / 170.0, 0, 1)
+    return (0.80 * (1 - u * u * (3 - 2 * u)))[:, None, None].astype(np.float32)
+
+
+END_TOP = _end_top()
+_GLOCK_STAR = {}
+
+
+def caption_named(text):
+    c = next(c for c in CAPTIONS if getattr(c, 'text', None) == text)
+    c.build()
+    return c
+
+
+def glock_run_stars():
+    """A escala do glock no 'SLEIGH!' (GLOCK_RUN_T, fusas de 68.0 a 68.31, lidas do MIDI): seis estrelas acendem
+    da esquerda para a direita na borda de cima das letras de 'Até a próxima!', marcando o caminho que o título
+    escreve logo depois (68.35-69.3). Desenhadas DEPOIS do flash de 68.0 (render_float), senão somem nele."""
+    if 'run' not in _GLOCK_STAR:
+        cap = caption_named('Até a próxima!')
+        n = len(GLOCK_RUN_T)
+        spots = []
+        for i in range(n):
+            x, y = ink_top(cap.spr, 0.05 + 0.90 * i / max(1, n - 1), 0)
+            spots.append([(W / 2 + x, cap.y + y, 48 - 3 * i)])
+        _GLOCK_STAR['run'] = HitSparkles(GLOCK_RUN_T, spots, tau=0.38, gain=1.0, halo=0.2)
+    return _GLOCK_STAR['run']
+
+
+def chorus_stars():
+    """Estrelinhas nos 'jin-gle bells' do trompete (JINGLE_HITS). Refrão 1: na ponta da caneta de 'Um brinde'
+    enquanto ele se escreve (24.0/24.5/25.0 seguem a borda do reveal), nas pontas de 'À AMIZADE' (26.0/26.5) e
+    no 'b' (27.0). Refrão 2 (48-51, a foto do grupo sem legenda): pares nos cantos de cima, sobre o tijolo,
+    acima das cabeças (y < 480; os rostos ficam em y > 560)."""
+    if 'chorus' in _GLOCK_STAR:
+        return _GLOCK_STAR['chorus']
+    ub, am = caption_named('Um brinde'), caption_named('À AMIZADE')
+
+    def on(cap, f, R, sat=False):
+        x, y = ink_top(cap.spr, f, 0)
+        s = [(W / 2 + x, cap.y + y, R)]
+        if sat:
+            s.append((W / 2 + x + 1.5 * R, cap.y + y + 1.1 * R, 0.42 * R))
+        return s
+
+    def end(cap, side, R):
+        s = cap.spr
+        x = (s.ink[0] if side < 0 else s.ink[2]) - s.cx + side * 34
+        return [(W / 2 + x, cap.y, R)]
+
+    c1 = [on(ub, 0.03, 40), on(ub, 0.27, 36), on(ub, 0.90, 40, True),
+          end(am, -1, 32), end(am, 1, 32), on(ub, 0.42, 44, True)]
+    c2 = [[(165, 300, 38), (240, 358, 16)], [(915, 335, 36)], [(250, 430, 30), (182, 474, 14)],
+          [(845, 262, 38), (925, 310, 16)], [(150, 400, 32)], [(925, 445, 36), (850, 482, 15)]]
+    spots = []
+    for h in JINGLE_HITS:
+        lst, j = (c1, [24.0, 24.5, 25.0, 26.0, 26.5, 27.0]) if h < 40 else (c2, [48.0, 48.5, 49.0, 50.0, 50.5, 51.0])
+        i = min(range(len(j)), key=lambda k: abs(j[k] - h))
+        spots.append(lst[i])
+    _GLOCK_STAR['chorus'] = HitSparkles(JINGLE_HITS, spots, tau=0.26, gain=0.95, halo=0.18)
+    return _GLOCK_STAR['chorus']
+
+
 def sc_final(t):
+    """Cartão final: IMG_3272 na largura da tela (esfumada só em cima e embaixo: as pessoas das pontas não
+    somem), alto escurecido para o bloco de texto, base escura e vazia. As seis estrelas da escala do glock
+    (glock_run_stars) são desenhadas por render_float, depois do flash."""
     p = photo('IMG_3272')
     zf = (W / p.w) / p.cover
     z = zf * (1 + 0.045 * ease_out(seg(t, 68, 74)))
-    img = shot(p, 0.5, 0.5, z, dark=0.7, shadow=False, feather=200, clampit=False)
-    img *= 1 - 0.62 * TOPG
+    img = shot(p, 0.5, 0.5, z, dark=0.7, shadow=False, feather=200, clampit=False, feather_x=False)
+    img *= 1 - END_TOP * (0.55 + 0.45 * smooth(seg(t, 68.0, 68.6)))
     img *= 1 - 0.55 * BOTG
+    # rima com o foco da abertura: o grupo desfoca antes do loop, então a fusão no quadro 0 (letreiro
+    # desfocado + título) é entre dois fundos lisos e o título novo não passa nítido por cima dos rostos
+    foc = smooth(seg(t, 71.5, 73.0))
+    if foc > 0.01:
+        img = blur_fast(img, 30 * foc)
     FINAL_SPARK.draw(img, t)
     return img
 
@@ -1064,40 +2115,81 @@ def sc_final(t):
 FINAL_SPARK = Sparkles((120, 250, 960, 600), 68.4, 74.0, n=16, seed=9)
 HERO_SPARK = Sparkles((280, 500, 800, 1300), 58.5, 63.8, n=12, seed=21, size=(10, 26))
 
-SCENES = [
+SCENES = [  # whip='auto'|+1|-1: a entrada desta cena é um whip-pan a partir da anterior (ver whip_pan)
     dict(a=0, b=8, fn=sc_intro),
-    dict(a=8, b=12, fn=pan_scene('IMG_3238', 8, 12, (0.36, 0.5, 1.12), (0.64, 0.5, 1.06),
-                                 fin=('zoom', 0.35, 0.14), fout=('whip', 0.16, 1.0))),
-    dict(a=12, b=16, fn=pan_scene('IMG_3243', 12, 16, (0.75, 0.42, 1.55), (0.70, 0.45, 1.25),
-                                  fin=('whip', 0.16, 1.0), fout=('zoom', 0.22, 0.14))),
-    dict(a=16, b=20, fn=pan_scene('IMG_3246', 16, 20, (0.60, 0.42, 1.30), (0.50, 0.48, 1.03),
-                                  fin=('zoom', 0.25, 0.14), fout=('whip', 0.16, -1.0))),
-    dict(a=20, b=24, fn=pan_scene('IMG_3255', 20, 24, (0.725, 0.49, 1.40), (0.74, 0.48, 1.55),
-                                  fin=('whip', 0.16, -1.0),
-                                           punches=[(22, .03), (22.5, .035), (23, .045), (23.5, .055)],
-                                           rush=(23.55, 0.16), fout=('zoom', 0.3, 0.18))),
-    dict(a=24, b=28, fn=pan_scene('IMG_3249', 24, 28, (0.22, 0.5, 1.03), (0.78, 0.5, 1.03),
-                                  fin=('zoom', 0.35, 0.16), fout=('whip', 0.16, 1.0), pulse_on=True)),
-    dict(a=28, b=32, fn=pan_scene('IMG_3254', 28, 32, (0.38, 0.5, 1.04), (0.21, 0.5, 1.04),
-                                  fin=('whip', 0.16, 1.0), fout=('zoom', 0.2, 0.14),
-                                  swap=(30.0, 'IMG_3255'), pulse_on=True)),
+    # 8-12: termina em cy 0.53 (não 0.5) para o 'TO' da placa TOALETES no canto ficar na faixa de UI do topo
+    dict(a=8, b=12, fn=pan_scene('IMG_3238', 8, 12, (0.36, 0.5, 1.12), (0.64, 0.53, 1.06),
+                                 fin=('zoom', 0.35, 0.14))),
+    # 12-16: z >= 1.50 e borda direita <= 0.925 da foto: a placa TOALETES (y < 0.145), a porta azul e o
+    # álcool em gel (x > 0.93) nunca entram; a borda esquerda fica no vão entre rostos (0.42-0.465)
+    dict(a=12, b=16, whip='auto', fn=pan_scene('IMG_3243', 12, 16, (0.692, 0.48, 1.62), (0.675, 0.51, 1.50),
+                                               fout=('zoom', 0.22, 0.14))),
+    # 16-20: aproxima (em vez de abrir) até a conversa; borda direita <= 0.771 (a garçonete em x 0.775-0.905
+    # nunca aparece cortada) e esquerda 0.232 (a cabeça do senhor de camisa vermelha fica inteira)
+    dict(a=16, b=20, fn=pan_scene('IMG_3246', 16, 20, (0.445, 0.50, 1.15), (0.50, 0.515, 1.40),
+                                  fin=('zoom', 0.25, 0.14))),
+    # 20-24: socos no 'ha-ha-HA' dos metais (22.5, 22.75, 23.0) e corrida a partir de 23.4. cy 0.615/0.63 (não
+    # 0.54/0.55): o dispenser e as placas do banheiro (y <= 0.323) ficam na faixa de UI do topo, rostos no terço
+    dict(a=20, b=24, whip='auto', fn=pan_scene('IMG_3255', 20, 24, (0.735, 0.615, 1.30), (0.73, 0.63, 1.42),
+                                               punches=[(22.5, .03), (22.75, .035), (23.0, .06)],
+                                               rush=(23.4, 0.10), fout=('zoom', 0.3, 0.18))),
+    # 24-28: o brinde termina NO copo erguido (x 0.09-0.48: rostos do brindador 0.09-0.18 e da moça 0.375-0.446)
+    dict(a=24, b=28, fn=pan_scene('IMG_3249', 24, 28, (0.72, 0.50, 1.03), (0.285, 0.54, 1.08), ease=toast_ease,
+                                  fin=('zoom', 0.35, 0.16), pulse_on=True)),
+    # 28-32: segue para a esquerda (whip 'auto' = -1); o senhor de boné entra por inteiro antes de 30.0;
+    # no prato de 30.0 corta (IMG_3255) para mais perto, borda direita no vão de 0.373-0.383 entre rostos
+    dict(a=28, b=32, whip='auto', fn=pan_scene('IMG_3254', 28, 32, (0.38, 0.50, 1.04), (0.233, 0.52, 1.05),
+                                               ease=toast_ease, fout=('zoom', 0.2, 0.14), pulse_on=True,
+                                               cut=(30.0, 'IMG_3255', (0.2057, 0.515, 1.20),
+                                                    (0.2135, 0.52, 1.27), pan_ease))),
     dict(a=32, b=36, fn=sc_strips),
     dict(a=36, b=40, fn=sc_montage),
     dict(a=40, b=48, fn=sc_film),
-    dict(a=48, b=52, fn=pan_scene('IMG_3267', 48, 52, (0.22, 0.5, 1.0), (0.78, 0.5, 1.0),
-                                  fin=('zoom', 0.35, 0.16), pulse_on=True)),
+    # 48-52: o grupo em 1.25x (olhos no terço de cima, pés no pé do quadro), passeio quase linear da esquerda
+    # para a direita; termina em GROUP_C1, que é exatamente onde a colagem começa (element_state, 52.0)
+    dict(a=48, b=52, fn=pan_scene('IMG_3267', 48, 52, GROUP_C0, GROUP_C1, fin=('zoom', 0.35, 0.16), pulse_on=True)),
     dict(a=52, b=68, fn=sc_collage),
     dict(a=68, b=74, fn=sc_final),
 ]
 
-# (momento, intensidade, decaimento, subida antes do pico)
-FLASHES = [(8.0, 0.85, 0.22, 0.05), (24.0, 1.0, 0.30, 0.06), (30.0, 0.9, 0.16, 0.0),
-           (32.0, 0.55, 0.15, 0.03), (36.0, 0.75, 0.14, 0.03), (48.0, 1.0, 0.30, 0.06),
-           (68.0, 1.0, 0.45, 0.04), (40.0, 0.5, 0.22, 0.02), (64.0, 0.4, 0.18, 0.0)]
-FLASHES += [(36.0 + 0.5 * i, 0.32, 0.07, 0.0) for i in range(1, 8)]
-LEAKS = [(15.6, 1.1, 0), (19.6, 1.3, 1), (39.6, 1.8, 0), (44.0, 2.2, 1), (53.0, 1.6, 0), (69.0, 3.0, 1)]
+# (momento, intensidade, decaimento, subida antes do pico). Flash de exposição (flash_expose):
+# nunca mais de 3 em qualquer janela de 1 s (36.0-39.0 a cada 0,5 s = no máximo 3).
+FLASHES = [(8.0, 0.65, 0.15, 0.05), (24.0, 0.85, 0.14, 0.05), (30.0, 0.35, 0.07, 0.0),
+           (32.0, 0.45, 0.10, 0.03), (36.0, 0.45, 0.10, 0.02),
+           (36.5, 0.18, 0.06, 0.0), (37.0, 0.18, 0.06, 0.0), (37.5, 0.18, 0.06, 0.0),
+           (38.0, 0.18, 0.06, 0.0), (38.5, 0.18, 0.06, 0.0),
+           (39.0, 0.80, 0.12, 0.03), (40.0, 0.22, 0.35, 0.0), (48.0, 0.85, 0.14, 0.05),
+           (64.0, 0.30, 0.08, 0.0), (65.0, 0.25, 0.08, 0.0), (66.0, 0.25, 0.08, 0.0), (67.0, 0.30, 0.08, 0.0),
+           (68.0, 0.90, 0.22, 0.04)]
+# (início, duração, lado, pico): envelope simétrico, pico no meio (39.3+0.75 = 40.05; 46+1 = 47.0, o E7)
+LEAKS = [(15.6, 1.1, 0, 0.6), (19.6, 1.3, 1, 0.6), (39.3, 1.5, 0, 0.55), (46.0, 2.0, 1, 0.5),
+         (52.6, 1.2, 0, 0.28)]
 BOKEH_LEVEL = [(0, 1.0), (7.5, 1.0), (8.3, 0.35), (23.8, 0.35), (24.2, 0.2), (39.5, 0.2), (40.5, 0.95),
                (47.5, 0.95), (48.2, 0.25), (52, 0.25), (54, 0.7), (67.8, 0.7), (68.2, 1.0), (74, 1.0)]
+# purpurina dourada (GoldSnow) só nos trechos calmos: abertura, intervalo do filme e cartão final
+SNOW_LEVEL = [(0, 1.0), (7.4, 1.0), (8.0, 0.0), (40.0, 0.0), (40.7, 0.75), (47.0, 0.75), (47.7, 0.0),
+              (68.2, 0.0), (69.0, 0.85), (74, 0.85)]
+GOLD_SNOW = GoldSnow()
+
+
+def snow_level(t):
+    return float(np.interp(t, *zip(*SNOW_LEVEL)))
+
+
+def snow_weight(t):
+    """Densidade da purpurina por posição (função de arrays x, y) ou None (uniforme). Filme: 30% sobre a fita
+    (os fotogramas têm rostos), inteira nas margens. Cartão final: inteira sobre o tijolo escuro do bloco de
+    texto e no chão, 12% na faixa das pessoas (y ~760-1330)."""
+    if t < 20:
+        return None
+    if t < 50:
+        Mi = cv2.invertAffineTransform(film_M(t))
+
+        def w(x, y):
+            u = Mi[0, 0] * x + Mi[0, 1] * y + Mi[0, 2]
+            return np.where((u > -12) & (u < FILM_SW + 12), 0.3, 1.0)
+        return w
+    return lambda x, y: np.interp(y, [0, 660, 770, 1330, 1460, H], [1.0, 1.0, 0.12, 0.12, 0.8, 0.8])
 
 _G = {}
 
@@ -1106,8 +2198,9 @@ def globals_init():
     if _G:
         return
     _G['bokeh'] = Bokeh()
-    _G['confetti'] = [Confetti(24.0, 130, 'cannons', 1), Confetti(48.0, 170, 'rain', 2),
-                      Confetti(58.5, 70, 'burst', 3, center=(540, 900)), Confetti(68.0, 220, 'cannons', 4)]
+    _G['confetti'] = [Confetti(24.0, 130, 'cannons', 1), Confetti(48.0, 90, 'cannons', 5),
+                      Confetti(48.0, 140, 'rain', 2), Confetti(58.5, 70, 'burst', 3, center=(540, 900)),
+                      Confetti(68.0, 140, 'cannons', 4)]
     y, x = np.mgrid[0:H, 0:W].astype(np.float32)
     r = np.sqrt(((x - W / 2) / (W * 0.75)) ** 2 + ((y - H / 2) / (H * 0.68)) ** 2)
     _G['vig'] = np.clip(1 - 0.42 * r ** 2.4, 0.35, 1)[..., None].astype(np.float32)
@@ -1117,7 +2210,33 @@ def globals_init():
                     for _ in range(4)]  # triangular, média 1 = arredondamento + dither
 
 
+def whip_dir(i):
+    """Sentido do whip-pan para a cena i: +1 câmera indo para a direita, -1 para a esquerda.
+    'auto' segue a câmera da cena que sai no fim dela (centro do quadro em coords da foto)."""
+    s = SCENES[i]
+    d = s.get('whip')
+    if d != 'auto':
+        return d
+    if '_whip' not in s:
+        d = 1
+        st = getattr(SCENES[i - 1]['fn'], 'state', None)
+        if st:
+            b = SCENES[i - 1]['b']
+            (n0, *c0), (n1, *c1) = st(b - 0.25), st(b)
+            if n0 == n1:
+                p = photo(n1)
+                x0 = apply_pt(cv2.invertAffineTransform(cam(p, *c0)), (W / 2, H / 2))[0]
+                x1 = apply_pt(cv2.invertAffineTransform(cam(p, *c1)), (W / 2, H / 2))[0]
+                if abs(x1 - x0) > 0.5:
+                    d = 1 if x1 > x0 else -1
+        s['_whip'] = d
+    return s['_whip']
+
+
 def scene_frame(t):
+    for i in range(1, len(SCENES)):
+        if SCENES[i].get('whip') and abs(t - SCENES[i]['a']) < WHIP_D:
+            return whip_pan(SCENES[i - 1]['fn'], SCENES[i]['fn'], t, SCENES[i]['a'], whip_dir(i))
     act = []
     for i, s in enumerate(SCENES):
         xin = s.get('xin', 0.0)
@@ -1141,30 +2260,85 @@ def flash_amount(t):
     return min(v, 1.0)
 
 
-def render(t, fi=0):
+FLASH_GAIN = 2.2 * np.array([1.0, 0.975, 0.92], np.float32)   # exposição, levemente quente
+FLASH_LIFT = 0.12 * np.array([1.0, 0.94, 0.82], np.float32)    # pretos sobem só um pouco
+FLASH_BLOOM, FLASH_BLOOM_THR = 0.55, 0.62  # bloom: força (x fl) e limiar; 1.0 já fica leitoso
+
+
+def flash_expose(frame, fl):
+    """Flash de exposição (frame em 0..1, no lugar). Ganho de exposição 1 + 2.2 fl (levemente
+    quente) aplicado como resposta de filme: y = 1 - (1 - lift) (1 - x)^g. Inclinação g nas
+    sombras (o quadro clareia de verdade), altas luzes comprimidas rumo ao branco quente sem
+    estourar em chapado: rostos e estrutura continuam legíveis no pico, nada de véu creme
+    (o antigo lerp para creme apagava o quadro inteiro). Com fl -> 0 vira a identidade."""
+    g = 1 + fl * FLASH_GAIN
+    np.subtract(1.0, frame, out=frame)
+    np.maximum(frame, 1e-6, out=frame)
+    np.log(frame, out=frame)
+    frame *= g
+    np.exp(frame, out=frame)
+    frame *= -(1 - fl * FLASH_LIFT)
+    frame += 1.0
+    # bloom: brilho das altas luzes (1/8 da resolução, sigma ~40 px), em screen, proporcional ao flash
+    sm = cv2.resize(frame, (W // 8, H // 8), interpolation=cv2.INTER_AREA)
+    sm -= FLASH_BLOOM_THR
+    np.maximum(sm, 0, out=sm)
+    sm = cv2.GaussianBlur(sm, (0, 0), 5.0)
+    sm *= FLASH_BLOOM * fl / (1 - FLASH_BLOOM_THR)
+    np.minimum(sm, 1, out=sm)
+    b = cv2.resize(sm, (W, H), interpolation=cv2.INTER_LINEAR)
+    b *= 1 - frame
+    frame += b
+
+
+LOOP_X = (71.8, 73.9)  # o cartão final funde no quadro 0 (loop sem emenda no Reels); áudio mudo em 73.9
+
+
+def render_float(t):
+    """Quadro final em float (0..1, antes do dither): cena, partículas, legendas, flashes e acabamento."""
     globals_init()
     frame = scene_frame(t).astype(np.float32, copy=False)
     _G['bokeh'].draw(frame, t, float(np.interp(t, *zip(*BOKEH_LEVEL))))
+    lv = snow_level(t)
+    if lv > 0.01:  # na abertura as camadas de trás já foram desenhadas por sc_intro (atrás do título)
+        GOLD_SNOW.draw(frame, t, lv, layers=(2,) if t < 8.0 else (0, 1, 2), weight=snow_weight(t))
     if 58.5 <= t <= 63.8:
         HERO_SPARK.draw(frame, t)
     for c in CAPTIONS:
         c.draw(frame, t)
+    chorus_stars().draw(frame, t)
     for cf in _G['confetti']:
         cf.draw(frame, t)
-    for t0, d, sd in LEAKS:
-        light_leak(frame, t, t0, d, sd)
+    for t0, d, sd, pk in LEAKS:
+        light_leak(frame, t, t0, d, sd, pk)
     np.clip(frame, 0, None, out=frame)
     fl = flash_amount(t)
     if fl > 0.002:
         np.clip(frame, 0, 1, out=frame)
-        frame += (np.array([1.0, 0.97, 0.9], np.float32) - frame) * fl
+        flash_expose(frame, fl)
+    if 67.9 <= t < 70.0:  # a escala do glock corta o flash do 'SLEIGH!'
+        glock_run_stars().draw(frame, t)
     frame *= _G['vig']
     np.clip(frame, 0, 1, out=frame)
     frame -= np.sin(frame * (2 * np.pi)) * (0.32 / (2 * np.pi))
     frame *= _G['warm']
-    fade = 1 - smooth(seg(t, 71.1, 73.6))
-    if fade < 1:
-        frame *= fade
+    return frame
+
+
+def loop_frame():
+    """O quadro 0 exatamente como o render o faz (sc_intro(0) + bokeh + acabamento): mudanças futuras na
+    abertura entram no loop sozinhas."""
+    if 'loop0' not in _G:
+        _G['loop0'] = render_float(0.0).copy()
+    return _G['loop0']
+
+
+def render(t, fi=0):
+    frame = render_float(t)
+    w = smooth(seg(t, *LOOP_X))
+    if w > 0:
+        frame *= 1 - w
+        frame += loop_frame() * w
     frame *= 255
     frame += _G['dither'][fi % 4]
     np.clip(frame, 0, 255, out=frame)
@@ -1198,6 +2372,8 @@ def render_chunk(a, b, out):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--stills', help='lista de segundos, ex: 1,9.5,30')
+    ap.add_argument('--stills-dir', default=os.path.join(TMP, 'stills'), help='pasta dos --stills')
+    ap.add_argument('--stills-fmt', choices=('jpg', 'png'), default='jpg')
     ap.add_argument('--render', action='store_true')
     ap.add_argument('--mux', action='store_true', help='só refaz as entregas com a trilha atual')
     ap.add_argument('--jobs', type=int, default=4)
@@ -1209,18 +2385,22 @@ def main():
         render_chunk(int(args.chunk[0]), int(args.chunk[1]), args.chunk[2])
         return
     if args.stills:
-        os.makedirs(os.path.join(TMP, 'stills'), exist_ok=True)
+        os.makedirs(args.stills_dir, exist_ok=True)
         for s in args.stills.split(','):
             t = float(s)
             img = render(t, int(t * FPS))
-            fn = os.path.join(TMP, 'stills', f't{t:06.2f}.jpg')
-            cv2.imwrite(fn, cv2.cvtColor(img, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 88])
+            fn = os.path.join(args.stills_dir, f't{t:06.2f}.{args.stills_fmt}')
+            cv2.imwrite(fn, cv2.cvtColor(img, cv2.COLOR_RGB2BGR),
+                        [cv2.IMWRITE_JPEG_QUALITY, 88] if args.stills_fmt == 'jpg' else [])
             print(fn)
         return
     if args.render or args.mux:
         os.makedirs(SAIDA, exist_ok=True)
         os.makedirs(os.path.join(TMP, 'chunks'), exist_ok=True)
         n = args.jobs
+        if not args.mux:  # prepara o cache das fotos tratadas antes de abrir os trechos
+            for nm in photo_names():
+                load_photo(nm)
         bounds = [round(NFRAMES * k / n) for k in range(n + 1)]
         procs, parts = [], []
         for k in range(0 if args.mux else n):
@@ -1243,8 +2423,10 @@ def main():
             sys.exit('trilha não encontrada: rode python3 musica/compose.py')
         base, ext = os.path.splitext(args.out)
         entregas = [
-            # alta qualidade (Instagram/YouTube/guardar)
-            (args.out, ['-vf', 'null', '-crf', '19', '-maxrate', '14M', '-bufsize', '28M', '-b:a', '256k']),
+            # alta qualidade (Instagram/YouTube/guardar); aq-mode=3 dá mais bits aos fundos escuros e lisos
+            # (sem blocos de macrobloco nos degradês quase pretos da colagem e do cartão final)
+            (args.out, ['-vf', 'null', '-crf', '19', '-maxrate', '14M', '-bufsize', '28M',
+                        '-x264-params', 'aq-mode=3', '-b:a', '256k']),
             # leve para mandar no WhatsApp
             (base + '_whatsapp' + ext, ['-vf', 'scale=720:1280:flags=lanczos', '-crf', '23',
                                         '-maxrate', '4M', '-bufsize', '8M', '-b:a', '160k']),
