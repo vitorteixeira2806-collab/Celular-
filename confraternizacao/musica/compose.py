@@ -1,6 +1,27 @@
 #!/usr/bin/env python3
 """
-Trilha original para o video de confraternizacao (74 s, 120 BPM, Re maior).
+Trilha do video de confraternizacao: "Jingle Bells" ("Bate o Sino") em
+arranjo pop/dance alegre, instrumental, 74 s, 120 BPM, Sol maior -> La maior.
+
+Musica: "Jingle Bells", James Lord Pierpont, 1857 -- dominio publico.
+O arranjo (harmonia, groove, contracantos, viradas, final) e original, feito
+aqui em codigo; nao imita nenhuma gravacao moderna nem "Jingle Bell Rock".
+
+Forma (compasso = 2 s, tempo = 0,5 s, 4/4 estrito, sem mudanca de andamento):
+  INTRO    0-8   G  sinos de treno + celesta/glockenspiel no refrao (m1-m4)
+  VERSE    8-24  G  "Dashing through the snow ..." trompete com surdina 8va +
+                    pizzicato (+ celesta), groove leve; 20-24 s "laughing all
+                    the way": prato splash, metais respondem nos contratempos
+                    + glock uma terca acima, depois "ha-ha-HA!" dos metais
+                    (legenda "muitas risadas")
+  CHORUS1 24-40  G  banda completa, metais no tema, glock 8va, chimbal aberto
+                    nos contratempos, pratos em 30 s e 36 s, "HEY!" em 39 s
+  BREAK   40-48  G  celesta + vibrafone no refrao, pad quente filtrado,
+                    build 44-48 (filtro abre), E7 em 47 s como pivo p/ La maior
+  CHORUS2 48-64  A  refrao (2a metade) um tom acima, contracanto de cordas,
+                    metais em oitavas, pandeirola
+  OUTRO   64-68  A  "one - horse - o - pen" alargado, golpes a cada 1 s
+  FINAL   68-74  A  "SLEIGH!" tutti em 68 s, ressoa e some ate o silencio
 
 Run from /home/user/Celular-/confraternizacao:
 
@@ -13,9 +34,12 @@ Pipeline (fully reproducible, fixed random seed):
      (fast render, 48 kHz, FluidR3_GM, reverb + chorus on)
   3. Measure fluidsynth's engine latency on a calibration render and shift
      every stem back by it, so notes land sample-accurately on the grid
-  4. numpy FX: noise risers, reverse cymbals, downlifter, sub hits,
-     layered synth kick, kick-driven "pump" on pads/bass
-  5. Mix, zero-phase EQ, bus compression, look-ahead limiter,
+  4. numpy FX: noise risers, reverse cymbals, downlifter, sub hits tuned to
+     the chord roots, layered synth kick, kick-driven "pump" on pads/bass,
+     filter build
+  5. Per-stem chain (stem_chain), per-bus peak limiters whose ceiling is
+     lifted on the hits, mix, bus compression (threshold raised on the final
+     hit), look-ahead limiter,
      two-pass loudness normalisation (ffmpeg loudnorm measurement) to
      -14 LUFS / <= -1 dBTP, fade to digital silence, TPDF dither
                                                       -> musica/trilha.wav
@@ -73,38 +97,68 @@ SECTIONS = [
     ('OUTRO', 64.0, 68.0),
     ('FINAL', 68.0, 74.0),
 ]
-ACCENTS = [0.0, 8.0, 24.0, 40.0, 48.0, 64.0, 68.0]
+ACCENTS = [
+    dict(t=0.0, name='start'),
+    dict(t=8.0, name='verse'),
+    dict(t=20.0, name='laughing'),
+    dict(t=24.0, name='drop1'),
+    dict(t=30.0, name='swap'),          # chorus-1 crash (video photo swap)
+    dict(t=36.0, name='strobe'),        # chorus-1 crash (video strobes)
+    dict(t=39.0, name='hey'),
+    dict(t=40.0, name='break'),
+    dict(t=44.0, name='build'),
+    dict(t=47.0, name='pivot'),
+    dict(t=48.0, name='drop2'),
+    dict(t=54.0, name='ch2_crash_a'),
+    dict(t=60.0, name='ch2_crash_b'),
+    dict(t=64.0, name='tag_one'),
+    dict(t=65.0, name='tag_horse'),
+    dict(t=66.0, name='tag_o'),
+    dict(t=67.0, name='tag_pen'),
+    dict(t=68.0, name='final'),
+]
+ACCENT_TIMES = [a['t'] for a in ACCENTS]
 
 # --------------------------------------------------------------------------
-# Harmony (D major).  One chord per bar; bar 33 is split Asus4 -> A.
+# Harmony.  One entry per bar (0-indexed, bar i starts at 2*i s), each a pair
+# of half-bar chords (beats 1-2, beats 3-4).
 # --------------------------------------------------------------------------
-PROGRESSION = (
-    ['D', 'G', 'Bm', 'A'] +                                  # INTRO   0-3
-    ['Bm', 'G', 'D', 'A', 'Bm', 'G', 'D', 'A'] +             # VERSE   4-11
-    ['D', 'A', 'Bm', 'G', 'D', 'A', 'Bm', 'G'] +             # CHORUS1 12-19
-    ['G', 'A', 'Bm', 'A'] +                                  # BREAK   20-23
-    ['D', 'A', 'Bm', 'G', 'D', 'A', 'Bm', 'G'] +             # CHORUS2 24-31
-    ['Em7', 'A'] +                                           # OUTRO   32-33
-    ['D', 'D', 'D']                                          # FINAL   34-36
+def _bars(*names):
+    return [[n, n] for n in names]
+
+
+CHART = (
+    [['G', 'G'], ['Em', 'Em'], ['Am7', 'D7sus4'], ['G', 'G']] +            # INTRO    0-3
+    _bars('G', 'G', 'G', 'C', 'C', 'D', 'D7', 'G') +                         # VERSE    4-11
+    _bars('G', 'G', 'G', 'G', 'C') + [['G(no3)', 'G']] + _bars('A7', 'D7') +  # CHORUS1 12-19
+    [['Em', 'Em'], ['C', 'C'], ['Am7', 'D7sus4'], ['G', 'E7']] +            # BREAK   20-23
+    _bars('A', 'A', 'A', 'A', 'D') + [['A(no3)', 'A']] + _bars('E7', 'A') +  # CHORUS2 24-31
+    [['A', 'C#m'], ['D', 'E7']] +                                            # OUTRO   32-33
+    _bars('A', 'A', 'A')                                                     # FINAL   34-36
 )
 
-# voicings: keys = mid-register triads, pad = warm open voicing,
-# arp = plucked pattern notes, str = string section, bass = low root (E1..D2)
+# voicings: keys = mid-register chord (piano stabs), pad = warm voicing,
+# str = string section, bass = low root (E1..D2), hi = glock chord tones
 CH = {
-    'D':     dict(keys=[62, 66, 69], pad=[50, 57, 64, 66], arp=[50, 57, 62, 66],
-                  str=[57, 62, 66, 69, 74], bass=38, stab=[62, 66, 69, 74]),
-    'G':     dict(keys=[62, 67, 71], pad=[55, 62, 67, 71], arp=[55, 62, 67, 71],
-                  str=[59, 62, 67, 71, 74], bass=31, stab=[62, 67, 71, 74]),
-    'Bm':    dict(keys=[62, 66, 71], pad=[47, 54, 62, 69], arp=[54, 59, 62, 66],
-                  str=[59, 62, 66, 71, 74], bass=35, stab=[62, 66, 71, 74]),
-    'A':     dict(keys=[61, 64, 69], pad=[45, 57, 61, 64], arp=[52, 57, 61, 64],
-                  str=[57, 61, 64, 69, 73], bass=33, stab=[61, 64, 69, 73]),
-    'Em7':   dict(keys=[62, 64, 67, 71], pad=[52, 59, 62, 67], arp=[52, 59, 62, 67],
-                  str=[59, 62, 64, 67, 71], bass=28, stab=[62, 64, 67, 71]),
-    'Asus4': dict(keys=[62, 64, 69], pad=[45, 57, 62, 64], arp=[52, 57, 62, 64],
-                  str=[57, 62, 64, 69], bass=33, stab=[62, 64, 69, 74]),
+    'G':      dict(keys=[62, 67, 71],     pad=[55, 62, 67, 71], str=[59, 62, 67, 71, 74], bass=31),
+    'Em':     dict(keys=[64, 67, 71],     pad=[52, 59, 64, 67], str=[59, 64, 67, 71, 76], bass=28),
+    'C':      dict(keys=[60, 64, 67],     pad=[48, 55, 64, 67], str=[60, 64, 67, 72, 76], bass=36),
+    'Am7':    dict(keys=[60, 64, 67, 69], pad=[45, 55, 60, 64], str=[57, 60, 64, 67, 72], bass=33),
+    'D7':     dict(keys=[60, 62, 66, 69], pad=[50, 57, 60, 66], str=[57, 62, 66, 72, 74], bass=38),
+    'D7sus4': dict(keys=[60, 62, 67, 69], pad=[50, 57, 60, 67], str=[57, 62, 67, 72, 74], bass=38),
+    'D':      dict(keys=[62, 66, 69],     pad=[50, 57, 62, 66], str=[57, 62, 66, 69, 74], bass=38),
+    'A7':     dict(keys=[61, 64, 67, 69], pad=[45, 57, 61, 67], str=[52, 57, 61, 64, 67], bass=33),
+    'E7':     dict(keys=[62, 64, 68, 71], pad=[52, 59, 62, 68], str=[56, 62, 64, 68, 71], bass=28),
+    'A':      dict(keys=[61, 64, 69],     pad=[45, 57, 61, 64], str=[57, 61, 64, 69, 73], bass=33),
+    'C#m':    dict(keys=[61, 64, 68],     pad=[49, 56, 61, 64], str=[56, 61, 64, 68, 73], bass=37),
+    # open fifths under the upper-neighbour C5 / D5 ("fun it is"): no 3rd to rub against
+    'G(no3)': dict(keys=[62, 67, 74],     pad=[55, 62, 67, 74], str=[55, 62, 67, 74, 79], bass=31),
+    'A(no3)': dict(keys=[64, 69, 76],     pad=[57, 64, 69, 76], str=[57, 64, 69, 76, 81], bass=33),
 }
-D_MAJOR_PCS = {2, 4, 6, 7, 9, 11, 1}
+CHORD_PCS = {k: sorted(set(p % 12 for p in v['keys'] + [v['bass']])) for k, v in CH.items()}
+G_MAJOR_PCS = {7, 9, 11, 0, 2, 4, 6}
+A_MAJOR_PCS = {9, 11, 1, 2, 4, 6, 8}
+KEY_CHANGE_T = 48.0
 NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
 
 
@@ -112,96 +166,136 @@ def nn(m):
     return f'{NOTE_NAMES[m % 12]}{m // 12 - 1}'
 
 
-# --------------------------------------------------------------------------
-# Melodies (bar offset, position in 8ths, duration in 8ths, MIDI note)
-# --------------------------------------------------------------------------
-# Chorus hook: original motif, syncopated on the "and" of 2, phrase ends on D.
-HOOK = [
-    # bar 1 (D)
-    (0, 0, 1, 74), (0, 1, 1, 76), (0, 2, 1, 78), (0, 3, 3, 81), (0, 6, 1, 78), (0, 7, 1, 76),
-    # bar 2 (A)
-    (1, 0, 3, 76), (1, 3, 1, 73), (1, 4, 2, 76),
-    # bar 3 (Bm)  - leap up to B5
-    (2, 0, 1, 74), (2, 1, 1, 76), (2, 2, 1, 78), (2, 3, 3, 83), (2, 6, 1, 81), (2, 7, 1, 78),
-    # bar 4 (G)   - resolves to D
-    (3, 0, 2, 78), (3, 2, 1, 76), (3, 3, 3, 74),
-    # bar 5 (D)
-    (4, 0, 1, 74), (4, 1, 1, 76), (4, 2, 1, 78), (4, 3, 3, 81), (4, 6, 1, 78), (4, 7, 1, 76),
-    # bar 6 (A)
-    (5, 0, 3, 76), (5, 3, 1, 73), (5, 4, 2, 69), (5, 6, 1, 73), (5, 7, 1, 76),
-    # bar 7 (Bm)
-    (6, 0, 3, 78), (6, 3, 1, 76), (6, 4, 1, 74), (6, 5, 1, 73), (6, 6, 2, 71),
-    # bar 8 (G)   - resolves to D
-    (7, 0, 2, 76), (7, 2, 1, 78), (7, 3, 3, 74),
-]
+def chord_at(bar, beat=0.0):
+    return CHART[bar][0 if beat < 2.0 else 1]
 
-# Chorus-2 countermelody (high strings), long notes against the hook rhythm.
-COUNTER = [
-    (0, 0, 8, 81), (1, 0, 4, 85), (1, 4, 4, 83), (2, 0, 8, 86), (3, 0, 4, 83), (3, 4, 4, 86),
-    (4, 0, 8, 90), (5, 0, 4, 88), (5, 4, 4, 85), (6, 0, 4, 86), (6, 4, 4, 90), (7, 0, 4, 91),
-    (7, 4, 4, 90),
-]
 
-# Verse melody (vibraphone + marimba), gentle, mid register.
-VERSE_MEL = [
-    (0, 2, 1, 71), (0, 3, 1, 73), (0, 4, 2, 74), (0, 6, 1, 73), (0, 7, 1, 71),
-    (1, 0, 3, 71), (1, 3, 1, 69), (1, 4, 2, 67), (1, 6, 2, 69),
-    (2, 2, 1, 69), (2, 3, 1, 71), (2, 4, 2, 74), (2, 6, 1, 76), (2, 7, 1, 78),
-    (3, 0, 4, 76), (3, 4, 2, 73),
-    (4, 2, 1, 71), (4, 3, 1, 73), (4, 4, 2, 74), (4, 6, 2, 78),
-    (5, 0, 2, 76), (5, 2, 1, 74), (5, 3, 3, 71), (5, 6, 1, 69), (5, 7, 1, 71),
-    (6, 0, 2, 69), (6, 2, 2, 66), (6, 4, 1, 69), (6, 5, 1, 71), (6, 6, 2, 74),
-    (7, 0, 3, 76), (7, 3, 1, 73), (7, 4, 1, 69),
-]
+def key_pcs_at(t):
+    return G_MAJOR_PCS if t < KEY_CHANGE_T else A_MAJOR_PCS
 
-# Soft hook for the break (over G | A | Bm | A), ends on A4 = dominant.
-BREAK_MEL = [
-    (0, 0, 1, 74), (0, 1, 1, 76), (0, 2, 1, 78), (0, 3, 3, 81), (0, 6, 1, 78), (0, 7, 1, 76),
-    (1, 0, 3, 76), (1, 3, 1, 73), (1, 4, 2, 76),
-    (2, 0, 1, 74), (2, 1, 1, 76), (2, 2, 1, 78), (2, 3, 3, 83), (2, 6, 1, 81), (2, 7, 1, 78),
-    (3, 0, 3, 76), (3, 3, 1, 73), (3, 4, 4, 69),
-]
-
-# Outro hook fragment (over Em7 | Asus4 A); D (sus4) resolves to C#.
-OUTRO_MEL = [
-    (0, 0, 1, 74), (0, 1, 1, 76), (0, 2, 1, 78), (0, 3, 3, 81), (0, 6, 1, 78), (0, 7, 1, 76),
-    (1, 0, 3, 76), (1, 3, 1, 74), (1, 4, 3, 73),
-]
 
 # --------------------------------------------------------------------------
-# Channels: program, CC7 volume, CC10 pan, CC91 reverb, CC93 chorus, stem
+# Melodies: one list per measure of (MIDI pitch, duration in beats).
+# Jingle Bells (Pierpont, 1857, public domain), exactly as the spec tables.
+# --------------------------------------------------------------------------
+D4, E4, Fs4, G4, A4, B4, C5, Cs5, D5, E5 = 62, 64, 66, 67, 69, 71, 72, 73, 74, 76
+VERSE_G = [                                    # "Dashing through the snow ..."
+    [(D4, 1), (B4, 1), (A4, 1), (G4, 1)],
+    [(D4, 3), (D4, .5), (D4, .5)],
+    [(D4, 1), (B4, 1), (A4, 1), (G4, 1)],
+    [(E4, 4)],
+    [(E4, 1), (C5, 1), (B4, 1), (A4, 1)],
+    [(Fs4, 4)],
+    [(D5, 1), (D5, 1), (C5, 1), (A4, 1)],      # "laughing all the
+    [(B4, 4)],                                 #  way"
+]
+CHORUS_G = [                                   # "Jingle bells, jingle bells ..."
+    [(B4, 1), (B4, 1), (B4, 2)],
+    [(B4, 1), (B4, 1), (B4, 2)],
+    [(B4, 1), (D5, 1), (G4, 1.5), (A4, .5)],
+    [(B4, 4)],
+    [(C5, 1), (C5, 1), (C5, 1.5), (C5, .5)],
+    [(C5, 1), (B4, 1), (B4, 1), (B4, .5), (B4, .5)],
+    [(B4, 1), (A4, 1), (A4, 1), (B4, 1)],
+    [(A4, 2), (D5, 2)],                        # D5 at beat 3 = "HEY!"
+]
+CHORUS2_A = [                                  # second half of the chorus, in A
+    [(Cs5, 1), (Cs5, 1), (Cs5, 2)],
+    [(Cs5, 1), (Cs5, 1), (Cs5, 2)],
+    [(Cs5, 1), (E5, 1), (A4, 1.5), (B4, .5)],
+    [(Cs5, 4)],
+    [(D5, 1), (D5, 1), (D5, 1), (D5, 1)],
+    [(D5, 1), (Cs5, 1), (Cs5, 1), (Cs5, .5), (Cs5, .5)],
+    [(E5, 1), (E5, 1), (D5, 1), (B4, 1)],
+    [(A4, 4)],
+]
+TAG_A = [[(E5, 2), (E5, 2)], [(D5, 2), (B4, 2)]]                        # "one-horse o-pen"
+FINAL_NOTE = A4                                                          # "SLEIGH!"
+for _m in VERSE_G + CHORUS_G + CHORUS2_A + TAG_A:
+    assert abs(sum(d for _, d in _m) - 4.0) < 1e-9, _m
+
+# Chorus-2 string counter-melody (A major, long notes above the tune)
+COUNTER_A = [
+    [(81, 4)],                       # A5          | A
+    [(85, 2), (83, 2)],              # C#6 B5      | A
+    [(81, 2), (76, 2)],              # A5 E5       | A
+    [(85, 2), (88, 2)],              # C#6 E6      | A
+    [(90, 2), (88, 2)],              # F#6 E6      | D
+    [(88, 2), (85, 2)],              # E6 C#6      | A
+    [(86, 2), (83, 2)],              # D6 B5       | E7
+    [(85, 4)],                       # C#6         | A
+]
+
+
+def mel_events(measures, bar0):
+    """(start beat, duration in beats, pitch) for a list of measures."""
+    out, t = [], bar0 * 4.0
+    for meas in measures:
+        for p, d in meas:
+            out.append((t, d, p))
+            t += d
+    return out
+
+
+# --------------------------------------------------------------------------
+# Channels: program, CC7 volume, CC10 pan, CC91 reverb, CC93 chorus, stem.
+# Channel 16 is a second drum-kit track (written on MIDI channel 9) holding
+# only the sleigh bells / bell tree / tambourine, rendered as its own stem;
+# channel 17 likewise holds the hi-hats (closed / pedal / open, so the open
+# hat is still choked by the next pedal hat), so their level is independent.
 # --------------------------------------------------------------------------
 CHANNELS = {
-    0:  dict(name='Pad (Warm)',        prog=89, vol=96,  pan=64, rev=80, cho=50, stem='pads'),
-    1:  dict(name='Piano',             prog=0,  vol=98,  pan=56, rev=48, cho=0,  stem='keys'),
-    2:  dict(name='Nylon Guitar Arp',  prog=24, vol=92,  pan=36, rev=52, cho=20, stem='keys'),
-    3:  dict(name='Rhodes EP',         prog=4,  vol=68,  pan=80, rev=40, cho=60, stem='keys'),
-    4:  dict(name='Bass (Acoustic)',   prog=32, vol=110, pan=64, rev=0,  cho=0,  stem='bass'),
-    5:  dict(name='Synth Bass',        prog=38, vol=84,  pan=64, rev=0,  cho=0,  stem='bass'),
-    6:  dict(name='Lead Trumpet',      prog=56, vol=104, pan=60, rev=46, cho=0,  stem='brass'),
-    7:  dict(name='Lead Brass Section', prog=61, vol=76, pan=72, rev=50, cho=10, stem='brass'),
-    8:  dict(name='Strings',           prog=48, vol=96,  pan=64, rev=72, cho=25, stem='pads'),
-    9:  dict(name='Drums',             prog=0,  vol=110, pan=64, rev=22, cho=0,  stem='drums'),
-    10: dict(name='Brass Stabs',       prog=62, vol=86,  pan=48, rev=40, cho=0,  stem='brass'),
-    11: dict(name='Vibraphone',        prog=11, vol=100, pan=84, rev=60, cho=20, stem='keys'),
-    12: dict(name='Glockenspiel',      prog=9,  vol=78,  pan=92, rev=80, cho=0,  stem='keys'),
-    13: dict(name='Timpani',           prog=47, vol=96,  pan=64, rev=50, cho=0,  stem='drums'),
-    14: dict(name='High Strings',      prog=48, vol=100,  pan=40, rev=78, cho=20, stem='pads'),
-    15: dict(name='Marimba',           prog=12, vol=74,  pan=30, rev=45, cho=0,  stem='keys'),
+    0:  dict(name='Warm Pad',            prog=89, vol=92,  pan=64, rev=80, cho=50, stem='pads'),
+    1:  dict(name='Piano (house stabs)', prog=0,  vol=100, pan=48, rev=40, cho=0,  stem='keys'),
+    2:  dict(name='Pizzicato Strings',   prog=45, vol=100, pan=44, rev=56, cho=0,  stem='keys'),
+    3:  dict(name='Celesta',             prog=8,  vol=110, pan=58, rev=64, cho=10, stem='bells'),
+    4:  dict(name='Finger Bass',         prog=33, vol=110, pan=64, rev=0,  cho=0,  stem='bass'),
+    5:  dict(name='Synth Bass',          prog=38, vol=84,  pan=64, rev=0,  cho=0,  stem='bass'),
+    6:  dict(name='Lead Trumpet',        prog=56, vol=110, pan=62, rev=44, cho=0,  stem='lead'),
+    7:  dict(name='Brass Section',       prog=61, vol=92,  pan=68, rev=48, cho=10, stem='brass7'),
+    8:  dict(name='Strings',             prog=48, vol=96,  pan=64, rev=72, cho=25, stem='pads'),
+    9:  dict(name='Drums',               prog=0,  vol=110, pan=64, rev=22, cho=0,  stem='drums'),
+    10: dict(name='Orchestra Hit',       prog=55, vol=100, pan=64, rev=50, cho=0,  stem='hits'),
+    11: dict(name='Glockenspiel',        prog=9,  vol=92,  pan=92, rev=70, cho=0,  stem='bells'),
+    12: dict(name='Mute Tpt/Flute/Vibes', prog=59, vol=104, pan=64, rev=56, cho=0,  stem='lead'),
+    13: dict(name='Timpani',             prog=47, vol=100, pan=64, rev=50, cho=0,  stem='drums'),
+    14: dict(name='High Strings',        prog=48, vol=100, pan=44, rev=76, cho=20, stem='pads'),
+    15: dict(name='Synth Brass Stabs',   prog=62, vol=88,  pan=64, rev=40, cho=0,  stem='brass'),
+    16: dict(name='Sleigh Bells & Perc', prog=0,  vol=110, pan=64, rev=22, cho=0,  stem='perc', midi=9),
+    17: dict(name='Hi-hats',             prog=0,  vol=110, pan=64, rev=22, cho=0,  stem='hats', midi=9),
 }
-STEMS = ['drums', 'bass', 'keys', 'pads', 'brass']
+STEMS = ['drums', 'hats', 'perc', 'bass', 'keys', 'bells', 'pads', 'lead', 'brass7', 'brass', 'hits']
+# per-stem fluidsynth options.  The FluidR3 Brass Section preset carries its own
+# large reverb send (wet/dry -1.5 dB even at CC91 0), which smears the repeated
+# "jin-gle bells" notes: its stem is rendered with the reverb return at 0.2
+# (wet/dry about -13 dB) instead of 0.75.
+STEM_FS_EXTRA = {'brass7': ['-o', 'synth.reverb.level=0.2']}
+# The FluidR3 Synth Brass (GM 62) stereo sample pair is partly out of phase
+# (L/R correlation -0.4, -5..-7 dB in every band when summed to mono), so the
+# stem is folded to ONE channel of the pair and re-panned in numpy.
+SYNTH_BRASS_PAN = 84      # 0..127, right of centre (call-and-response vs piano/pizz)
+# GM programs used on channel 12 (program changes at the section edges)
+MUTE_TPT, FLUTE, VIBES = 59, 73, 11
+JB_PRE = 0.04      # sleigh-bell notes start 20 ms early: the GM jingle sample's
+                   # main shake transient comes ~25 ms after its note-on
+LEAD_CH, BRASS_CH, FLUTE_CH, CELESTA_CH, GLOCK_CH, HATS_CH = 6, 7, 12, 3, 11, 17
+# which channel carries the tune in each section, and its octave offset
+# (used by verify() to check the MIDI melody against the tables)
+LEAD_MAP = {'INTRO': (CELESTA_CH, 12), 'VERSE': (FLUTE_CH, 12), 'CHORUS1': (LEAD_CH, 0),
+            'BREAK': (CELESTA_CH, 12), 'CHORUS2': (LEAD_CH, 0), 'OUTRO': (LEAD_CH, 0),
+            'FINAL': (LEAD_CH, 0)}
 
 # GM drum notes
 KICK, SIDE, SNARE, CLAP, CHH, FTOM, PHH, LTOM, OHH, LMTOM, HMTOM, CRASH, HTOM = \
     36, 37, 38, 39, 42, 41, 44, 45, 46, 47, 48, 49, 50
-TAMB, CRASH2, MCONGA, OCONGA, LCONGA, CABASA, MARACAS = 54, 57, 62, 63, 64, 69, 70
+TAMB, SPLASH, CRASH2, SHAKER, JBELL, BTREE = 54, 55, 57, 82, 83, 84
 
 
 # --------------------------------------------------------------------------
 # Arrangement container
 # --------------------------------------------------------------------------
 class Arrangement:
-    def __init__(self, seed=20261212):
+    def __init__(self, seed=20261214):
         self.ev = {ch: [] for ch in CHANNELS}
         self.rng = random.Random(seed)
         self.kicks = []          # (seconds, velocity) for the layered synth kick
@@ -210,7 +304,7 @@ class Arrangement:
     def tick(beat):
         return int(round(beat * TPB))
 
-    def note(self, ch, beat, dur, pitch, vel, human=8):
+    def note(self, ch, beat, dur, pitch, vel, human=6):
         if human:
             vel += self.rng.randint(-human, human)
         vel = max(1, min(127, int(round(vel))))
@@ -221,7 +315,7 @@ class Arrangement:
         if ch == 9 and pitch == KICK:
             self.kicks.append((beat * BEAT, vel))
 
-    def chord(self, ch, beat, dur, pitches, vel, human=8):
+    def chord(self, ch, beat, dur, pitches, vel, human=6):
         for p in pitches:
             self.note(ch, beat, dur, p, vel, human)
 
@@ -234,28 +328,26 @@ class Arrangement:
             u = i / n
             self.cc(ch, b0 + (b1 - b0) * u, ctl, v0 + (v1 - v0) * (u ** curve))
 
-    def melody(self, ch, bar0, mel, vel, transpose=0, legato=0.92, accent=True):
-        for (bo, pos, d8, m) in mel:
-            v = vel + (6 if (accent and pos in (0, 3)) else 0)
-            self.note(ch, (bar0 + bo) * 4 + pos / 2.0, d8 / 2.0 * legato, m + transpose, v)
+    def program(self, ch, beat, prog):
+        self.ev[ch].append((self.tick(beat), -3, ('program', prog, 0)))
+
+    def tune(self, ch, events, vel, transpose=0, legato=0.88, max_dur=None, human=3):
+        """Play melody events; downbeats and long notes slightly accented."""
+        for (t, d, p) in events:
+            v = vel + (5 if abs(t % 4.0) < 1e-9 else 0) + (3 if d >= 2 else 0)
+            dd = d * legato if max_dur is None else min(d * legato, max_dur)
+            self.note(ch, t, dd, p + transpose, v, human)
 
 
-def b(bar, pos8=0.0):
-    """beat number for bar index + position in eighth notes"""
-    return bar * 4 + pos8 / 2.0
+def b(bar, beat=0.0):
+    """absolute beat number for bar index + beat position (in beats)"""
+    return bar * 4 + beat
 
 
-def chord_at(bar, pos8=0):
-    if bar == 33:
-        return 'Asus4' if pos8 < 4 else 'A'
-    return PROGRESSION[bar]
-
-
-def approach(next_root_name):
-    """diatonic step below the next bass root (kept inside E1..D3)"""
-    r = CH[next_root_name]['bass']
-    below = {38: 36 + 1, 31: 30, 35: 33, 33: 31, 28: 30}  # C#2, F#1, A1, G1, F#1
-    return below.get(r, r)
+def step_below(root, t):
+    """diatonic step below a bass root (for approach notes)"""
+    pcs = key_pcs_at(t)
+    return root - 1 if (root - 1) % 12 in pcs else root - 2
 
 
 # --------------------------------------------------------------------------
@@ -270,251 +362,373 @@ def compose():
                          (11, 127), (64, 0)):
             A.ev[ch].append((0, -2, ('cc', ctl, val)))
 
-    # expression (CC11) per section for sustained layers
-    def expr(ch, bar, val):
-        A.cc(ch, b(bar), 11, val, order=-1)
+    # expression (CC11) per section for the sustained layers (pad, strings)
+    for bar, pad, strg in ((0, 100, 70), (4, 84, 70), (12, 74, 112), (20, 96, 84),
+                           (24, 76, 120), (32, 96, 110), (34, 127, 127)):
+        A.cc(0, b(bar), 11, pad, order=-1)
+        A.cc(8, b(bar), 11, strg, order=-1)
 
-    for bar, pad, strg in ((0, 112, 0), (4, 80, 60), (12, 70, 108), (20, 84, 70),
-                           (24, 74, 116), (32, 100, 90), (34, 127, 127)):
-        expr(0, bar, pad)
-        expr(8, bar, strg)
+    def sleigh(t0, t1, step, vels, human=4, dur=0.2):
+        """sleigh bells from beat t0 to t1 (exclusive) every `step` beats,
+        velocity pattern `vels` (list or callable(i, beat))"""
+        n = int(round((t1 - t0) / step))
+        for i in range(n):
+            tb = t0 + i * step
+            v = vels(i, tb) if callable(vels) else vels[i % len(vels)]
+            if v > 0:
+                A.note(16, max(0.0, tb - JB_PRE), dur, JBELL, v, human)
 
-    # ================= INTRO (bars 0-3) =================
-    # glockenspiel sparkle exactly at t = 0
-    for i, m in enumerate([86, 90, 93, 98]):
-        A.note(12, i * 0.125, 1.5, m, 92 - 6 * i, human=3)
-    for i, m in enumerate([98, 93, 90, 86]):               # softer answer at bar 2
-        A.note(12, b(2) + i * 0.125, 1.5, m, 66 - 4 * i, human=3)
-    for bar in range(0, 4):
-        ch_ = chord_at(bar)
-        A.chord(0, b(bar), 4.0, CH[ch_]['pad'], 78 + 4 * bar)
-        arp = CH[ch_]['arp']
-        for k, idx in enumerate([0, 1, 2, 3, 2, 1, 3, 2]):
-            A.note(2, b(bar, k), 0.5, arp[idx], (82 if k % 4 == 0 else 70) + 2 * bar)
-    # light shaker from bar 2, crescendo
-    for i in range(32):
-        A.note(9, b(2) + i * 0.25, 0.2, MARACAS, 30 + i * 1.1 + (10 if i % 4 == 3 else 0), human=4)
-    # bar 3: piano pickup on beat 4 into the verse
-    A.chord(1, b(3, 6), 0.9, [64, 69, 73], 58)
+    def pizz_arp(bar, vel, steps=(0, 2, 1, 3, 0, 2, 1, 3), every=0.5, accent=10, transpose=0):
+        for k, idx in enumerate(steps):
+            tb = b(bar) + k * every
+            c = CH[chord_at(bar, k * every)]['pad']
+            A.note(2, tb, min(every, 0.5) * 0.9, c[idx % len(c)] + transpose,
+                   vel + (accent if k * every % 1 == 0 else 0))
 
-    # ================= VERSE (bars 4-11) =================
-    A.note(9, b(4), 6.0, CRASH, 96, human=2)
+    def half_chords(ch, bar, vel, key='pad', dur_scale=1.0, human=4):
+        for half in (0, 2):
+            A.chord(ch, b(bar, half), 2.0 * dur_scale, CH[chord_at(bar, half)][key], vel, human)
+
+    # ================= INTRO (bars 0-3, 0-8 s) =================
+    A.note(16, 0.0, 6.0, BTREE, 70, human=0)                   # bell-tree sweep at t = 0
+    # sleigh-bell 8ths, a real crescendo (vel 40 -> 118, downbeats +8)
+    sleigh(b(0), b(3, 3), 0.5, lambda i, tb: min(118, 40 + 2.8 * i + (8 if i % 2 == 0 else 0)))
+    for bar in (0, 1):                                          # soft 16ths under the held B5s
+        sleigh(b(bar, 2.25), b(bar, 4.25), 0.5, lambda i, tb: 40)
+    sleigh(b(3, 3), b(4), 0.25, lambda i, tb: 80 + 4 * i)       # shake into the verse
+    intro_hook = mel_events(CHORUS_G[:4], 0)
+    A.tune(CELESTA_CH, intro_hook, 100, transpose=12)
+    A.tune(GLOCK_CH, intro_hook, 100, transpose=12, max_dur=1.5)
+    for bar in range(4):
+        half_chords(0, bar, 64 + 4 * bar)
+        pizz_arp(bar, 68 + 3 * bar, transpose=12)               # sparkle, not boom
+    for bar in range(4):                                        # clap-along + soft bass from 0.0
+        for p in (1, 3):
+            if bar == 3 and p == 3:
+                continue
+            A.note(9, b(bar, p), 0.25, CLAP, (62, 64, 66, 70)[bar])
+        for half in (0, 2):
+            A.note(4, b(bar, half), 1.8, CH[chord_at(bar, half)]['bass'] + 12, 68)
+    # glock answers in the gaps of the held "bells" (bars 0-1, beats 3.5-4.5)
+    for bar, arp in ((0, (86, 91, 95)), (1, (88, 91, 95))):     # D6 G6 B6 | E6 G6 B6
+        for j, m in enumerate(arp):
+            A.note(GLOCK_CH, b(bar, 2.5 + 0.5 * j), 0.45, m, 80 + 4 * j, human=2)
+    # snare roll + riser 7.0-8.0 into the downbeat at 8.0 (16th breath at the end)
+    roll = [b(3, 2) + i * 0.25 for i in range(4)] + [b(3, 3) + i * 0.125 for i in range(6)]
+    for j, tb in enumerate(roll):
+        A.note(9, tb, 0.1, SNARE, 46 + j * 6, human=2)
+
+    # ================= VERSE (bars 4-11, 8-24 s) =================
+    A.note(9, b(4), 6.0, CRASH, 92, human=2)
+    verse = mel_events(VERSE_G, 4)
+    # mute trumpet 8va, played softly (velocity also closes the GM filter, so
+    # it is darker / less buzzy); level made up with CC7 here and with
+    # VERSE_LEAD_MAKEUP_DB on the lead stem
+    A.cc(FLUTE_CH, b(4), 7, 127, order=-1)
+    A.tune(FLUTE_CH, verse, 66, transpose=12, legato=0.9)
+    A.cc(FLUTE_CH, b(12), 7, CHANNELS[FLUTE_CH]['vol'], order=-1)
+    A.tune(2, verse, 80, transpose=0, max_dur=0.45)               # pizzicato doubling (bounce)
+    A.tune(CELESTA_CH, [e for e in verse if e[0] >= b(8)], 66, transpose=12, max_dur=1.0)
     for bar in range(4, 12):
         ch_ = chord_at(bar)
         nxt = chord_at(bar + 1)
         r = CH[ch_]['bass']
         last = (bar == 11)
-        # drums
-        kick_pos = [0, 3, 4] if not last else [0, 3]
-        for p in kick_pos:
-            A.note(9, b(bar, p), 0.25, KICK, 94 if p == 0 else 82)
-        for p in (2, 6):
-            if last and p == 6:
+        laugh = bar in (10, 11)
+        kv = 80 + 1.5 * (bar - 4)
+        for p in (0, 1, 2, 3):
+            if last and p == 3:
                 continue
-            A.note(9, b(bar, p), 0.25, CLAP, 84)
-            A.note(9, b(bar, p), 0.25, SNARE, 58)
-        for p in range(8):
-            if last and p >= 4:
-                break
-            A.note(9, b(bar, p), 0.2, CHH, 62 if p % 2 else 48)
-        for i in range(16):
-            if last and i >= 8:
-                break
-            A.note(9, b(bar) + i * 0.25, 0.2, MARACAS, [62, 38, 46, 70][i % 4], human=5)
-        # bass (acoustic), approach note into next bar
-        fifth = r + 7 if r + 7 <= 50 else r - 5
-        A.note(4, b(bar, 0), 1.4, r, 90)
-        A.note(4, b(bar, 3), 0.45, r, 76)
-        A.note(4, b(bar, 4), 0.9, fifth, 82)
-        A.note(4, b(bar, 6), 0.45, r + 12 if r + 12 <= 50 else r, 76)
-        A.note(4, b(bar, 7), 0.45, approach(nxt), 78)
-        # Rhodes: tresillo (3+3+2) comping
-        for p, d, v in ((0, 1.4, 78), (3, 1.4, 70), (6, 0.9, 72)):
-            A.chord(3, b(bar, p), d, CH[ch_]['keys'], v)
-        # pad
-        A.chord(0, b(bar), 4.0, CH[ch_]['pad'], 70)
-        # second half of the verse: soft strings + nylon arpeggio for the build
-        if bar >= 8:
-            A.chord(8, b(bar), 4.0, CH[ch_]['str'][:4], 64 + 4 * (bar - 8))
-            arp = CH[ch_]['arp']
-            for k, idx in enumerate([0, 1, 2, 3, 2, 1, 3, 2]):
+            A.note(9, b(bar, p), 0.25, KICK, kv + (6 if p == 0 else 0))
+        for p in (1, 3):
+            if last and p == 3:
+                continue
+            A.note(9, b(bar, p), 0.25, CLAP, 78)
+            A.note(9, b(bar, p), 0.25, SNARE, 50)
+        if laugh:                                               # "muitas risadas": clap-along
+            for p in (0, 2):
+                if last and p == 2:
+                    continue
+                A.note(9, b(bar, p), 0.25, CLAP, 80)
+            for k in range(8):
                 if last and k >= 4:
                     break
-                A.note(2, b(bar, k), 0.5, arp[idx], 52 + (6 if k % 4 == 0 else 0))
-    A.melody(11, 4, VERSE_MEL, 94)
-    A.melody(15, 4, VERSE_MEL, 76)
-    # fill in the last 2 beats of bar 11 (t = 23.0 .. 24.0)
-    # (the last 8th is left to the riser alone: a short breath before the drop)
-    fill = [SNARE, SNARE, HTOM, HTOM, HMTOM, LTOM]
+                A.note(16, b(bar, k * 0.5), 0.2, TAMB, 90 if k % 2 else 66)
+        for k in range(8):
+            if last and k >= 4:
+                break
+            A.note(9, b(bar, k * 0.5), 0.2, CHH, 46 if k % 2 else 34)
+        sleigh(b(bar), b(bar, 2 if last else 4), 0.5, [84, 60])
+        # bouncy bass: root, octave pops, fifth, approach into the next chord
+        fifth = r + 7
+        tnext = (bar + 1) * BAR
+        # approach the next bar from a diatonic step below only when the chord
+        # changes; under a held chord the leading tone would rub (min 9th)
+        # against the pad / piano tonic, so approach from the fifth instead
+        appr = fifth if CH[nxt]['bass'] == r else step_below(CH[nxt]['bass'], tnext)
+        pat = [(0, 0.9, r, 94), (1.0, 0.4, r + 12, 78), (1.5, 0.4, r, 80), (2.0, 0.9, fifth, 86),
+               (3.0, 0.4, r + 12, 78), (3.5, 0.4, appr, 80)]
+        for pos, d, nt, v in pat:
+            if last and pos >= 3.0:
+                break
+            A.note(4, b(bar, pos), d, nt, v)
+            if bar >= 8:
+                A.note(5, b(bar, pos), d * 0.9, nt, v - 22)
+        # offbeat piano stabs
+        for k in (1, 3, 5, 7):
+            if last and k >= 5:
+                break
+            v = 78 if bar == 10 else 70 + (6 if k in (3, 7) else 0)      # bar 10: part of the answer
+            A.chord(1, b(bar, k * 0.5), 0.2, CH[ch_]['keys'], v)
+        A.chord(0, b(bar), 4.0, CH[ch_]['pad'], 62)
+        if bar >= 8:
+            A.chord(8, b(bar), 4.0, CH[ch_]['str'][:3], 58 + 4 * (bar - 8))
+    # "laughing all the way" flourish (20-24 s, caption "muitas risadas"):
+    # bar 10 is a call-and-response -- the trumpet sings "laugh-ing all the",
+    # and on every off-beat the brass answers with a short D7 stab while the
+    # glock echoes a third above the tune (off the trumpet's own harmonics);
+    # a splash marks 20.0.  Bar 11: the brass laughs back "ha - ha - HA!"
+    A.note(9, b(10), 2.0, SPLASH, 90, human=0)
+    answer = [[66, 69, 74], [66, 69, 72], [62, 66, 72], [66, 69, 74]]
+    third_up = {D5: 78, C5: 76, A4: 72}                            # D->F#, C->E, A->C
+    for j, (t, d, p) in enumerate([e for e in verse if b(10) <= e[0] < b(11)]):
+        A.chord(BRASS_CH, t + 0.5, 0.3, answer[j], 100, human=2)
+        A.chord(15, t + 0.5, 0.3, answer[j], 86, human=2)
+        A.note(GLOCK_CH, t + 0.5, 0.4, third_up[p] + 12, 120, human=3)
+    for tb, v, ch_notes in ((b(11, 1.0), 96, [71, 74, 79]), (b(11, 1.5), 100, [71, 74, 79]),
+                            (b(11, 2.0), 110, [74, 79, 83])):
+        A.chord(BRASS_CH, tb, 0.3 if tb < b(11, 2.0) else 0.7, ch_notes, v, human=2)
+        A.chord(15, tb, 0.25 if tb < b(11, 2.0) else 0.5, ch_notes, v - 26, human=2)
+    for i, m in enumerate([79, 83, 86, 91, 95, 98]):                       # glock run up
+        A.note(GLOCK_CH, b(11, 2.0) + i * 0.125, 0.5, m, 70 + 4 * i, human=2)
+    # drum fill 23.0-24.0 (16ths, crescendo; last 16th left to the riser)
+    fill = [SNARE, SNARE, SNARE, SNARE, HTOM, HTOM, HMTOM]
     for i, n in enumerate(fill):
-        A.note(9, b(11, 4) + i * 0.25, 0.22, n, 72 + i * 6, human=3)
-    A.note(9, b(11, 4), 0.25, KICK, 92)
+        A.note(9, b(11, 2) + i * 0.25, 0.22, n, 62 + i * 6, human=3)
+    sleigh(b(11, 2), b(11, 3.75), 0.25, lambda i, tb: 60 + 6 * i)
 
-    # ================= CHORUS (bars 12-19, 24-31) =================
+    # ================= CHORUS (G: bars 12-19, A: bars 24-31) =================
     def chorus(bar0, second):
         lift = 6 if second else 0
         A.note(9, b(bar0), 8.0, CRASH, 118, human=2)
-        A.note(9, b(bar0), 8.0, CRASH2, 100, human=2)
-        A.note(9, b(bar0 + 4), 8.0, CRASH2, 92, human=3)
+        A.note(9, b(bar0), 8.0, CRASH2, 88, human=2)
+        A.note(9, b(bar0 + 4), 6.0, CRASH2, 92, human=3)
+        A.note(9, b(bar0 + 3), 2.0, CRASH, 106, human=0)       # 30.0 / 54.0 (photo swap)
+        A.note(9, b(bar0 + 6), 4.0, CRASH2, 110, human=0)      # 36.0 / 60.0 (strobes)
+        for k in (3, 6):                                        # + timpani on the root
+            A.note(13, b(bar0 + k), 1.5, CH[chord_at(bar0 + k)]['bass'] + 12, 90, human=0)
+        A.note(13, b(bar0), 2.0, CH[chord_at(bar0)]['bass'] + 12, 104, human=0)   # timpani
         for k in range(8):
             bar = bar0 + k
-            ch_ = chord_at(bar)
-            r = CH[ch_]['bass']
-            # four-on-the-floor + claps 2&4 + hats
-            for p in (0, 2, 4, 6):
+            hey_bar = (not second and k == 7)
+            for p in (0, 1, 2, 3):
+                if hey_bar and p == 3:
+                    continue                                    # drums drop out 39.5-40.0
                 A.note(9, b(bar, p), 0.25, KICK, 112 + lift // 2)
-            for p in (2, 6):
-                A.note(9, b(bar, p), 0.25, CLAP, 98 + lift)
+            for p in (1, 3):
+                if hey_bar and p == 3:
+                    continue
+                A.note(9, b(bar, p), 0.25, CLAP, 100 + lift)
                 A.note(9, b(bar, p), 0.25, SNARE, 80 + lift)
-            for p in range(8):
-                if p % 2:
-                    A.note(9, b(bar, p), 0.45, OHH, 72 + lift)
-                else:
-                    A.note(9, b(bar, p), 0.2, CHH, 58)
-            for i in range(16):
-                A.note(9, b(bar) + i * 0.25, 0.2, MARACAS, [70, 44, 52, 80][i % 4] + lift, human=5)
+            for p in range(4):
+                if hey_bar and p >= 2:
+                    break
+                if hey_bar and p == 1:                          # clean 16th before "HEY!"
+                    A.note(9, b(bar, p + 0.5), 0.2, CHH, 50)
+                else:                                           # house off-beat open hat
+                    A.note(9, b(bar, p + 0.5), 0.3, OHH, min(127, 116 + lift))
+                A.note(9, b(bar, p), 0.2, PHH, 36)
+            n16 = 12 if hey_bar else 16
+            # sleigh 16ths, accent on the '&' (the downbeat one is masked by
+            # kick + clap + crash anyway)
+            sleigh(b(bar), b(bar) + n16 * 0.25, 0.25,
+                   lambda i, tb: 0 if (hey_bar and i == 7) else [84 + lift, 52 + lift, 100, 58 + lift][i % 4])
             if second:
-                # tambourine 8ths, accented 2 & 4; congas (Brazilian lift)
-                for p in range(8):
-                    A.note(9, b(bar, p), 0.2, TAMB, 86 if p in (2, 6) else 58, human=5)
-                for i16, n, v in ((0, LCONGA, 90), (3, OCONGA, 82), (6, MCONGA, 70), (8, LCONGA, 84),
-                                  (10, OCONGA, 86), (11, MCONGA, 64), (14, OCONGA, 90)):
-                    A.note(9, b(bar) + i16 * 0.25, 0.25, n, v)
-            # octave-bouncing bass (acoustic + synth layer)
+                for i in (2, 4, 6, 10, 12, 14):                 # tambourine: '&'s + 2 & 4
+                    A.note(16, b(bar) + i * 0.25, 0.2, TAMB, 92 if i in (4, 12) else 66, human=5)
+            # octave-pumping bass (finger + synth layer)
             for p in range(8):
+                if hey_bar and p >= 3:
+                    break
+                ch_ = chord_at(bar, p * 0.5)
+                r = CH[ch_]['bass']
                 note = r if p % 2 == 0 else r + 12
-                A.note(4, b(bar, p), 0.42, note, (104 if p % 2 == 0 else 90) + lift // 2)
-                A.note(5, b(bar, p), 0.40, note, (92 if p % 2 == 0 else 80) + lift // 2)
-            # piano 8ths, tresillo accents
-            for p in range(8):
-                v = 92 if p in (0, 3, 6) else 64
-                A.chord(1, b(bar, p), 0.45, CH[ch_]['keys'], v + lift // 2)
-            # sustained strings + pad
-            A.chord(8, b(bar), 4.0, CH[ch_]['str'], 92 + lift)
-            A.chord(0, b(bar), 4.0, CH[ch_]['pad'], 64)
-            # brass stabs (call & response in the hook's gaps)
-            if k in (0, 4):
-                A.chord(10, b(bar, 0), 0.4, CH[ch_]['stab'], 92 + lift)
-            if k in (1, 3, 7):
-                A.chord(10, b(bar, 6), 0.22, CH[ch_]['stab'], 86 + lift)
-                A.chord(10, b(bar, 7), 0.3, CH[ch_]['stab'], 88 + lift)
+                A.note(4, b(bar, p * 0.5), 0.42, note, (104 if p % 2 == 0 else 90) + lift // 2)
+                A.note(5, b(bar, p * 0.5), 0.40, note, (92 if p % 2 == 0 else 80) + lift // 2)
+            # house piano stabs: off-beat 8ths + a syncopated 16th push
+            for pos in (0.5, 1.5, 2.5, 3.5) + ((1.75,) if k % 2 else (3.25,)):
+                if hey_bar and pos >= 1.75:
+                    continue
+                ch_ = chord_at(bar, pos)
+                A.chord(1, b(bar, pos), 0.22, CH[ch_]['keys'], (98 if pos % 1 == 0.5 else 80) + lift // 2)
+            # sustained strings + pad (half-bar chords)
+            half_chords(8, bar, 88 + lift, key='str')
+            half_chords(0, bar, 60)
+            # synth-brass stabs answering the tune's long notes
+            ch_ = chord_at(bar)
+            stab = [p + 12 for p in CH[ch_]['keys']][-3:]
+            if k in (0, 1, 4):
+                A.chord(15, b(bar, 2.5), 0.2, stab, 84 + lift)
+                A.chord(15, b(bar, 3.5), 0.3, stab, 90 + lift)
+            if k == 3:
+                A.chord(15, b(bar, 1.0), 0.3, stab, 88 + lift)
+                A.chord(15, b(bar, 1.5), 0.2, stab, 84 + lift)
+                A.chord(15, b(bar, 2.5), 0.4, stab, 94 + lift)
             if second:
-                # glockenspiel sparkle on the off-beats (chord tones, octave 6)
                 tones = sorted(set((t % 12) + 84 for t in CH[ch_]['keys']))
-                for j, p in enumerate((1, 3, 5, 7)):
-                    A.note(12, b(bar, p), 0.4, tones[j % len(tones)], 82, human=5)
-        # lead hook: trumpet + brass section in unison
-        A.melody(6, bar0, HOOK, 100 + lift)
-        A.melody(7, bar0, HOOK, 90 + lift)
+                for j, p in enumerate((0.5, 1.5, 2.5, 3.5)):
+                    A.note(GLOCK_CH, b(bar, p), 0.3, tones[j % len(tones)], 42, human=4)
+        tune = mel_events(CHORUS2_A if second else CHORUS_G, bar0)
+        A.tune(LEAD_CH, tune, 104 + lift, legato=0.86)
+        A.tune(BRASS_CH, tune, 90 + lift, legato=0.86)
+        A.tune(GLOCK_CH, tune, 76 if second else 80, transpose=12, max_dur=1.0)
+        A.tune(FLUTE_CH, tune, 70 + lift, transpose=12, legato=0.9)
         if second:
-            A.melody(14, bar0, COUNTER, 106, legato=0.98, accent=False)
-            # glockenspiel louder only for the chorus-2 sparkle (t=0 / t=68 untouched)
-            A.cc(12, b(bar0), 7, 104, order=-1)
-            A.cc(12, b(bar0 + 8), 7, CHANNELS[12]['vol'], order=-1)
+            A.tune(BRASS_CH, tune, 84, transpose=-12, legato=0.86)          # octave brass
+            A.tune(14, mel_events(COUNTER_A, bar0), 100, legato=0.98)        # string counter-melody
+            A.cc(14, b(bar0), 11, 118, order=-1)
+            A.cc(14, b(bar0), 7, 127, order=-1)                                # +4 dB (was 100)
+            A.cc(14, b(bar0 + 8), 7, CHANNELS[14]['vol'], order=-1)
 
+    A.program(FLUTE_CH, b(12), FLUTE)                            # mute trumpet -> flute
     chorus(12, second=False)
-    # chorus-1 turnaround fill: snare 16ths on beat 4 of bar 19
-    for i in range(4):
-        A.note(9, b(19, 6) + i * 0.25, 0.22, SNARE, 70 + i * 12, human=3)
-    chorus(24, second=True)
-    # chorus-2 turnaround fill: toms on beat 4 of bar 31 (+ 16th breath before 64.0)
-    for i, n in enumerate([HTOM, HMTOM, LTOM]):
-        A.note(9, b(31, 6) + i * 0.25, 0.22, n, 80 + i * 6, human=3)
+    # "HEY!" at 39.0 (bar 19 beat 3): orchestra hit + crash + sub, then air
+    A.chord(10, b(19, 2), 1.0, [62, 74], 112, human=0)          # roots only: sample = root+5th
+    A.chord(15, b(19, 2), 0.5, [66, 69, 72, 74], 88, human=0)
+    A.note(9, b(19, 2), 4.0, CRASH, 112, human=0)
+    A.note(9, b(19, 2), 0.25, CLAP, 108, human=0)
+    A.note(13, b(19, 2), 1.0, 38 + 12, 100, human=0)                     # timpani D3
+    A.note(4, b(19, 2), 0.9, 38, 100, human=0)
 
-    # ================= BREAK (bars 20-23) =================
-    # impact at 40.0, then kick/snare drop out
-    A.note(9, b(20), 8.0, CRASH, 110, human=2)
-    A.note(9, b(20), 0.25, KICK, 110, human=2)
+    # ================= BREAK (bars 20-23, 40-48 s) =================
+    A.program(FLUTE_CH, b(20), VIBES)                            # flute -> vibraphone
+    A.note(16, b(20), 6.0, BTREE, 64, human=0)                   # gentle sparkle at 40.0
+    A.note(9, b(20), 6.0, CRASH2, 54, human=0)
+    brk = mel_events(CHORUS_G[:4], 20)
+    brk_a = [e for e in brk if e[0] < b(22)]
+    brk_b = [e for e in brk if e[0] >= b(22)]                     # build: stay above the swell
+    A.tune(CELESTA_CH, brk_a, 96, transpose=12)
+    A.tune(CELESTA_CH, brk_b, 106, transpose=12)
+    A.tune(FLUTE_CH, brk_a, 88, transpose=12)                     # vibraphone
+    A.tune(FLUTE_CH, brk_b, 98, transpose=12)
+    A.tune(GLOCK_CH, [e for e in brk if e[0] >= b(22)], 56, transpose=12, max_dur=1.0)
     for bar in range(20, 24):
-        ch_ = chord_at(bar)
-        A.chord(0, b(bar), 4.0, CH[ch_]['pad'], 70)
-        A.chord(8, b(bar), 4.0, CH[ch_]['str'][:4], 70)
-        # piano: soft half-note chords with a low root
-        for p in (0, 4):
-            A.chord(1, b(bar, p), 1.9, CH[ch_]['keys'], 52)
-        A.note(1, b(bar, 0), 3.9, CH[ch_]['bass'] + 12, 50)
-        A.note(4, b(bar, 0), 3.8, CH[ch_]['bass'], 64)
-        # soft shaker / hat
-        for i in range(16):
-            if bar == 23 and i >= 8:
-                vv = 40 + (i - 8) * 3
-            else:
-                vv = [44, 26, 32, 50][i % 4]
-            A.note(9, b(bar) + i * 0.25, 0.2, MARACAS, vv, human=4)
-        for p in range(8):
-            A.note(9, b(bar, p), 0.2, CHH, 34 if p % 2 == 0 else 42, human=4)
-        arp = CH[ch_]['arp']
-        for k, idx in enumerate([0, 1, 2, 3, 2, 1, 3, 2]):
-            A.note(2, b(bar, k), 0.5, arp[idx], 46 + (6 if k % 4 == 0 else 0), human=5)
-    A.melody(1, 20, BREAK_MEL, 88)
-    A.melody(11, 20, BREAK_MEL, 80)
-    A.cc_ramp(8, b(22), b(24) - 0.125, 11, 70, 122, curve=1.6)
-    # snare roll across bar 23: 8ths -> 16ths -> 32nds, crescendo
-    hits = [b(23) + i * 0.5 for i in range(2)] + [b(23, 2) + i * 0.25 for i in range(4)] + \
-           [b(23, 4) + i * 0.25 for i in range(2)] + [b(23, 5) + i * 0.125 for i in range(8)]
-    for j, tb in enumerate(hits):
-        A.note(9, tb, 0.12, SNARE, 40 + j * (80 / len(hits)), human=2)
+        half_chords(0, bar, 76)
+        half_chords(8, bar, 64, key='str')
+        for half in (0, 2):
+            c = CH[chord_at(bar, half)]
+            A.chord(1, b(bar, half), 1.9, c['keys'], 50)
+            A.note(4, b(bar, half), 1.9, c['bass'] + 12, 72)
+        if bar < 22:
+            pizz_arp(bar, 58, steps=(0, 2, 1, 3), every=1.0, accent=6)
+            sleigh(b(bar), b(bar + 1), 1.0, [64, 50, 58, 50])
+        else:
+            pizz_arp(bar, 60 + 6 * (bar - 22))
+    # build 44-48: kick quarters -> 8ths, snare 8ths -> 16ths, sleigh 8ths -> 16ths
+    for p in range(4):
+        A.note(9, b(22, p), 0.25, KICK, 84 + 3 * p)
+        A.note(9, b(22, p + 0.5), 0.2, CHH, 38 + 3 * p)
+    for i in range(7):
+        A.note(9, b(23) + i * 0.5, 0.25, KICK, 96 + 2 * i)
+    snares = [b(22) + i * 0.5 for i in range(8)] + [b(23) + i * 0.25 for i in range(15)]
+    for j, tb in enumerate(snares):
+        A.note(9, tb, 0.12, SNARE, 38 + j * (78 / len(snares)), human=2)
+    sleigh(b(22), b(23), 0.5, lambda i, tb: 62 + 3 * i)
+    sleigh(b(23), b(23, 3.75), 0.25, lambda i, tb: 70 + 2 * i)
+    A.cc_ramp(8, b(22), b(24) - 0.125, 11, 84, 112, curve=1.4)
+    A.chord(BRASS_CH, b(23, 2), 1.9, [64, 68, 71, 74], 70, human=0)   # E7 swell
+    A.cc(BRASS_CH, b(23, 2), 11, 60, order=-1)
+    A.cc_ramp(BRASS_CH, b(23, 2), b(23, 3.875), 11, 60, 127, curve=1.5)
+    A.cc(BRASS_CH, b(24), 11, 127, order=-1)
 
-    # ================= OUTRO (bars 32-33) =================
-    A.note(9, b(32), 8.0, CRASH, 108, human=2)
-    A.note(9, b(32), 0.25, CLAP, 104, human=2)
-    A.note(9, b(32), 0.25, SNARE, 92, human=2)
-    for bar in (32, 33):
-        for p in (2, 6):
-            if bar == 33 and p == 6:
-                continue
-            A.note(9, b(bar, p), 0.25, CLAP, 90)
-        for i in range(16):
-            if bar == 33 and i >= 12:
-                break
-            A.note(9, b(bar) + i * 0.25, 0.2, MARACAS, [56, 34, 40, 62][i % 4], human=4)
-        for p in range(8):
-            if bar == 33 and p >= 6:
-                break
-            A.note(9, b(bar, p), 0.2, CHH, 46 if p % 2 else 36, human=4)
-        for p in range(8):
-            ch_ = chord_at(bar, p)
-            v = 80 if p in (0, 3, 6) else 56
-            A.chord(1, b(bar, p), 0.45, CH[ch_]['keys'], v)
-        for half in (0, 4):
-            ch_ = chord_at(bar, half)
-            A.chord(0, b(bar, half), 2.0, CH[ch_]['pad'], 80)
-            A.chord(8, b(bar, half), 2.0, CH[ch_]['str'][:4], 76)
-            A.note(4, b(bar, half), 1.4, CH[ch_]['bass'] + (12 if CH[ch_]['bass'] < 30 else 0), 84)
-            A.note(4, b(bar, half + 3), 0.45, CH[ch_]['bass'] + (12 if CH[ch_]['bass'] < 30 else 0), 70)
-    A.melody(6, 32, OUTRO_MEL, 86)
-    A.melody(11, 32, OUTRO_MEL, 70)
-    # small fill at the end of bar 33 (beat 4: 67.5 .. 67.875) + 16th breath
-    for i, n in enumerate([SNARE, SNARE, HTOM]):
-        A.note(9, b(33, 6) + i * 0.25, 0.22, n, 80 + i * 8, human=3)
+    # ================= CHORUS 2 (bars 24-31, 48-64 s, A major) =================
+    A.program(FLUTE_CH, b(24), FLUTE)                            # vibraphone -> flute
+    chorus(24, second=True)
+    A.note(9, b(24), 0.25, CLAP, 110, human=0)
+    A.chord(10, b(24), 1.0, [57, 69], 104, human=0)              # orchestra hit on the drop
+    # turnaround tom fill 63.0-64.0 (beat 4 of bar 31; 16th breath before 64.0)
+    for i, n in enumerate([SNARE, SNARE, HTOM, HTOM, HMTOM, LTOM, FTOM]):
+        A.note(9, b(31, 2) + i * 0.25, 0.22, n, 78 + i * 5, human=3)
+    A.chord(10, b(12), 1.0, [55, 67], 96, human=0)               # orchestra hit on drop 1
 
-    # ================= FINAL HIT (t = 68.0) =================
+    # ================= OUTRO (bars 32-33, 64-68 s) =================
+    tag = mel_events(TAG_A, 32)
+    A.tune(LEAD_CH, tag, 102, legato=0.9)
+    A.tune(BRASS_CH, tag, 88, legato=0.9)
+    A.tune(BRASS_CH, tag, 80, transpose=-12, legato=0.9)
+    A.tune(GLOCK_CH, tag, 80, transpose=12, max_dur=1.5)
+    A.tune(FLUTE_CH, tag, 72, transpose=12, legato=0.9)
+    A.note(9, b(32), 6.0, CRASH, 106, human=0)
+    A.note(9, b(32), 6.0, CRASH2, 92, human=0)
+    toms = [HTOM, HMTOM, LTOM, FTOM]
+    stabs = [[69, 73, 76], [68, 73, 76], [66, 69, 74], [62, 64, 68, 71]]
+    hit_roots = [[57, 69], [61, 73], [62, 74], [64, 76]]           # orchestra hit: roots only
+    for i in range(4):
+        tb = b(32) + 2 * i
+        ch_ = chord_at(32 + i // 2, 2 * (i % 2))
+        c = CH[ch_]
+        A.chord(10, tb, 0.9, hit_roots[i], 100 + 2 * i, human=0)
+        A.chord(15, tb, 0.6, stabs[i], 80, human=0)
+        A.note(9, tb, 0.25, KICK, 112, human=0)
+        A.note(9, tb, 0.25, CLAP, 100, human=0)
+        A.note(9, tb, 0.4, toms[i], 104, human=0)
+        if i:
+            A.note(9, tb, 2.0, SPLASH, 84, human=0)
+        A.note(13, tb, 1.5, c['bass'] + 12, 96 + 4 * i, human=0)
+        A.note(4, tb, 1.7, c['bass'] + 12, 100, human=0)
+        A.note(5, tb, 1.6, c['bass'], 88, human=0)
+        A.chord(8, tb, 1.8, c['str'], 92, human=2)
+        A.chord(0, tb, 1.8, c['pad'], 80, human=2)
+        A.chord(1, tb, 1.0, c['keys'], 88, human=2)
+        A.chord(1, tb + 1.0, 0.22, c['keys'], 70, human=2)
+        A.note(9, tb + 1.0, 0.25, KICK, 92)
+    sleigh(b(32), b(33, 2), 0.25, lambda i, tb: [96, 52, 72, 56][i % 4])
+    for i in range(8):
+        A.note(16, b(32) + i * 0.5, 0.2, TAMB, 86 if i % 2 else 60)
+    # snare roll crescendo 67.0-68.0 (16ths -> 32nds, 16th breath before the hit)
+    roll = [b(33, 2) + i * 0.25 for i in range(4)] + [b(33, 3) + i * 0.125 for i in range(6)]
+    for j, tb in enumerate(roll):
+        A.note(9, tb, 0.1, SNARE, 64 + j * 6, human=2)
+    sleigh(b(33, 2), b(33, 3.75), 0.125, lambda i, tb: 62 + 3 * i)
+
+    # ================= FINAL HIT "SLEIGH!" (t = 68.0) =================
     f0 = b(34)
-    ring = (73.9 - 68.0) / BEAT                     # until 73.9 s
-    # (velocities chosen so this tutti needs only ~3.5 dB of master limiting
-    #  for ~25 ms: drums and brass stay near/under their bus-peak ceilings)
-    A.note(9, f0, ring, CRASH, 98, human=0)
-    A.note(9, f0, ring, CRASH2, 88, human=0)
-    A.note(9, f0, 0.5, KICK, 106, human=0)
-    A.note(9, f0, 0.5, CLAP, 80, human=0)
-    A.note(13, f0, 3.0, 38, 98, human=0)           # timpani D2
-    A.note(13, f0, 3.0, 45, 80, human=0)           # timpani A2
-    A.note(4, f0, 3.5, 38, 112, human=0)
-    A.note(5, f0, 2.5, 38, 96, human=0)
-    A.note(6, f0, 3.0, 74, 96, human=0)
-    A.chord(7, f0, 3.0, [62, 66, 69, 74], 88, human=0)
-    A.chord(10, f0, 1.0, [62, 66, 69, 74], 76, human=0)
-    A.chord(8, f0, ring, [50, 57, 62, 66, 69, 74], 112, human=0)
-    A.chord(14, f0, ring, [78, 81, 86], 88, human=0)
-    A.chord(0, f0, ring, [50, 57, 62, 66, 69], 104, human=0)
+    ring = (73.9 - 68.0) / BEAT                    # until 73.9 s
+    A_full = [45, 52, 57, 61, 64, 69, 73, 76]
+    A.note(9, f0, ring, CRASH, 112, human=0)
+    A.note(9, f0, ring, CRASH2, 86, human=0)
+    A.note(9, f0, 0.5, KICK, 110, human=0)
+    A.note(9, f0, 0.5, CLAP, 84, human=0)
+    A.note(9, f0, 0.5, SNARE, 76, human=0)
+    A.note(13, f0, 3.0, 45, 112, human=0)          # timpani A2
+    A.note(13, f0, 3.0, 40, 96, human=0)           # timpani E2
+    A.chord(10, f0, 2.0, [45, 57, 69], 120, human=0)               # roots only (sample = root+5th)
+    A.chord(10, f0, 2.0, [69, 81], 100, human=0)
+    A.note(4, f0, 4.0, 33 + 12, 112, human=0)
+    A.note(5, f0, 3.0, 33, 100, human=0)
+    A.note(LEAD_CH, f0, ring, FINAL_NOTE, 112, human=0)
+    A.note(LEAD_CH, f0, ring, FINAL_NOTE + 12, 96, human=0)
+    A.chord(BRASS_CH, f0, ring, [57, 61, 64, 69, 73, 76], 116, human=0)
+    A.chord(15, f0, 1.0, [69, 73, 76, 81], 96, human=0)
+    A.note(FLUTE_CH, f0, ring, 81, 90, human=0)
+    A.chord(8, f0, ring, A_full, 124, human=0)
+    A.chord(14, f0, ring, [81, 85, 88], 108, human=0)
+    A.chord(0, f0, ring, [45, 57, 61, 64, 69], 112, human=0)
     A.cc(1, f0, 64, 127, order=-1)
-    A.chord(1, f0, ring, [50, 57, 62, 66, 69, 74], 64, human=0)
-    A.chord(11, f0, 4.0, [74, 78, 81], 64, human=0)
-    for i, m in enumerate([86, 90, 93, 98]):
-        A.note(12, f0 + i * 0.125, 3.0, m, 88 - 6 * i, human=0)
+    A.chord(1, f0, ring, [45, 57, 61, 64, 69, 73], 96, human=0)
+    A.chord(CELESTA_CH, f0, 4.0, [81, 85, 88], 84, human=0)
+    for i, m in enumerate([81, 85, 88, 93, 97, 100]):            # glock sparkle up
+        A.note(GLOCK_CH, f0 + i * 0.125, 3.0, m, 92 - 5 * i, human=0)
+    A.note(16, f0, ring, BTREE, 96, human=0)                     # bell-tree sweep
+    sleigh(f0, f0 + 2.0, 0.125, lambda i, tb: 104 - 4 * i, human=0, dur=0.12)  # sleigh shake
     # ring-out: the chord simply sustains; ONE fade (final_fade in the master)
-    # takes it smoothly to digital silence at 73.95-74.0 s
-    A.cc(1, b(34) + ring, 64, 0)
+    A.cc(1, f0 + ring, 64, 0)
+    # hi-hats (closed / pedal / open) move from the kit track to their own
+    # track and stem; same MIDI channel, so the choke group still works
+    hh = (CHH, PHH, OHH)
+    is_hh = [e[2][0] in ('note_on', 'note_off') and e[2][1] in hh for e in A.ev[9]]
+    A.ev[HATS_CH] += [e for e, m in zip(A.ev[9], is_hh) if m]
+    A.ev[9] = [e for e, m in zip(A.ev[9], is_hh) if not m]
     return A
 
 
@@ -522,20 +736,26 @@ def write_midi(A, path, channels=None, end_s=DUR):
     mid = mido.MidiFile(type=1, ticks_per_beat=TPB)
     cond = mido.MidiTrack()
     mid.tracks.append(cond)
-    cond.append(mido.MetaMessage('track_name', name='Confraternizacao - trilha', time=0))
+    cond.append(mido.MetaMessage('track_name', name='Jingle Bells (trad., 1857) - arr. confraternizacao', time=0))
     cond.append(mido.MetaMessage('set_tempo', tempo=mido.bpm2tempo(BPM), time=0))
     cond.append(mido.MetaMessage('time_signature', numerator=4, denominator=4, time=0))
-    cond.append(mido.MetaMessage('key_signature', key='D', time=0))
+    cond.append(mido.MetaMessage('key_signature', key='G', time=0))
     last = 0
-    for name, s, _ in SECTIONS:
-        tk = int(round(s / BEAT * TPB))
-        cond.append(mido.MetaMessage('marker', text=name, time=tk - last))
+    key_tick = int(round(KEY_CHANGE_T / BEAT * TPB))
+    marks = [(int(round(s / BEAT * TPB)), 'marker', name) for name, s, _ in SECTIONS]
+    marks.append((key_tick, 'key', 'A'))
+    for tk, kind, val in sorted(marks, key=lambda m: (m[0], m[1] != 'key')):
+        if kind == 'key':
+            cond.append(mido.MetaMessage('key_signature', key=val, time=tk - last))
+        else:
+            cond.append(mido.MetaMessage('marker', text=val, time=tk - last))
         last = tk
     end_tick = int(round(end_s / BEAT * TPB))
     cond.append(mido.MetaMessage('end_of_track', time=end_tick - last))
     for ch in sorted(CHANNELS):
         if channels is not None and ch not in channels:
             continue
+        mch = CHANNELS[ch].get('midi', ch)
         tr = mido.MidiTrack()
         mid.tracks.append(tr)
         tr.append(mido.MetaMessage('track_name', name=CHANNELS[ch]['name'], time=0))
@@ -558,13 +778,13 @@ def write_midi(A, path, channels=None, end_s=DUR):
         for tk, _, e in clean:
             dt = tk - last
             if e[0] == 'program':
-                msg = mido.Message('program_change', channel=ch, program=e[1], time=dt)
+                msg = mido.Message('program_change', channel=mch, program=e[1], time=dt)
             elif e[0] == 'cc':
-                msg = mido.Message('control_change', channel=ch, control=e[1], value=e[2], time=dt)
+                msg = mido.Message('control_change', channel=mch, control=e[1], value=e[2], time=dt)
             elif e[0] == 'note_on':
-                msg = mido.Message('note_on', channel=ch, note=e[1], velocity=e[2], time=dt)
+                msg = mido.Message('note_on', channel=mch, note=e[1], velocity=e[2], time=dt)
             else:
-                msg = mido.Message('note_off', channel=ch, note=e[1], velocity=0, time=dt)
+                msg = mido.Message('note_off', channel=mch, note=e[1], velocity=0, time=dt)
             tr.append(msg)
             last = tk
         tr.append(mido.MetaMessage('end_of_track', time=max(0, end_tick - last)))
@@ -718,7 +938,10 @@ def reverse_cymbal(src, t_end, length, level_db):
     return int(round(t_end * SR)) - n, rev
 
 
-def sub_hit(t0, level_db, dur=1.2, f_hi=75.0, f_lo=40.0):
+def sub_hit(t0, level_db, dur=1.2, root=55.0):
+    """Sub drop tuned to the chord: glides from the octave (2*root) down to
+    the chord root, so it reinforces the harmony instead of a fixed 40 Hz."""
+    f_hi, f_lo = 2.0 * root, root
     n = int(round(dur * SR))
     t = np.arange(n) / SR
     f = f_lo + (f_hi - f_lo) * np.exp(-t / 0.09)
@@ -804,6 +1027,47 @@ def shelf_high(x, fc, gain_db):
     return x + g * hp(x, fc, 1)
 
 
+def peak_eq(x, fc, gain_db, oct_width=1.0):
+    """zero-phase bell EQ: x + (g-1)*BP(x) (band-pass of the given width)"""
+    lo = fc / 2 ** (oct_width / 2)
+    hi = min(fc * 2 ** (oct_width / 2), 0.45 * SR)
+    sos = sps.butter(1, [lo, hi], 'bandpass', fs=SR, output='sos')
+    g = 10 ** (gain_db / 20) - 1
+    return x + g * sps.sosfiltfilt(sos, x, axis=0)
+
+
+def filter_build(x, t_in, t0, t1, f_hold, f_end, xfade=0.03, blk=256):
+    """Break/build filter: from t_in the signal is low-passed at f_hold
+    (cross-faded in over `xfade`), then from t0 to t1 the cut-off opens
+    log-wise to f_end, and right after t1 it cross-fades back to dry.
+    Block-wise 2nd-order Butterworth with continuous state (causal)."""
+    y = x.copy()
+    s_in, s0, s1 = int(t_in * SR), int(t0 * SR), int(t1 * SR)
+    nx = int(xfade * SR)
+    s_end = min(len(x), s1 + nx)
+    zi = None
+    wet = np.zeros_like(x[s_in:s_end])
+    for s in range(s_in, s_end, blk):
+        e = min(s_end, s + blk)
+        if s < s0:
+            fc = f_hold
+        elif s < s1:
+            u = (s - s0) / (s1 - s0)
+            fc = f_hold * (f_end / f_hold) ** (u ** 1.6)
+        else:
+            fc = f_end
+        sos = sps.butter(2, fc, 'lowpass', fs=SR, output='sos')
+        if zi is None:
+            zi = sps.sosfilt_zi(sos)[:, :, None] * x[s][None, None, :]
+        seg, zi = sps.sosfilt(sos, x[s:e], axis=0, zi=zi)
+        wet[s - s_in:e - s_in] = seg
+    mix = np.ones(s_end - s_in)
+    mix[:nx] = taper(nx, 'in')
+    mix[-nx:] = taper(nx, 'out')
+    y[s_in:s_end] = x[s_in:s_end] * (1 - mix[:, None]) + wet * mix[:, None]
+    return y
+
+
 # --------------------------------------------------------------------------
 # Mastering
 # --------------------------------------------------------------------------
@@ -825,7 +1089,8 @@ def bus_compressor(x, thr_db=-20.0, ratio=2.0, knee=6.0, rms_ms=20.0,
                    attack_ms=10.0, release_ms=160.0, block=48):
     """Feed-forward RMS bus compressor, strictly CAUSAL (no look-ahead):
     one-pole RMS detector (lfilter), soft-knee gain computer, then an
-    attack/release smoother on the gain reduction, run on 1 ms blocks."""
+    attack/release smoother on the gain reduction, run on 1 ms blocks.
+    thr_db may be a per-sample array (threshold automation)."""
     mono = np.mean(x ** 2, axis=1)
     a = math.exp(-1.0 / (rms_ms * 1e-3 * SR))
     p = sps.lfilter([1 - a], [1, -a], mono)
@@ -854,8 +1119,9 @@ def bus_compressor(x, thr_db=-20.0, ratio=2.0, knee=6.0, rms_ms=20.0,
 def limiter(x, ceil_db, radius_ms=8.0):
     """Zero-phase look-ahead limiter: centred min-filter of the required gain,
     then a centred moving average no wider than the min radius (so the
-    smoothed gain never exceeds what each sample needs)."""
-    c = 10 ** (ceil_db / 20)
+    smoothed gain never exceeds what each sample needs).  ceil_db may be a
+    scalar or a per-sample array (time-varying ceiling)."""
+    c = 10 ** (np.asarray(ceil_db, dtype=float) / 20)
     pk = np.abs(x).max(axis=1)
     need = np.minimum(1.0, c / np.maximum(pk, 1e-12))
     R = int(radius_ms * 1e-3 * SR)
@@ -865,12 +1131,12 @@ def limiter(x, ceil_db, radius_ms=8.0):
     return x * g[:, None], g
 
 
-def final_fade(n, t0=68.5, slope_db_s=4.5, c0=73.2, t1=73.95):
+def final_fade(n, t0=68.5, slope_db_s=4.5, c0=73.2, t1=73.90):
     """The ONE fade of the song (no MIDI expression fades): after the final
     hit the ringing chord decays smoothly in dB (slope_db_s, so the natural
     +-1 dB loop/vibrato wobble of the GM strings and pad cannot make the level
     rise again), and a short raised-cosine taper from c0 brings it to digital
-    silence exactly at t1.  About -40 dBFS RMS at 73.5 s."""
+    silence exactly at t1 (73.90 s, before the 73.92 s deadline)."""
     t = np.arange(n) / SR
     g = np.ones(n)
     m = t >= t0
@@ -912,6 +1178,117 @@ def read_wav16(path):
 # --------------------------------------------------------------------------
 # Build
 # --------------------------------------------------------------------------
+FX_GAP = 0.010     # risers / reverse cymbals stop 10 ms before the downbeat they lead into
+RISERS = [(6.0, 8.0, -30, 1), (22.0, 24.0, -33, 2), (44.0, 48.0, -28, 3), (66.0, 68.0, -30, 4)]
+REV_CYMBALS = [(8.0, 1.5, -25), (24.0, 2.0, -24), (48.0, 2.0, -23), (68.0, 1.5, -25)]
+# sub drops (t, level dB, duration s, chord root Hz): each glides 2*root -> root
+G1, A1, CS1, D1, E1 = 49.00, 55.00, 34.65, 36.71, 41.20
+SUB_HITS = [(8.0, -20, 1.0, G1), (24.0, -16, 1.2, G1), (39.0, -18, 0.9, D1), (48.0, -17, 1.2, A1),
+            (64.0, -20, 0.8, A1), (65.0, -20, 0.8, CS1), (66.0, -20, 0.8, D1), (67.0, -20, 0.8, E1),
+            (68.0, -16, 3.0, A1)]
+AIR_CRASHES = [(8.0, -25, 0.7, 21), (24.0, -23, 0.8, 22), (39.0, -25, 0.6, 23),
+               (48.0, -22, 0.9, 24), (64.0, -27, 0.5, 25), (68.0, -22, 1.2, 26)]
+
+STEM_GAINS_DB = dict(drums=3.0, hats=6.3, kick=-11.5, perc=0.5, bass=-0.5, keys=0.5, bells=1.0, pads=-1.5,
+                     lead=0.5, brass7=0.5, brass=-2.0, hits=-4.0, fx=-3.0)
+# bus peak limiters (ceiling = chorus RMS of the bus + crest dB).  Around the
+# hits the video is cut to, the ceiling is lifted by BUS_LIFT_DB (T-10 ms ..
+# T+80 ms, raised-cosine edges) so the drops, the tag stabs and the final
+# "SLEIGH!" keep their transient instead of being flattened on their own bus.
+BUS_PEAK_CREST = dict(drums=15.5, brass=19.5, perc=14.0)
+BUS_LIFT_TIMES = (24.0, 39.0, 48.0, 64.0, 65.0, 66.0, 67.0, 68.0)
+BUS_LIFT_DB = 4.0
+VERSE_LEAD_MAKEUP_DB = 6.5          # lead stem 8-24 s: the softly played mute trumpet ...
+VERSE_LEAD_DARKEN_DB = 10.0         # ... with its buzzy 3.5-7.5 kHz band cut (verse < chorus)
+INTRO_BELLS_PRESENCE_DB = 4.0       # bells stem 0-8 s, 2-5 kHz
+# master bus compressor threshold automation: raised on the final "SLEIGH!"
+# (68-69 s, back by 70.5 s), so the tutti chord is not squeezed harder than
+# the drops -- the final hit stays the single biggest moment
+COMP_THR_DB = -21.0
+FINAL_COMP_LIFT = (67.98, 68.0, 69.0, 70.5, 3.0)
+PUMP_DB = dict(chorus=5.0, verse=1.2)   # pads/strings sidechain depth (bass: half, fixed)
+PUMP_TAU = 0.15
+
+
+def span_curve(n, spans):
+    """Per-sample curve from (a0, a1, b1, b0, value) spans: 0 before a0,
+    raised-cosine up to `value` at a1, flat until b1, raised-cosine down to 0
+    at b0 (times in s).  Overlapping spans take the maximum."""
+    c = np.zeros(n)
+    for a0, a1, b1, b0, v in spans:
+        s0, s1, s2, s3 = (min(n, int(round(t * SR))) for t in (a0, a1, b1, b0))
+        seg = np.full(s3 - s0, float(v))
+        seg[:s1 - s0] *= taper(s1 - s0, 'in')
+        seg[s2 - s0:] *= taper(s3 - s2, 'out')
+        c[s0:s3] = np.maximum(c[s0:s3], seg)
+    return c
+
+
+def stem_chain(st, x, pump, pump_bass):
+    """Per-stem processing: EQ, filters, sidechain pump, break filter, stereo.
+    Linear in the signal (apart from the bass exciter), so build() and the
+    analysis tools can push isolated parts through exactly the same chain."""
+    n = len(x)
+    if st == 'drums':
+        return hp(x, 30)
+    if st == 'hats':                                    # off-beat open hats: air, no thump
+        return shelf_high(hp(x, 250, 2), 9000, 1.5)
+    if st == 'perc':                                    # sleigh bells: bright, not harsh
+        return peak_eq(lp(hp(x, 1800, 2), 13000, 2), 4200, -3.0, 1.0)
+    if st == 'bass':
+        y = lp(hp(x, 32), 2600) * pump_bass[:, None]
+        # harmonic enhancement so the bass line also reads on phone speakers
+        ref = np.percentile(np.abs(y), 99.5) + 1e-9
+        sat = np.tanh(4.0 * y / ref) * ref / 4.0      # unity small-signal gain
+        y = y - 1.6 * lp(hp(sat - y, 160, 2), 1200, 2)  # add 3rd/5th harmonics only
+        return filter_build(y, 40.0, 44.0, 48.0, 900.0, 20000.0)
+    if st == 'keys':
+        return filter_build(shelf_high(hp(x, 110), 5000, 1.0), 40.0, 44.0, 48.0, 1800.0, 20000.0)
+    if st == 'bells':
+        y = lp(hp(x, 300), 14000)
+        # intro (celesta + glock carry the hook): +INTRO_BELLS_PRESENCE_DB
+        # around 3 kHz so the first seconds sparkle on phone speakers
+        w = span_curve(n, [(0.0, 0.0, 7.8, 8.0, 1.0)])
+        sos = sps.butter(1, [2000.0, 5000.0], 'bandpass', fs=SR, output='sos')
+        return y + ((10 ** (INTRO_BELLS_PRESENCE_DB / 20) - 1) * w)[:, None] * sps.sosfiltfilt(sos, y, axis=0)
+    if st == 'pads':
+        return filter_build(hp(x, 120) * pump[:, None], 40.0, 44.0, 48.0, 1400.0, 20000.0)
+    if st == 'lead':                                    # presence for the tune
+        y = peak_eq(hp(x, 160), 2500, 2.0, 1.2)
+        # verse (only the mute trumpet sounds on this stem 8-24 s): band cut +
+        # make-up, faded in/out within 40 ms / 130 ms of the section edges
+        w = span_curve(n, [(7.96, 8.0, 23.85, 23.98, 1.0)])
+        sos = sps.butter(1, [3500.0, 7500.0], 'bandpass', fs=SR, output='sos')
+        y = y + ((10 ** (-VERSE_LEAD_DARKEN_DB / 20) - 1) * w)[:, None] * sps.sosfiltfilt(sos, y, axis=0)
+        return y * (10 ** (VERSE_LEAD_MAKEUP_DB * w / 20))[:, None]
+    if st == 'brass7':                                  # brass section (tune double), near-dry
+        return peak_eq(hp(x, 160), 2500, 2.0, 1.2)
+    if st == 'brass':                                   # synth brass: one side of the pair, re-panned
+        m = shelf_high(hp(x, 150), 4000, 1.0)[:, 0]
+        th = SYNTH_BRASS_PAN / 127 * np.pi / 2
+        return np.stack([m * np.cos(th), m * np.sin(th)], 1) * np.sqrt(2)
+    if st == 'hits':
+        return hp(x, 90)
+    raise KeyError(st)
+
+
+def bus_peak_gain(x, crest_db, name, lift_db):
+    """Look-ahead peak limiter gain for one bus.  The GM clap/snare/tambourine
+    backbeats and the synth-brass stabs have ~19 dB crest factors; shaving
+    their top few dB on their OWN bus is far less audible than letting the
+    master limiter duck the whole mix on every backbeat."""
+    ref = max(10 * np.log10(np.mean(x[int(a * SR):int(e * SR)] ** 2) + 1e-20)
+              for a, e in ((24.0, 40.0), (48.0, 64.0)))
+    _, gl = limiter(x, ref + crest_db + lift_db, radius_ms=6.0)
+    gdb = -20 * np.log10(gl)
+    at = ' '.join(f'{T:g}:{gdb[int((T - 0.01) * SR):int((T + 0.08) * SR)].max():.1f}'
+                  for T in BUS_LIFT_TIMES)
+    print(f'[bus] {name:5s} peak limiter @ {ref + crest_db:6.1f} dBFS (chorus RMS + {crest_db} dB, '
+          f'+{BUS_LIFT_DB:g} dB on the hits): max GR {gdb.max():.2f} dB @ {np.argmax(gdb) / SR:.2f}s, '
+          f'GR > 1 dB on {100 * np.mean(gdb > 1):.2f}% of samples; GR at the hits (dB) {at}')
+    return gl
+
+
 def build():
     os.makedirs(BUILD, exist_ok=True)
     A = compose()
@@ -929,7 +1306,7 @@ def build():
         chans = [ch for ch, c in CHANNELS.items() if c['stem'] == st]
         mp = os.path.join(BUILD, f'stem_{st}.mid')
         write_midi(A, mp, channels=chans, end_s=RENDER_END)   # extra 2 s so tails exist
-        x = fluid_render(mp, os.path.join(BUILD, f'stem_{st}.raw'))
+        x = fluid_render(mp, os.path.join(BUILD, f'stem_{st}.raw'), extra=STEM_FS_EXTRA.get(st, ()))
         x = x[lat:]                                 # latency compensation
         if len(x) < n_total:
             x = np.vstack([x, np.zeros((n_total - len(x), 2))])
@@ -940,23 +1317,19 @@ def build():
     # ---------------- FX stem ----------------
     fx = np.zeros((n, 2))
     csrc = crash_source()
-    for (t0, t1, lv, sd) in ((6.0, 8.0, -30, 1), (22.0, 24.0, -31, 2), (46.0, 48.0, -29, 3),
-                             (66.5, 68.0, -31, 4)):
-        s, x = riser(t0, t1, lv, sd)
+    for (t0, t1, lv, sd) in RISERS:
+        s, x = riser(t0, t1 - FX_GAP, lv, sd, curve=2.2 if t1 - t0 <= 2.0 else 2.8)
         place(fx, x, s)
-    for (te, ln, lv) in ((8.0, 2.0, -24), (24.0, 2.0, -25), (40.0, 1.0, -25), (48.0, 2.0, -24),
-                         (64.0, 1.0, -28), (68.0, 1.5, -26)):
-        s, x = reverse_cymbal(csrc, te, ln, lv)
+    for (te, ln, lv) in REV_CYMBALS:
+        s, x = reverse_cymbal(csrc, te - FX_GAP, ln, lv)
         place(fx, x, s)
-    s, x = downlifter(40.0, 2.5, -24, 11)
+    s, x = downlifter(40.0, 2.0, -28, 11)
     place(fx, x, s)
-    for (tt, lv, du) in ((8.0, -17, 1.0), (24.0, -17, 1.2), (40.0, -15, 1.6), (48.0, -16, 1.2),
-                         (64.0, -16, 1.2), (68.0, -18, 3.0)):
-        s, x = sub_hit(tt, lv, dur=du)
+    for (tt, lv, du, root) in SUB_HITS:
+        s, x = sub_hit(tt, lv, dur=du, root=root)
         place(fx, x, s)
     # bright noise-burst crash on the big downbeats (air band opens on the hit)
-    for (tt, lv, dec, sd) in ((8.0, -24, 0.8, 21), (24.0, -24, 0.8, 22), (40.0, -29, 0.6, 23),
-                              (48.0, -22, 0.9, 24), (64.0, -29, 0.6, 25), (68.0, -25, 1.1, 26)):
+    for (tt, lv, dec, sd) in AIR_CRASHES:
         s, x = air_crash(tt, lv, sd, decay=dec)
         place(fx, x, s)
 
@@ -964,50 +1337,34 @@ def build():
     kick = np.zeros((n, 2))
     for i, (tt, vel) in enumerate(sorted(A.kicks)):
         kg = 10 ** (-3.0 / 20) if abs(tt - 68.0) < 1e-6 else 1.0    # final hit: less sub pile-up
+        if tt < 24.0 or 40.0 <= tt < 48.0:
+            kg *= 10 ** (-3.0 / 20)                                   # lighter verse / build kick
         place(kick, synth_kick(vel, i) * kg, int(round(tt * SR)))
 
     # ---------------- kick-driven pump ----------------
-    td = []
+    td, tdb = [], []
     for tt, vel in A.kicks:
         if 24.0 <= tt < 40.0 or 48.0 <= tt < 64.0:
-            td.append((tt, 3.0))
-        elif 8.0 <= tt < 24.0:
-            td.append((tt, 1.2))
-    pump = duck_curve(td, n)
-    pump_bass = duck_curve([(t, d * 0.5) for t, d in td], n, tau=0.05)
+            td.append((tt, PUMP_DB['chorus']))
+            tdb.append((tt, 1.5))
+        elif 8.0 <= tt < 24.0 or 44.0 <= tt < 48.0:
+            td.append((tt, PUMP_DB['verse']))
+            tdb.append((tt, 0.6))
+    pump = duck_curve(td, n, tau=PUMP_TAU)
+    pump_bass = duck_curve(tdb, n, tau=0.05)
 
-    # ---------------- stem processing + mix ----------------
-    S = stems
-    drums = hp(S['drums'], 30)
-    bass = lp(hp(S['bass'], 32), 2600) * pump_bass[:, None]
-    # harmonic enhancement so the bass line also reads on phone speakers
-    ref = np.percentile(np.abs(bass), 99.5) + 1e-9
-    sat = np.tanh(4.0 * bass / ref) * ref / 4.0          # unity small-signal gain
-    bass = bass - 1.6 * lp(hp(sat - bass, 160, 2), 1200, 2)  # add 3rd/5th harmonics only
-    keys = shelf_high(hp(S['keys'], 110), 5000, 1.5)
-    pads = hp(S['pads'], 120) * pump[:, None]
-    brass = shelf_high(hp(S['brass'], 170), 4000, 1.0)
-
-    # bus peak control: the GM clap/snare/tambourine backbeats and the Synth
-    # Brass stab chords have ~19 dB crest factors.  Shaving their top few dB
-    # on their OWN bus (look-ahead, ~20 ms gain dips) is far less audible than
-    # letting the master limiter duck the whole mix on every backbeat.
-    def bus_peak(x, crest_db, name):
-        ref = max(10 * np.log10(np.mean(x[int(a * SR):int(e * SR)] ** 2) + 1e-20)
-                  for a, e in ((24.0, 40.0), (48.0, 64.0)))
-        y, gl = limiter(x, ref + crest_db, radius_ms=6.0)
-        gdb = -20 * np.log10(gl)
-        print(f'[bus] {name:5s} peak limiter @ {ref + crest_db:6.1f} dBFS (chorus RMS + {crest_db} dB): '
-              f'max GR {gdb.max():.2f} dB @ {np.argmax(gdb) / SR:.2f}s, GR > 1 dB on {100 * np.mean(gdb > 1):.2f}% '
-              f'of samples, > 3 dB on {100 * np.mean(gdb > 3):.3f}%')
-        return y
-    drums = bus_peak(drums, 15.5, 'drums')
-    brass = bus_peak(brass, 15.0, 'brass')
-    gains_db = dict(drums=3.0, kick=-11.5, bass=-1.5, keys=0.0, pads=-2.0, brass=-0.5, fx=-3.0)
-    g = {k: 10 ** (v / 20) for k, v in gains_db.items()}
-    parts = dict(drums=drums, kick=kick, bass=bass, keys=keys, pads=pads, brass=brass, fx=fx)
+    # ---------------- stem processing + bus peak control + mix ----------------
+    parts = {st: stem_chain(st, stems[st], pump, pump_bass) for st in STEMS}
+    parts['kick'], parts['fx'] = kick, fx
+    lift = span_curve(n, [(T - 0.010, T, T + 0.050, T + 0.080, BUS_LIFT_DB) for T in BUS_LIFT_TIMES])
+    busg = {}
+    for name, crest in BUS_PEAK_CREST.items():
+        busg[name] = bus_peak_gain(parts[name], crest, name, lift)
+        parts[name] = parts[name] * busg[name][:, None]
+    g = {k: 10 ** (v / 20) for k, v in STEM_GAINS_DB.items()}
     mix = sum(parts[k] * g[k] for k in parts)
-    if os.environ.get('TRILHA_DUMP_STEMS'):          # analysis aid: gained, pre-master stems
+    dump = bool(os.environ.get('TRILHA_DUMP_STEMS'))
+    if dump:                                         # analysis aid: gained, pre-master stems
         for k in parts:
             np.save(os.path.join(BUILD, f'mixstem_{k}.npy'), (parts[k] * g[k])[:NFRAMES].astype(np.float32))
     mix = mix[:NFRAMES]
@@ -1016,8 +1373,10 @@ def build():
 
     # ---------------- master ----------------
     I0, tp0, _ = ffmpeg_loudness(mix)
-    mix *= 10 ** ((-18.0 - I0) / 20)                # pre-normalise for the compressor
-    comp, gr = bus_compressor(mix, thr_db=-21.0, ratio=2.2)
+    pre_db = -18.0 - I0
+    mix *= 10 ** (pre_db / 20)                      # pre-normalise for the compressor
+    thr = COMP_THR_DB + span_curve(len(mix), [FINAL_COMP_LIFT])
+    comp, gr = bus_compressor(mix, thr_db=thr, ratio=2.2)
     print(f'[master] pre-mix loudness {I0:.2f} LUFS; bus comp max GR {gr.max():.2f} dB, '
           f'mean GR in choruses {gr[int(24 * SR):int(40 * SR)].mean():.2f} dB')
     print('[master] bus comp GR just before the hits (causal: no pre-ducking): ' + ', '.join(
@@ -1036,8 +1395,7 @@ def build():
         print(f'[master] pass {it + 2}: gain {gain_db:+.2f} dB ceiling {ceil_db:.2f} dBFS -> '
               f'I {I:.2f} LUFS, TP {TP:.2f} dBTP, LRA {LRA:.1f}; limiter max GR {lgr.max():.2f} dB '
               f'@ {np.argmax(lgr) / SR:.3f}s, GR>1dB on {100 * np.mean(lgr > 1):.2f}% of samples')
-        out = y
-        out_lgr = lgr
+        out, out_lgr, out_lg, out_gain = y, lgr, lg, gain_db
         ok_i = abs(I - TARGET_LUFS) <= 0.1
         ok_tp = TP <= TARGET_TP - 0.1
         if ok_i and ok_tp:
@@ -1045,14 +1403,26 @@ def build():
         if not ok_tp:
             ceil_db -= (TP - (TARGET_TP - 0.2))
         gain_db += TARGET_LUFS - I
+    print('[master] limiter GR on the hits (max in T-10..T+80 ms): ' + ', '.join(
+        f'{T:g}s {out_lgr[int((T - 0.01) * SR):int((T + 0.08) * SR)].max():.2f}'
+        for T in BUS_LIFT_TIMES) + ' dB')
     w68 = out_lgr[int(67.99 * SR):int(68.2 * SR)]
     print(f'[master] limiter GR on the final hit (67.99-68.20 s): max {w68.max():.2f} dB, '
           f'> 1 dB for {np.sum(w68 > 1) / SR * 1000:.1f} ms')
-    out[-int(0.05 * SR):] = 0.0                      # guarantee digital silence at the end
+    out[-int(0.1 * SR):] = 0.0                       # guarantee digital silence at the end
+    if dump:                                         # analysis aid: every gain curve of the chain
+        mg = 10 ** (pre_db / 20) * 10 ** (-gr / 20) * 10 ** (out_gain / 20) * out_lg * fade
+        mg[-int(0.1 * SR):] = 0.0
+        np.savez(os.path.join(BUILD, 'curves.npz'), pump=pump, pump_bass=pump_bass, master_gain=mg,
+                 lat=lat, **{f'bus_{k}': v for k, v in busg.items()})
     y16 = to_int16(out)
     assert y16.shape == (NFRAMES, 2)
     write_wav16(OUT_WAV, y16)
     print(f'[wav] wrote {OUT_WAV}')
+
+    def bar_chord(i):
+        a, c = CHART[i]
+        return a if a == c else f'{a}-{c}'
 
     est = dict(
         bpm=BPM,
@@ -1060,18 +1430,29 @@ def build():
         sections=[dict(name=nm, start=s, end=e) for nm, s, e in SECTIONS],
         accents=ACCENTS,
         duration_s=DUR,
-        key='D major',
+        song='Jingle Bells ("Bate o Sino"), J. L. Pierpont, 1857 - public domain; '
+             'original instrumental pop/dance arrangement',
+        key='G major (0-48 s) -> A major (48-74 s)',
+        key_change_s=KEY_CHANGE_T,
         time_signature='4/4',
         beat_seconds=BEAT,
-        bars=[dict(bar=i, start=2.0 * i, chord=(PROGRESSION[i] if i != 33 else 'Asus4-A'))
-              for i in range(37)],
-        risers=[dict(start=6.0, end=8.0), dict(start=22.0, end=24.0), dict(start=46.0, end=48.0),
-                dict(start=66.5, end=68.0)],
-        fills=[dict(start=23.0, end=24.0, what='drum fill + riser'),
-               dict(start=39.5, end=40.0, what='snare fill'),
-               dict(start=46.0, end=48.0, what='snare roll + riser'),
-               dict(start=63.5, end=64.0, what='tom fill'),
-               dict(start=67.5, end=68.0, what='small fill + riser')],
+        bars=[dict(bar=i + 1, start=BAR * i, chord=bar_chord(i)) for i in range(37)],
+        risers=[dict(start=a, end=e) for a, e, _, _ in RISERS],
+        fills=[dict(start=7.0, end=8.0, what='snare roll + riser'),
+               dict(start=23.0, end=24.0, what='drum fill + riser + reverse cymbal'),
+               dict(start=39.5, end=40.0, what='drums drop out after HEY (air)'),
+               dict(start=44.0, end=48.0, what='build: kick 4ths->8ths, snare roll, riser, filter opens'),
+               dict(start=63.0, end=64.0, what='tom fill'),
+               dict(start=67.0, end=68.0, what='snare roll crescendo + riser')],
+        hits=[dict(t=t, what=w) for t, w in (
+            (20.0, '"laughing all the way": splash, brass answers + glock on the off-beats'),
+            (24.0, 'drop 1: crash + orchestra hit + sub'),
+            (30.0, 'crash + timpani (photo swap)'), (36.0, 'crash + timpani (strobes)'),
+            (39.0, 'HEY! orchestra hit + crash'),
+            (48.0, 'drop 2 (key change): crash + orchestra hit + sub'),
+            (54.0, 'crash + timpani'), (60.0, 'crash + timpani'),
+            (64.0, 'tag stab "one"'), (65.0, 'tag stab "horse"'), (66.0, 'tag stab "o-"'),
+            (67.0, 'tag stab "-pen"'), (68.0, 'final tutti "SLEIGH!"'))],
     )
     with open(OUT_JSON, 'w') as f:
         json.dump(est, f, indent=2, ensure_ascii=False)
@@ -1102,6 +1483,63 @@ def onset_offset_ms(x, T, thr_db=6.0, win_ms=1.0):
         return None, None
     k = cand[0]
     return (tk[k] - T) * 1000.0, L[k:k + int(0.01 * SR)].max() - base
+
+
+def midi_notes(path):
+    """[(track name, channel, start s, end s, pitch, velocity)] from a MIDI file"""
+    mid = mido.MidiFile(path)
+    out = []
+    for tr in mid.tracks:
+        name = next((m.name for m in tr if m.type == 'track_name'), '')
+        acc = 0
+        on = {}
+        for m in tr:
+            acc += m.time
+            if m.type == 'note_on' and m.velocity > 0:
+                on[(m.channel, m.note)] = (acc, m.velocity)
+            elif m.type in ('note_off', 'note_on') and (m.channel, m.note) in on:
+                t0, v = on.pop((m.channel, m.note))
+                out.append((name, m.channel, t0 / TPB * BEAT, acc / TPB * BEAT, m.note, v))
+    return out
+
+
+def expected_melody():
+    """{section: [(start s, dur s, pitch)]} straight from the spec tables"""
+    def ev(meas, bar0):
+        return [(t * BEAT, d * BEAT, p) for t, d, p in mel_events(meas, bar0)]
+    return {'INTRO': ev(CHORUS_G[:4], 0), 'VERSE': ev(VERSE_G, 4), 'CHORUS1': ev(CHORUS_G, 12),
+            'BREAK': ev(CHORUS_G[:4], 20), 'CHORUS2': ev(CHORUS2_A, 24), 'OUTRO': ev(TAG_A, 32),
+            'FINAL': [(68.0, 2.0, FINAL_NOTE)]}
+
+
+def melody_check(notes):
+    """Compare the tune-carrying channel of every section with the tables:
+    same pitches (after removing the octave offset), same onsets, and each
+    note sounding for 80-100 % of its written length (articulation)."""
+    exp = expected_melody()
+    ok_all = True
+    lines = []
+    for nm, s, e in SECTIONS:
+        ch, off = LEAD_MAP[nm]
+        got = sorted((t0, t1 - t0, p - off) for (_, c, t0, t1, p, _) in notes
+                     if c == ch and s - 1e-6 <= t0 < e - 1e-6)
+        want = exp[nm]
+        if nm == 'FINAL':
+            got = [g for g in got if g[2] == FINAL_NOTE][:1]
+        bad = []
+        if len(got) != len(want):
+            bad.append(f'{len(got)} notes vs {len(want)} expected')
+        for (gt, gd, gp), (wt, wd, wp) in zip(got, want):
+            if abs(gt - wt) > 1e-3 or gp != wp:
+                bad.append(f'{gt:.3f}s {nn(gp)} vs {wt:.3f}s {nn(wp)}')
+            elif nm != 'FINAL' and not (0.4 * wd <= gd <= wd + 1e-6):
+                bad.append(f'{gt:.3f}s {nn(gp)} length {gd:.3f}s vs {wd:.3f}s')
+        ok = not bad
+        ok_all &= ok
+        lines.append(f'  {nm:8s} {CHANNELS[ch]["name"]:20s} (octave {off:+d}): {len(got):2d} notes '
+                     f'{" ".join(nn(p) for _, _, p in want[:12])}{" ..." if len(want) > 12 else ""}  '
+                     f'{"OK" if ok else "MISMATCH " + "; ".join(bad[:4])}')
+    return ok_all, lines
 
 
 def verify(A=None):
@@ -1138,9 +1576,10 @@ def verify(A=None):
     nclip = int(np.sum(np.abs(raw) >= 32767))
     print(f'sample peak {20 * np.log10(np.abs(x).max()):.2f} dBFS; samples at full scale: {nclip}; '
           f'DC offset L {x[:, 0].mean():.2e} R {x[:, 1].mean():.2e}')
-    tail = x[-int(0.05 * SR):]
-    print(f'last 50 ms: peak {np.abs(tail).max():.2e}, all zero = {bool(np.all(tail == 0))}; '
-          f'first sample {x[0].tolist()}')
+    tail = x[-int(0.08 * SR):]
+    last_nz = int(np.nonzero(np.abs(x).max(1) > 0)[0][-1]) / SR
+    print(f'last 80 ms: peak {np.abs(tail).max():.2e}, all zero = {bool(np.all(tail == 0))}; '
+          f'last non-zero sample at {last_nz:.3f} s; first sample {x[0].tolist()}')
 
     # ---- per-bar RMS ----
     print('\nPer-bar RMS (dBFS):')
@@ -1150,7 +1589,8 @@ def verify(A=None):
         seg = x[int(bar * 2.0 * SR):int((bar + 1) * 2.0 * SR)]
         v = 10 * np.log10(np.mean(seg ** 2) + 1e-20)
         rms.append(v)
-        print(f'  bar {bar:2d}  {bar * 2:5.1f}-{bar * 2 + 2:5.1f}s  {sec_of(bar * 2.0):8s} {v:7.1f}  '
+        print(f'  bar {bar + 1:2d}  {bar * 2:5.1f}-{bar * 2 + 2:5.1f}s  {sec_of(bar * 2.0):8s} '
+              f'{"/".join(CHART[bar]) if CHART[bar][0] != CHART[bar][1] else CHART[bar][0]:10s} {v:7.1f}  '
               + '#' * max(0, int((v + 50) / 1.0)))
     sec_rms = {}
     for nm, s, e in SECTIONS:
@@ -1164,7 +1604,7 @@ def verify(A=None):
     # ---- onsets ----
     print('\nOnset timing (first transient around the grid point):')
     onsets = {}
-    for T in (8.0, 24.0, 48.0, 68.0):
+    for T in (8.0, 20.0, 24.0, 30.0, 36.0, 39.0, 48.0, 64.0, 65.0, 66.0, 67.0, 68.0):
         off, jump = onset_offset_ms(x, T)
         onsets[str(T)] = off
         if off is None:
@@ -1172,14 +1612,8 @@ def verify(A=None):
             continue
         print(f'  t={T:5.1f}s  offset {off:+6.2f} ms  (energy jump {jump:.1f} dB)  '
               f'{"OK" if abs(off) <= 10 else "FAIL"}')
-    for T in (0.0, 40.0, 64.0):
-        if T == 0.0:
-            nz = int(np.argmax(np.abs(x).max(1) > 10 ** (-60 / 20)))
-            print(f'  t={T:5.1f}s  first sample above -60 dBFS at {nz / SR * 1000:+.2f} ms')
-            continue
-        off, jump = onset_offset_ms(x, T)
-        print(f'  t={T:5.1f}s  ' + (f'offset {off:+6.2f} ms  (energy jump {jump:.1f} dB)'
-                                    if off is not None else 'no transient >= 6 dB found'))
+    nz = int(np.argmax(np.abs(x).max(1) > 10 ** (-60 / 20)))
+    print(f'  t=  0.0s  first sample above -60 dBFS at {nz / SR * 1000:+.2f} ms')
     if A is None:
         A = compose()
     kick_offs = []
@@ -1198,7 +1632,7 @@ def verify(A=None):
     xh = hp(x, 6000.0, 4)
     db = lambda a, b_: 10 * np.log10(np.mean(xh[int(a * SR):int(b_ * SR)] ** 2) + 1e-20)
     print('\nAir band >6 kHz (dBFS) 200 ms before vs 300 ms after each hit:')
-    for T in (8.0, 24.0, 40.0, 48.0, 64.0, 68.0):
+    for T in (8.0, 24.0, 39.0, 48.0, 64.0, 68.0):
         pre, post = db(T - 0.2, T), db(T, T + 0.3)
         print(f'  t={T:5.1f}s  before {pre:6.1f}  after {post:6.1f}  ({post - pre:+.1f} dB) '
               f'{"OK" if post >= pre else "CHECK"}')
@@ -1213,15 +1647,9 @@ def verify(A=None):
     # ---- clicks ----
     # isolated HF spikes (>14 dB over the local 30 ms median of the >12 kHz
     # envelope) that are NOT within 12 ms of a note-on or an FX start/end
-    mid_ = mido.MidiFile(OUT_MID)
-    evt = []
-    for tr in mid_.tracks:
-        acc = 0
-        for m in tr:
-            acc += m.time
-            if m.type == 'note_on' and m.velocity > 0:
-                evt.append(acc / TPB * BEAT)
-    evt = np.array(sorted(set(evt + ACCENTS + [6.0, 22.0, 46.0, 66.5])))
+    notes = midi_notes(OUT_MID)
+    evt = [t0 for (_, _, t0, _, _, _) in notes]
+    evt = np.array(sorted(set(evt + ACCENT_TIMES + [a for a, _, _, _ in RISERS])))
     hf = np.abs(hp(x.mean(axis=1)[:, None], 12000, 4)[:, 0])
     w = 12
     envd = ndimage.maximum_filter1d(hf, w)[::w]
@@ -1229,7 +1657,7 @@ def verify(A=None):
     ratio = 20 * np.log10((envd + 1e-9) / (loc + 1e-9))
     spikes = np.where((ratio > 14) & (envd > 10 ** (-60 / 20)))[0] * w / SR
     unexplained = [t for t in spikes if np.min(np.abs(evt - t)) > 0.012]
-    print(f'\nClick check: {len(spikes)} HF spike samples above -60 dBFS, all at note/hit onsets; '
+    print(f'\nClick check: {len(spikes)} HF spike samples above -60 dBFS at note/hit onsets; '
           f'unexplained spikes: {len(unexplained)}'
           + (f' at {sorted(set(round(t, 3) for t in unexplained))[:10]}' if unexplained else ''))
     edge = []
@@ -1240,40 +1668,43 @@ def verify(A=None):
     print('Largest sample step (dBFS) within +-3 ms of section edges (onsets of hits are '
           'expected there): ' + ', '.join(edge))
 
-    # ---- key check ----
-    mid = mido.MidiFile(OUT_MID)
+    # ---- key check (G major until 48 s, A major after; chord tones of the
+    #      chromatic dominants A7 / E7 allowed while those chords sound) ----
     outkey = []
     total = 0
-    for tr in mid.tracks:
-        for m in tr:
-            if m.type == 'note_on' and m.velocity > 0 and m.channel != 9 and m.channel != 13:
-                total += 1
-                if m.note % 12 not in D_MAJOR_PCS:
-                    outkey.append((m.channel, nn(m.note)))
-    tim = [m for tr in mid.tracks for m in tr if m.type == 'note_on' and m.channel == 13 and m.velocity > 0]
-    print(f'\nKey check: {total} pitched notes (+{len(tim)} timpani: '
-          f'{", ".join(nn(m.note) for m in tim)}), out-of-key (D major): '
-          f'{outkey if outkey else "none"}')
+    for (_, c, t0, t1, p, v) in notes:
+        if c in (9, 13):
+            continue
+        total += 1
+        bar = min(36, int(t0 // BAR))
+        allowed = key_pcs_at(t0) | set(CHORD_PCS[chord_at(bar, (t0 - bar * BAR) / BEAT)])
+        if p % 12 not in allowed:
+            outkey.append((round(t0, 3), c, nn(p)))
+    chrom = sorted(set((nn(p)[:-1], chord_at(min(36, int(t0 // BAR)), (t0 % BAR) / BEAT))
+                       for (_, c, t0, _, p, _) in notes
+                       if c not in (9, 13) and p % 12 not in key_pcs_at(t0)))
+    tim = [nn(p) for (_, c, _, _, p, _) in notes if c == 13]
+    print(f'\nKey check: {total} pitched notes (+{len(tim)} timpani: {", ".join(tim)}); '
+          f'chromatic dominant tones used (note, bar chord): {chrom}; '
+          f'out-of-key/out-of-chord: {outkey if outkey else "none"}')
     rng = {}
-    for tr in mid.tracks:
-        for m in tr:
-            if m.type == 'note_on' and m.velocity > 0 and m.channel != 9:
-                lo, hi = rng.get(m.channel, (127, 0))
-                rng[m.channel] = (min(lo, m.note), max(hi, m.note))
+    for (_, c, t0, _, p, _) in notes:
+        if c != 9:
+            lo, hi = rng.get(c, (127, 0))
+            rng[c] = (min(lo, p), max(hi, p))
     print('Ranges: ' + '; '.join(f'{CHANNELS[c]["name"]} {nn(lo)}-{nn(hi)}' for c, (lo, hi) in sorted(rng.items())))
-    first_tick = None
-    for tr in mid.tracks[1:]:
-        acc = 0
-        for m in tr:
-            acc += m.time
-            if m.type == 'note_on' and m.velocity > 0:
-                first_tick = acc if first_tick is None else min(first_tick, acc)
-                break
-    print(f'first note-on tick: {first_tick}')
+    print(f'first note-on: {min(t0 for (_, _, t0, _, _, _) in notes):.3f} s')
+
+    # ---- melody vs the spec tables ----
+    mel_ok, lines = melody_check(notes)
+    print('\nMelody check (MIDI vs Jingle Bells tables):')
+    print('\n'.join(lines))
+    print(f'melody: {"OK" if mel_ok else "MISMATCH"}')
 
     report = dict(frames=nfr, integrated_lufs=I, true_peak_dbtp=TPk, lra=LRA, onsets_ms=onsets,
                   per_bar_rms_db=[round(v, 1) for v in rms], section_rms=sec_rms,
-                  kick_max_abs_offset_ms=float(np.abs(kick_offs).max()), out_of_key=outkey)
+                  kick_max_abs_offset_ms=float(np.abs(kick_offs).max()), out_of_key=outkey,
+                  melody_ok=mel_ok)
     with open(os.path.join(BUILD, 'report.json'), 'w') as f:
         json.dump(report, f, indent=2)
     return report

@@ -39,203 +39,270 @@
     }
   ],
   "accents": [
-    0.0,
-    8.0,
-    24.0,
-    40.0,
-    48.0,
-    64.0,
-    68.0
+    {
+      "t": 0.0,
+      "name": "start"
+    },
+    {
+      "t": 8.0,
+      "name": "verse"
+    },
+    {
+      "t": 20.0,
+      "name": "laughing"
+    },
+    {
+      "t": 24.0,
+      "name": "drop1"
+    },
+    {
+      "t": 30.0,
+      "name": "swap"
+    },
+    {
+      "t": 36.0,
+      "name": "strobe"
+    },
+    {
+      "t": 39.0,
+      "name": "hey"
+    },
+    {
+      "t": 40.0,
+      "name": "break"
+    },
+    {
+      "t": 44.0,
+      "name": "build"
+    },
+    {
+      "t": 47.0,
+      "name": "pivot"
+    },
+    {
+      "t": 48.0,
+      "name": "drop2"
+    },
+    {
+      "t": 54.0,
+      "name": "ch2_crash_a"
+    },
+    {
+      "t": 60.0,
+      "name": "ch2_crash_b"
+    },
+    {
+      "t": 64.0,
+      "name": "tag_one"
+    },
+    {
+      "t": 65.0,
+      "name": "tag_horse"
+    },
+    {
+      "t": 66.0,
+      "name": "tag_o"
+    },
+    {
+      "t": 67.0,
+      "name": "tag_pen"
+    },
+    {
+      "t": 68.0,
+      "name": "final"
+    }
   ],
   "duration_s": 74.0,
-  "key": "D major",
+  "song": "Jingle Bells (\"Bate o Sino\"), J. L. Pierpont, 1857 - public domain; original instrumental pop/dance arrangement",
+  "key": "G major (0-48 s) -> A major (48-74 s)",
+  "key_change_s": 48.0,
   "time_signature": "4/4",
   "beat_seconds": 0.5,
   "bars": [
     {
-      "bar": 0,
-      "start": 0.0,
-      "chord": "D"
-    },
-    {
       "bar": 1,
-      "start": 2.0,
+      "start": 0.0,
       "chord": "G"
     },
     {
       "bar": 2,
-      "start": 4.0,
-      "chord": "Bm"
+      "start": 2.0,
+      "chord": "Em"
     },
     {
       "bar": 3,
-      "start": 6.0,
-      "chord": "A"
+      "start": 4.0,
+      "chord": "Am7-D7sus4"
     },
     {
       "bar": 4,
-      "start": 8.0,
-      "chord": "Bm"
+      "start": 6.0,
+      "chord": "G"
     },
     {
       "bar": 5,
-      "start": 10.0,
+      "start": 8.0,
       "chord": "G"
     },
     {
       "bar": 6,
-      "start": 12.0,
-      "chord": "D"
-    },
-    {
-      "bar": 7,
-      "start": 14.0,
-      "chord": "A"
-    },
-    {
-      "bar": 8,
-      "start": 16.0,
-      "chord": "Bm"
-    },
-    {
-      "bar": 9,
-      "start": 18.0,
+      "start": 10.0,
       "chord": "G"
     },
     {
+      "bar": 7,
+      "start": 12.0,
+      "chord": "G"
+    },
+    {
+      "bar": 8,
+      "start": 14.0,
+      "chord": "C"
+    },
+    {
+      "bar": 9,
+      "start": 16.0,
+      "chord": "C"
+    },
+    {
       "bar": 10,
-      "start": 20.0,
+      "start": 18.0,
       "chord": "D"
     },
     {
       "bar": 11,
-      "start": 22.0,
-      "chord": "A"
+      "start": 20.0,
+      "chord": "D7"
     },
     {
       "bar": 12,
-      "start": 24.0,
-      "chord": "D"
+      "start": 22.0,
+      "chord": "G"
     },
     {
       "bar": 13,
-      "start": 26.0,
-      "chord": "A"
+      "start": 24.0,
+      "chord": "G"
     },
     {
       "bar": 14,
-      "start": 28.0,
-      "chord": "Bm"
+      "start": 26.0,
+      "chord": "G"
     },
     {
       "bar": 15,
-      "start": 30.0,
+      "start": 28.0,
       "chord": "G"
     },
     {
       "bar": 16,
-      "start": 32.0,
-      "chord": "D"
+      "start": 30.0,
+      "chord": "G"
     },
     {
       "bar": 17,
-      "start": 34.0,
-      "chord": "A"
+      "start": 32.0,
+      "chord": "C"
     },
     {
       "bar": 18,
-      "start": 36.0,
-      "chord": "Bm"
+      "start": 34.0,
+      "chord": "G(no3)-G"
     },
     {
       "bar": 19,
-      "start": 38.0,
-      "chord": "G"
+      "start": 36.0,
+      "chord": "A7"
     },
     {
       "bar": 20,
-      "start": 40.0,
-      "chord": "G"
+      "start": 38.0,
+      "chord": "D7"
     },
     {
       "bar": 21,
-      "start": 42.0,
-      "chord": "A"
+      "start": 40.0,
+      "chord": "Em"
     },
     {
       "bar": 22,
-      "start": 44.0,
-      "chord": "Bm"
+      "start": 42.0,
+      "chord": "C"
     },
     {
       "bar": 23,
-      "start": 46.0,
-      "chord": "A"
+      "start": 44.0,
+      "chord": "Am7-D7sus4"
     },
     {
       "bar": 24,
-      "start": 48.0,
-      "chord": "D"
+      "start": 46.0,
+      "chord": "G-E7"
     },
     {
       "bar": 25,
-      "start": 50.0,
+      "start": 48.0,
       "chord": "A"
     },
     {
       "bar": 26,
-      "start": 52.0,
-      "chord": "Bm"
+      "start": 50.0,
+      "chord": "A"
     },
     {
       "bar": 27,
-      "start": 54.0,
-      "chord": "G"
+      "start": 52.0,
+      "chord": "A"
     },
     {
       "bar": 28,
+      "start": 54.0,
+      "chord": "A"
+    },
+    {
+      "bar": 29,
       "start": 56.0,
       "chord": "D"
     },
     {
-      "bar": 29,
-      "start": 58.0,
-      "chord": "A"
-    },
-    {
       "bar": 30,
-      "start": 60.0,
-      "chord": "Bm"
+      "start": 58.0,
+      "chord": "A(no3)-A"
     },
     {
       "bar": 31,
-      "start": 62.0,
-      "chord": "G"
+      "start": 60.0,
+      "chord": "E7"
     },
     {
       "bar": 32,
-      "start": 64.0,
-      "chord": "Em7"
+      "start": 62.0,
+      "chord": "A"
     },
     {
       "bar": 33,
-      "start": 66.0,
-      "chord": "Asus4-A"
+      "start": 64.0,
+      "chord": "A-C#m"
     },
     {
       "bar": 34,
-      "start": 68.0,
-      "chord": "D"
+      "start": 66.0,
+      "chord": "D-E7"
     },
     {
       "bar": 35,
-      "start": 70.0,
-      "chord": "D"
+      "start": 68.0,
+      "chord": "A"
     },
     {
       "bar": 36,
+      "start": 70.0,
+      "chord": "A"
+    },
+    {
+      "bar": 37,
       "start": 72.0,
-      "chord": "D"
+      "chord": "A"
     }
   ],
   "risers": [
@@ -248,39 +315,98 @@
       "end": 24.0
     },
     {
-      "start": 46.0,
+      "start": 44.0,
       "end": 48.0
     },
     {
-      "start": 66.5,
+      "start": 66.0,
       "end": 68.0
     }
   ],
   "fills": [
     {
+      "start": 7.0,
+      "end": 8.0,
+      "what": "snare roll + riser"
+    },
+    {
       "start": 23.0,
       "end": 24.0,
-      "what": "drum fill + riser"
+      "what": "drum fill + riser + reverse cymbal"
     },
     {
       "start": 39.5,
       "end": 40.0,
-      "what": "snare fill"
+      "what": "drums drop out after HEY (air)"
     },
     {
-      "start": 46.0,
+      "start": 44.0,
       "end": 48.0,
-      "what": "snare roll + riser"
+      "what": "build: kick 4ths->8ths, snare roll, riser, filter opens"
     },
     {
-      "start": 63.5,
+      "start": 63.0,
       "end": 64.0,
       "what": "tom fill"
     },
     {
-      "start": 67.5,
+      "start": 67.0,
       "end": 68.0,
-      "what": "small fill + riser"
+      "what": "snare roll crescendo + riser"
+    }
+  ],
+  "hits": [
+    {
+      "t": 20.0,
+      "what": "\"laughing all the way\": splash, brass answers + glock on the off-beats"
+    },
+    {
+      "t": 24.0,
+      "what": "drop 1: crash + orchestra hit + sub"
+    },
+    {
+      "t": 30.0,
+      "what": "crash + timpani (photo swap)"
+    },
+    {
+      "t": 36.0,
+      "what": "crash + timpani (strobes)"
+    },
+    {
+      "t": 39.0,
+      "what": "HEY! orchestra hit + crash"
+    },
+    {
+      "t": 48.0,
+      "what": "drop 2 (key change): crash + orchestra hit + sub"
+    },
+    {
+      "t": 54.0,
+      "what": "crash + timpani"
+    },
+    {
+      "t": 60.0,
+      "what": "crash + timpani"
+    },
+    {
+      "t": 64.0,
+      "what": "tag stab \"one\""
+    },
+    {
+      "t": 65.0,
+      "what": "tag stab \"horse\""
+    },
+    {
+      "t": 66.0,
+      "what": "tag stab \"o-\""
+    },
+    {
+      "t": 67.0,
+      "what": "tag stab \"-pen\""
+    },
+    {
+      "t": 68.0,
+      "what": "final tutti \"SLEIGH!\""
     }
   ]
 }
