@@ -19,8 +19,8 @@ estrelas douradas nas notas da melodia (os ataques são lidos de `musica/trilha.
 | 40–48 s | pausa | Rolo de filme em tom de memória, "Momentos assim... ficam pra sempre.", com purpurina dourada. O rolo acelera na virada (44–48) e mergulha no acorde de passagem (47,0). |
 | 48–52 s | refrão 2 (mudança de tom) | Foto do grupo com chuva de confete e estrelinhas nos "jin-gle bells". |
 | 52–64 s | refrão 2 | Mural de polaroides pousando na batida. A foto principal chega em 58,5. "Obrigado a todos! / pela noite incrível". |
-| 64–68 s | "one / horse / o- / pen" | Zoom em escada, um degrau por acorde, para dentro da foto principal. |
-| 68–74 s | final "SLEIGH!" | Flash e confete. Seis estrelas acendem na escala do glockenspiel e, logo depois, "Até a próxima!" é escrito. "Artec Galvanotécnica / Confraternização 2026 / Boas festas · Feliz 2027" e purpurina. No fim o grupo sai de foco e a imagem se funde no primeiro quadro, então o vídeo fecha em loop sem emenda. |
+| 64–68 s | "one / horse / o- / pen" | Zoom em escada, um degrau por acorde (cada um mais forte que o anterior), para dentro da foto principal; as outras polaroides desfocam e escurecem em volta dela. |
+| 68–74 s | final "SLEIGH!" | Flash e confete. Seis estrelas acendem na escala do glockenspiel e, logo depois, "Até a próxima!" é escrito. "Artec Galvanotécnica / Confraternização 2026 / Boas festas · Feliz 2027" e purpurina. No fim o texto sai de baixo para cima, o grupo sai de foco e só então a imagem se funde no primeiro quadro, então o vídeo fecha em loop sem emenda. |
 
 Efeitos: Ken Burns com borrão de movimento, chicote (whip pan), zoom blur, flashes de exposição
 (no máximo 3 por segundo), vazamentos de luz, bokeh e purpurina dourada em 3 camadas, estrelas

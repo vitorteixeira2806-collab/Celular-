@@ -1036,15 +1036,19 @@ CAPTIONS = [
     # 'ficam pra sempre.' segue sozinha (sobre a mesa de IMG_3243 e a emenda de bokeh) até o mergulho (47.45)
     Caption('serif', 'Momentos assim...', 40.6, 45.55, 300, plate=0.62),
     Caption('serif', 'ficam pra sempre.', 44.1, 47.45, 1408, plate=0.62),   # tinta 1363-1458 (descendentes)
-    # agradecimento acima da faixa de interface do Reels (texto importante entre y 230 e 1460)
-    Caption('script', 'Obrigado a todos!', 59.2, 63.75, 1320, size=150, glint=True, grad_k=0.7, plate=0.55),
+    # agradecimento acima da faixa de interface do Reels (texto importante entre y 230 e 1460). Escreve-se a
+    # partir do tempo de 59.0 (termina em 59.95) e o brilho dourado varre o título a partir de 60.0, no prato +
+    # tímpano; size 142 (não 150): com o crescimento de 3.5% a ponta do '!' fica em x ~947, fora da coluna de
+    # ícones do Reels (x >= 960)
+    Caption('script', 'Obrigado a todos!', 59.0, 63.75, 1320, size=142, glint=True, grad_k=0.7, plate=0.55),
     Caption('caps', 'PELA NOITE INCRÍVEL', 59.8, 63.75, 1440, size=42, grad=False, plate=0.45),
     # cartão final: um bloco só no alto, sobre o tijolo escurecido (sc_final); rostos limpos no meio, base vazia.
-    # Sem fade de saída próprio: em 71.8-73.9 o quadro inteiro funde no quadro 0 (loop do Reels, ver render)
-    Caption('script', 'Até a próxima!', 68.35, 74.5, 333, size=175, glint=True, grad=False),
-    Caption('caps', 'ARTEC GALVANOTÉCNICA', 68.95, 74.5, 482, size=48, grad=False, tracking=0.24),
-    Caption('caps', 'CONFRATERNIZAÇÃO 2026', 69.3, 74.5, 550, size=40, grad=False, tracking=0.28),
-    Caption('caps', 'BOAS FESTAS · FELIZ 2027', 69.65, 74.5, 622, size=40, grad=False, tracking=0.22, gold=True),
+    # Sai de baixo para cima (fade de 0.4 s escalonado: 71.95-72.65) enquanto o grupo desfoca (71.5-73.0); só
+    # depois (LOOP_X = 72.55-73.9) o bloco da abertura entra sozinho: os dois blocos nunca aparecem juntos
+    Caption('script', 'Até a próxima!', 68.35, 72.65, 333, size=175, glint=True, grad=False),
+    Caption('caps', 'ARTEC GALVANOTÉCNICA', 68.95, 72.55, 482, size=48, grad=False, tracking=0.24),
+    Caption('caps', 'CONFRATERNIZAÇÃO 2026', 69.3, 72.45, 550, size=40, grad=False, tracking=0.28),
+    Caption('caps', 'BOAS FESTAS · FELIZ 2027', 69.65, 72.35, 622, size=40, grad=False, tracking=0.22, gold=True),
 ]
 
 
@@ -1516,7 +1520,12 @@ def sc_intro(t):
     img *= lerp(0.62, 1.0, smooth(seg(t, 4.0, 5.6)))
     img *= 1 - 0.9 * INTRO_TOP * mv
     img *= 1 - 0.6 * BOTG * smooth(seg(t, 5.5, 6.5))
-    GOLD_SNOW.draw(img, t, snow_level(t), layers=(0, 1))   # camadas de trás: atrás do título
+    # camadas de trás: atrás do título. Fora da linha 'ARTEC GALVANOTÉCNICA' (zona macia em volta da tinta):
+    # um pontinho nítido no vão entre duas letras lê como pontuação no nome da empresa (o quadro 0 é o pôster)
+    cyc = ty + INTRO_DY[0] * sc
+    GOLD_SNOW.draw(img, t, snow_level(t), layers=(0, 1),
+                   weight=lambda x, y: np.where(np.abs(x - W / 2) < 470 * sc,
+                                                np.clip((np.abs(y - cyc) - 26 * sc) / (16 * sc), 0, 1), 1.0))
     INTRO_SPARK.draw(img, t)
     T = intro_text()
     g1 = glint_at(lerp(-0.05, 1.05, seg(t, 0.0, 1.0))) if t < 1.05 else None
@@ -1616,7 +1625,7 @@ STRIPS = [
     dict(nm='IMG_3249', u=0.1825, v=0.378, wf=0.345, side=-1, du=0.0, dv=0.0, push=0.05, kick=0.06,
          anchor=(0.0, 1.0)),
 ]
-STRIP_T = (32.0, 32.2, 32.4)   # entradas escalonadas: a faixa de baixo já cobre o pé do quadro em ~32.5
+STRIP_T = (32.0, 32.25, 32.5)  # entradas na grade da música: prato (32.0), stab do piano (32.25), caixa+palmas (32.5)
 STRIP_Y0, STRIP_H, STRIP_GAP = 20, 600, 40
 
 
@@ -1629,16 +1638,17 @@ _SBG = {}
 
 def strips_bg(t):
     """Fundo das faixas: em 32.0 o último quadro de 28-32 desfoca e escurece de leve (0.5 s) e só vira o
-    fundo quente em 32.35-32.8, quando a faixa de baixo (entra em 32.4) já cobre o pé do quadro: nunca há um
-    terço de quadro marrom vazio; a partir de 35.45 o fundo vira o primeiro plano da montagem (estado de
-    36.0), que as faixas revelam ao sair."""
+    fundo quente em 32.35-32.8, quando a faixa de baixo (entra em 32.5) já vem cobrindo o pé do quadro: nunca
+    há um terço de quadro marrom vazio; a partir de 35.45 o fundo vira o primeiro plano da montagem (estado de
+    36.0) DESFOCADO e mais escuro, que as faixas revelam ao sair: em 36.0 (prato + tímpano) a montagem entra
+    nítida com o soco, um corte de foco no tempo, como os outros cortes."""
     if 'b1' not in _SBG:
         nm, cx, cy, z = scene_starting(28)['fn'].state(32.0)
         sharp = shot(photo(nm), cx, cy, z)
         _SBG['b1'] = blur_fast(sharp, 9) * 0.8
         _SBG['b2'] = blur_fast(sharp, 24) * 0.62
         _, nm, cx, cy, z, rot = montage_state(36.0)
-        _SBG['mont'] = shot(photo(nm), cx, cy, z, rot)
+        _SBG['mont'] = blur_fast(shot(photo(nm), cx, cy, z, rot), 22) * 0.72
     w = smooth(seg(t, 32.35, 32.8))
     if w >= 1:
         frame = warm_bg()
@@ -1937,20 +1947,21 @@ GROUP_C0, GROUP_C1 = (0.20, 0.60, 1.25), (0.80, 0.60, 1.25)   # olhos no terço 
 
 # colagem de polaroids: (foto, recorte (u0, v0, u1, v1) ou None, x, y, rotação, largura da foto, pouso, vetor
 # de entrada). Ordem = ordem de pouso e de desenho. IMG_3267 vira a própria polaroide (52.0-53.0); as outras
-# pousam a cada 0.5 s de 53.0 a 56.5, alternando metade de baixo / metade de cima (a de baixo nunca fica vazia);
-# a principal (IMG_3272) pousa em 58.5. Pares quase iguais com recortes diferentes: 3238 = lado esquerdo da
+# pousam adiantadas para a colagem encher logo depois do pan do grupo: 53.0, 53.25 e 53.5 (os quatro quadrantes
+# cheios em 53.5), depois a cada 0.5 s até 56.0 (a última no prato/soco de 56.0); a principal (IMG_3272) pousa
+# em 58.5. Pares quase iguais com recortes diferentes: 3238 = lado esquerdo da
 # mesa longa, 3243 = lado direito; 3254 = a mesa dos rapazes, 3255 = as duas amigas; 3246 = a mesa (boné,
 # camisa vermelha, de azul, de óculos), 3247 = o salão ao fundo (luminárias, quadros, mesas).
 SLOTS = [
     ('IMG_3267', None, 330, 330, -7, 490, 53.0, (0, 0)),                          # alto, esquerda
     ('IMG_3249', None, 290, 1215, -6, 450, 53.0, (-700, 200)),                    # baixo, esquerda
-    ('IMG_3243', (0.43, 0.20, 0.93, 0.62), 860, 815, -5, 330, 53.5, (850, 50)),    # meio, direita
-    ('IMG_3246', (0.10, 0.24, 0.74, 0.62), 815, 1250, 7, 420, 54.0, (850, 150)),   # baixo, direita
-    ('IMG_3254', (0.0, 0.15, 0.56, 0.76), 240, 770, 5, 420, 54.5, (-850, -100)),   # meio, esquerda
-    ('IMG_3255', (0.52, 0.33, 0.93, 0.82), 560, 1600, 3, 400, 55.0, (0, 950)),     # pé, centro
-    ('IMG_3238', (0.02, 0.20, 0.53, 0.62), 840, 345, 6, 340, 55.5, (750, -600)),   # alto, direita
-    ('IMG_3247', (0.05, 0.10, 0.70, 0.42), 185, 1640, -8, 360, 56.0, (-800, 650)),  # pé, esquerda
-    ('IMG_3259', (0.0, 0.12, 1.0, 0.68), 895, 1660, 9, 330, 56.5, (750, 650)),     # pé, direita
+    ('IMG_3243', (0.43, 0.20, 0.93, 0.62), 860, 815, -5, 330, 53.25, (850, 50)),   # meio, direita
+    ('IMG_3246', (0.10, 0.24, 0.74, 0.62), 815, 1250, 7, 420, 53.5, (850, 150)),   # baixo, direita
+    ('IMG_3254', (0.0, 0.15, 0.56, 0.76), 240, 770, 5, 420, 54.0, (-850, -100)),   # meio, esquerda
+    ('IMG_3255', (0.52, 0.33, 0.93, 0.82), 560, 1600, 3, 400, 54.5, (0, 950)),     # pé, centro
+    ('IMG_3238', (0.02, 0.20, 0.53, 0.62), 840, 345, 6, 340, 55.0, (750, -600)),   # alto, direita
+    ('IMG_3247', (0.05, 0.10, 0.70, 0.42), 185, 1640, -8, 360, 55.5, (-800, 650)),  # pé, esquerda
+    ('IMG_3259', (0.0, 0.12, 1.0, 0.68), 895, 1660, 9, 330, 56.0, (750, 650)),     # pé, direita
     ('IMG_3272', None, 540, 880, -3, 470, 58.5, (0, -1450)),                       # a principal, no centro
 ]
 PAPER = (0.975, 0.962, 0.935)
@@ -1958,6 +1969,10 @@ GROUP_END = 53.0                                # IMG_3267: 52.0 -> 53.0 de tela
 FLIGHT = {1: 0.58}                              # duração do voo (s), padrão 0.42: a primeira de baixo entra
                                                 # pela borda já em 52.42, enquanto a do grupo ainda encolhe
 STABS = (64.0, 65.0, 66.0, 67.0)               # 'one / horse / o- / pen'
+# os ataques crescem como a música (momentâneo -13.2 / -12.1 / -10.8 / -9.7 LUFS, e -8.3 no 'SLEIGH!' de 68.0):
+# tranco de rotação (graus) e zoom blur por ataque; os flashes (FLASHES) sobem 0.16 -> 0.31 e o de 68.0 fica em 0.90
+STAB_KICK = (1.0, 1.25, 1.5, 1.8)
+STAB_ZB = (0.025, 0.03, 0.035, 0.042)
 
 
 def slot_photo(i):
@@ -1980,10 +1995,18 @@ def outro_u(t):
             + 0.25 * ease_in(seg(t, 67.30, 68.0)))
 
 
+def collage_u(t):
+    """Progresso da escada que a câmera usa: 90% os degraus de outro_u + 10% de avanço linear (64 -> 68), então
+    entre os ataques a imagem nunca congela (~2%/s de aproximação contínua; ~0.7 px/quadro nos cantos). Vale 0
+    em 64.0 e exatamente 1 em 68.0 (o corte casado com o cartão final continua exato). Também comanda o
+    desfoque/escurecimento progressivo do entorno da polaroide principal (sc_collage)."""
+    return 0.9 * outro_u(t) + 0.1 * seg(t, 64.0, 68.0)
+
+
 def collage_cam(t):
     """Câmera da colagem. Pulso no bumbo de 52 a 64, mais forte nos tempos 1 e 3 (1.6%) que nos 2 e 4 (0.9%),
-    empurrão lento de 3% (54-64) e soco de 2% no prato de 56.0. Em 64-68: zoom em escada para dentro da
-    polaroide principal (outro_u), com tranco alternado de rotação de +-1.5 grau em cada ataque e tremor de
+    empurrão lento de 3% (54-64), soco de 2% no prato de 56.0 e de 1.5% no de 60.0. Em 64-68: zoom em escada
+    para dentro da polaroide principal (collage_u), com tranco alternado de rotação crescente (STAB_KICK) e tremor de
     2-3 px crescendo no rufo de 67-68; em 68.0 a foto está exatamente como no cartão final (largura da tela,
     centrada, sem rotação)."""
     s0 = 1 + 0.03 * smooth(seg(t, 54, 64))
@@ -1992,6 +2015,8 @@ def collage_cam(t):
         s0 *= 1 + (0.016 if bi % 2 == 0 else 0.009) * pulse_any(t, 52.0)
     if 56.0 <= t < 58.0:
         s0 *= 1 + 0.02 * math.exp(-(t - 56.0) / 0.15)
+    if 60.0 <= t < 62.0:  # o prato + tímpano de 60.0 (o mais forte do refrão 2): o mesmo soco, um pouco menor
+        s0 *= 1 + 0.015 * math.exp(-(t - 60.0) / 0.15)
     C0 = affine((W / 2, H / 2), s0, 0, (W / 2, H / 2))
     if t < 64:
         return C0
@@ -1999,10 +2024,11 @@ def collage_cam(t):
     p = slot_photo(len(SLOTS) - 1)
     hs = hw / p.w
     hp = apply_pt(C0, (hx, hy))
-    u = outro_u(t)
+    u = collage_u(t)
     kend = (W / p.w) / (hs * s0)
     k = kend ** u
-    kick = sum((1.5 if j % 2 else -1.5) * math.exp(-(t - tj) / 0.12) for j, tj in enumerate(STABS) if t >= tj)
+    # tranco de rotação alternado, crescendo com a música (1.0 / 1.25 / 1.5 / 1.8 grau)
+    kick = sum((1 if j % 2 else -1) * STAB_KICK[j] * math.exp(-(t - tj) / 0.12) for j, tj in enumerate(STABS) if t >= tj)
     sh = 2.5 * seg(t, 67.0, 68.0)  # tremor do rufo (determinístico, ~12 Hz)
     pos = (lerp(hp[0], W / 2, u) + sh * math.sin(t * 77.0 + 0.4), lerp(hp[1], H / 2, u) + sh * math.sin(t * 91.0 + 2.1))
     Z = affine(pos, k, -hrot * u + kick, hp)
@@ -2115,6 +2141,13 @@ def sc_collage(t):
         Me, border = st
         p = slot_photo(i)
         M = compose(C, Me)
+        if i == len(SLOTS) - 1 and t >= 64.0:
+            # escada 64-68: o entorno (as outras polaroides, já cortadas pelas bordas do quadro, e os vãos
+            # escuros entre elas) desfoca e escurece aos poucos com a aproximação; só a principal fica nítida
+            uu = collage_u(t)
+            if uu > 0.005:
+                frame = blur_fast(frame, 18 * uu)
+                frame *= 1 - 0.45 * uu
         if i == 0 and t < GROUP_END:
             # a foto do grupo encolhendo: borrão radial em torno do ponto fixo do movimento entre t -+ 1/2 quadro
             # (aplicado antes das outras polaroides, então só pega ela e o fundo liso)
@@ -2140,7 +2173,7 @@ def sc_collage(t):
         for s_ in STABS:
             if s_ <= t < s_ + 0.35:
                 _, _, hx, hy, _, _, _, _ = SLOTS[-1]
-                frame = zoom_blur(frame, 0.035 * math.exp(-(t - s_) / 0.09), apply_pt(C, (hx, hy)))
+                frame = zoom_blur(frame, STAB_ZB[STABS.index(s_)] * math.exp(-(t - s_) / 0.09), apply_pt(C, (hx, hy)))
     return frame
 
 
@@ -2243,7 +2276,10 @@ def sc_final(t):
     return img
 
 
-FINAL_SPARK = Sparkles((120, 250, 960, 600), 68.4, 74.0, n=16, seed=9)
+# só na linha do 'Até a próxima!' (tinta y 231-436): brilho nos traços grandes do manuscrito; as linhas em versal
+# (y ~455-640) ficam limpas (uma estrela entre duas letras lê como marca/acento a mais). Apaga com o manuscrito
+# (sai em 72.25-72.65), antes de o bloco da abertura entrar no loop
+FINAL_SPARK = Sparkles((120, 250, 960, 430), 68.4, 72.75, n=12, seed=9)
 HERO_SPARK = Sparkles((280, 500, 800, 1300), 58.5, 63.8, n=12, seed=21, size=(10, 26))
 
 SCENES = [  # whip='auto'|+1|-1: a entrada desta cena é um whip-pan a partir da anterior (ver whip_pan)
@@ -2290,7 +2326,7 @@ FLASHES = [(8.0, 0.65, 0.15, 0.05), (24.0, 0.85, 0.14, 0.05), (30.0, 0.35, 0.07,
            (36.5, 0.18, 0.06, 0.0), (37.0, 0.18, 0.06, 0.0), (37.5, 0.18, 0.06, 0.0),
            (38.0, 0.18, 0.06, 0.0), (38.5, 0.18, 0.06, 0.0),
            (39.0, 0.80, 0.12, 0.03), (40.0, 0.22, 0.35, 0.0), (48.0, 0.85, 0.14, 0.05),
-           (64.0, 0.30, 0.08, 0.0), (65.0, 0.25, 0.08, 0.0), (66.0, 0.25, 0.08, 0.0), (67.0, 0.30, 0.08, 0.0),
+           (64.0, 0.16, 0.08, 0.0), (65.0, 0.21, 0.08, 0.0), (66.0, 0.26, 0.08, 0.0), (67.0, 0.31, 0.08, 0.0),
            (68.0, 0.90, 0.22, 0.04)]
 # (início, duração, lado, pico): envelope simétrico, pico no meio (39.3+0.75 = 40.05; 46+1 = 47.0, o E7)
 LEAKS = [(15.6, 1.1, 0, 0.6), (19.6, 1.3, 1, 0.6), (39.3, 1.5, 0, 0.55), (46.0, 2.0, 1, 0.5),
@@ -2310,7 +2346,7 @@ def snow_level(t):
 def snow_weight(t):
     """Densidade da purpurina por posição (função de arrays x, y) ou None (uniforme). Filme: 30% sobre a fita
     (os fotogramas têm rostos), inteira nas margens. Cartão final: inteira sobre o tijolo escuro do bloco de
-    texto e no chão, 12% na faixa das pessoas (y ~760-1330)."""
+    texto e no chão, 12% na faixa das pessoas (y ~760-1330), nenhuma sobre as linhas em versal."""
     if t < 20:
         return None
     if t < 50:
@@ -2320,7 +2356,18 @@ def snow_weight(t):
             u = Mi[0, 0] * x + Mi[0, 1] * y + Mi[0, 2]
             return np.where((u > -12) & (u < FILM_SW + 12), 0.3, 1.0)
         return w
-    return lambda x, y: np.interp(y, [0, 660, 770, 1330, 1460, H], [1.0, 1.0, 0.12, 0.12, 0.8, 0.8])
+    # cartão final: fora das três linhas em versal (tinta y ~455-640) enquanto elas estão na tela, com borda
+    # macia e entrada/saída gradual (o floco some/volta devagar): um pontinho nítido num vão entre letras lê como
+    # pontuação no nome da empresa (o mesmo cuidado do quadro 0, sc_intro)
+    ko = smooth(seg(t, 68.8, 69.3)) * (1 - smooth(seg(t, 72.3, 72.8)))
+
+    def w_end(x, y):
+        wy = np.interp(y, [0, 660, 770, 1330, 1460, H], [1.0, 1.0, 0.12, 0.12, 0.8, 0.8])
+        if ko <= 0:
+            return wy
+        gap = np.where(np.abs(x - W / 2) < 470, np.clip((np.abs(y - 548) - 98) / 16, 0, 1), 1.0)
+        return wy * (1 - ko * (1 - gap))
+    return w_end
 
 _G = {}
 
@@ -2422,7 +2469,9 @@ def flash_expose(frame, fl):
     frame += b
 
 
-LOOP_X = (71.8, 73.9)  # o cartão final funde no quadro 0 (loop sem emenda no Reels); áudio mudo em 73.9
+LOOP_X = (72.55, 73.9)  # o cartão final (já sem texto, desfocado) funde no quadro 0 (loop sem emenda no Reels);
+# começa quando a última legenda do cartão termina de sair (72.65 menos o fim macio): nunca dois blocos de título
+# juntos na tela; w = 1 desde 73.9, então o último quadro (2219) é o quadro 0; áudio mudo em 73.9
 
 
 def render_float(t):
@@ -2568,7 +2617,7 @@ def main():
             subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', mudo, '-i', TRILHA,
                             '-map', '0:v', '-map', '1:a', '-vf', vf, '-c:v', 'libx264', '-preset', 'slow',
                             '-profile:v', 'high', '-level', '4.1', '-pix_fmt', 'yuv420p', '-r', str(FPS),
-                            '-g', '60', '-af', 'alimiter=limit=0.79:attack=2:release=60:level=false',
+                            '-g', '60', '-af', 'alimiter=limit=0.79:attack=2:release=60:level=false:latency=1',
                             '-c:a', 'aac', '-ar', '48000', '-ac', '2'] + COLOR_TAGS + [
                             '-t', f'{DUR:.3f}', '-movflags', '+faststart'] + rest + [out], check=True)
             print('pronto:', out)
