@@ -41,7 +41,8 @@ Pipeline (fully reproducible, fixed random seed):
      filter build
   5. Per-stem chain (stem_chain), per-bus peak limiters whose ceiling is
      lifted on the hits, mix, bus compression (threshold raised on the final
-     hit and on the 64-67 tag), true-peak (4x oversampled) look-ahead
+     hit and on the 64-67 tag), a gain staircase on the four tag stabs
+     (TAG_RAMP_DB), true-peak (4x oversampled) look-ahead
      limiter, two-pass loudness normalisation (ffmpeg loudnorm measurement)
      to -14 LUFS with the WAV at <= -1.5 dBTP (MASTER_TP); the written WAV
      is then encoded with ffmpeg's AAC at 160k and 256k (what video.py
@@ -212,7 +213,7 @@ CHORUS2_A = [                                  # second half of the chorus, in A
     [(Cs5, 1), (Cs5, 1), (Cs5, 2)],
     [(Cs5, 1), (E5, 1), (A4, 1.5), (B4, .5)],
     [(Cs5, 4)],
-    [(D5, 1), (D5, 1), (D5, 1), (D5, 1)],
+    [(D5, 1), (D5, 1), (D5, 1.5), (D5, .5)],   # "Oh what fun it is": dotted, like chorus 1
     [(D5, 1), (Cs5, 1), (Cs5, 1), (Cs5, .5), (Cs5, .5)],
     [(E5, 1), (E5, 1), (D5, 1), (B4, 1)],
     [(A4, 4)],
@@ -305,6 +306,16 @@ LEAD_MAP = {'INTRO': (CELESTA_CH, 12), 'VERSE': (FLUTE_CH, 12), 'CHORUS1': (LEAD
 KICK, SIDE, SNARE, CLAP, CHH, FTOM, PHH, LTOM, OHH, LMTOM, HMTOM, CRASH, HTOM = \
     36, 37, 38, 39, 42, 41, 44, 45, 46, 47, 48, 49, 50
 TAMB, SPLASH, CRASH2, SHAKER, JBELL, BTREE = 54, 55, 57, 82, 83, 84
+
+# Tag 64-67 ("one - horse - o - pen"): every stab a clear step up.  The brass
+# grows in velocity and voicing (66 and 67 get chords, 67 the trumpet 8va), so
+# the steps are also steps in brightness; the level steps themselves come from
+# TAG_RAMP_DB in the master (see there).
+TAG_BRASS_VEL = (80, 86, 94, 100)         # Brass Section, tune 8vb, per stab
+TAG_BRASS_CHORD_VEL = (0, 0, 80, 80)       # Brass Section chord tones on "o-" / "-pen"
+TAG_SYNTH_BRASS_VEL = (64, 70, 80, 86)     # Synth Brass stabs, per stab
+TAG_PEN_8VA_VEL = 84                       # Lead Trumpet B5 over the "-pen" B4
+VERSE_CRASH_VEL = (100, 78)                # crash + crash 2 on the verse downbeat (8.0 s)
 
 
 # --------------------------------------------------------------------------
@@ -439,7 +450,10 @@ def compose():
         A.note(9, tb, 0.1, SNARE, 46 + j * 6, human=2)
 
     # ================= VERSE (bars 4-11, 8-24 s) =================
-    A.note(9, b(4), 6.0, CRASH, 92, human=2)
+    # verse downbeat 8.0 (the video flashes here): crash + a softer second
+    # cymbal, so the air band opens on the "one" after the shake and the roll
+    A.note(9, b(4), 6.0, CRASH, VERSE_CRASH_VEL[0], human=2)
+    A.note(9, b(4), 4.0, CRASH2, VERSE_CRASH_VEL[1], human=0)
     verse = mel_events(VERSE_G, 4)
     # mute trumpet 8va, played softly (velocity also closes the GM filter, so
     # it is darker / less buzzy); level made up with CC7 here and with
@@ -694,11 +708,21 @@ def compose():
     A.chord(10, b(12), 1.0, [55, 67], 116, human=0)              # orchestra hit on drop 1
 
     # ================= OUTRO (bars 32-33, 64-68 s) =================
-    # four tutti stabs, one per second, as a clear crescendo into 68.0
+    # four tutti stabs, one per second, as a clear crescendo into 68.0 (each
+    # one >= +1 LU momentary over the one before: the orchestration below plus
+    # the TAG_RAMP_DB gain staircase in the master)
     tag = mel_events(TAG_A, 32)
+    # brass section under the tune: the octave below on "one - horse", then
+    # the full chord on "o-" (D: D4 F#4 A4) and "-pen" (E7: E4 G#4 D5, with
+    # the trumpet 8va B5 on top), so the last two stabs get brighter, not
+    # only louder (1-6 kHz presence); no unison with the trumpet's B4 / D5
+    tag_brass = [[], [], [66, 69], [64, 68, 74]]
     for i, (t, d, p) in enumerate(tag):
-        A.note(LEAD_CH, t, d * 0.9, p, (100, 104, 106, 112)[i], human=0)
-        A.note(BRASS_CH, t, d * 0.9, p - 12, 86 + 4 * i, human=0)            # octave below
+        A.note(LEAD_CH, t, d * 0.9, p, (100, 104, 108, 112)[i], human=0)
+        if i == 3:                                                           # "-pen": trumpet 8va
+            A.note(LEAD_CH, t, d * 0.9, p + 12, TAG_PEN_8VA_VEL, human=0)
+        A.note(BRASS_CH, t, d * 0.9, p - 12, TAG_BRASS_VEL[i], human=0)
+        A.chord(BRASS_CH, t, d * 0.9, tag_brass[i], TAG_BRASS_CHORD_VEL[i], human=0)
         A.note(GLOCK_CH, t, min(d * 0.9, 1.5), p + 12, 86 + 4 * i, human=0)
         A.note(FLUTE_CH, t, d * 0.9, p + 12, 64 + 3 * i, human=0, pre=TUNE12_PRE_TICKS)
     A.note(9, b(32), 6.0, CRASH, 98, human=0)
@@ -714,7 +738,7 @@ def compose():
         # constant, so the peaks -- and the master limiter -- do not grow with it
         cr = (-3, 4, 9, 16)[i]
         A.chord(10, tb, 0.9, hit_roots[i], 100 + cr, human=0)
-        A.chord(15, tb, 0.6, stabs[i], 70 + 2 * i, human=0)
+        A.chord(15, tb, 0.6, stabs[i], TAG_SYNTH_BRASS_VEL[i], human=0)
         A.note(9, tb, 0.25, KICK, 112, human=0)
         A.note(9, tb, 0.25, CLAP, 96, human=0)
         A.note(9, tb, 0.4, toms[i], (100, 100, 94, 86)[i], human=0)   # low toms: less boom
@@ -749,7 +773,7 @@ def compose():
     A.note(13, f0, 3.0, 45, 112, human=0)          # timpani A2
     A.note(13, f0, 3.0, 40, 88, human=0)           # timpani E2
     A.chord(10, f0, 2.0, [45, 57, 69], 120, human=0)               # roots only (sample = root+5th)
-    A.chord(10, f0, 2.0, [69, 81], 100, human=0)
+    A.note(10, f0, 2.0, 81, 100, human=0)          # + A5 (A4 only once: a duplicate was cut to 0 length)
     A.note(4, f0, 4.0, 33 + 12, 94, human=0)       # (the low shelf on the bass stem
     A.note(5, f0, 3.0, 33, 84, human=0)            #  already makes these bigger)
     A.note(LEAD_CH, f0, ring, FINAL_NOTE, 106, human=0)
@@ -1292,7 +1316,7 @@ G1, A1, CS1, D1, E1 = 49.00, 55.00, 34.65, 36.71, 41.20
 SUB_HITS = [(8.0, -20, 1.0, G1), (24.0, -16, 1.2, G1), (39.0, -18, 0.9, D1), (48.0, -17, 1.2, A1),
             (64.0, -20, 0.8, A1), (65.0, -20, 0.8, CS1), (66.0, -20, 0.8, D1), (67.0, -22, 0.8, E1),
             (68.0, -21, 3.0, A1)]
-AIR_CRASHES = [(8.0, -25, 0.7, 21), (24.0, -23, 0.8, 22), (39.0, -25, 0.6, 23),
+AIR_CRASHES = [(8.0, -23.5, 0.8, 21), (24.0, -23, 0.8, 22), (39.0, -25, 0.6, 23),
                (48.0, -22, 0.9, 24), (64.0, -27, 0.5, 25), (68.0, -22, 1.2, 26)]
 
 STEM_GAINS_DB = dict(drums=3.0, hats=6.3, kick=-10.5, perc=0.5, bass=-0.5, keys=0.5, bells=1.0, pads=-1.5,
@@ -1321,6 +1345,14 @@ FINAL_COMP_LIFT = (67.98, 68.0, 69.0, 70.5, 3.0)
 # ... and eased off step by step over the four tag stabs (64-68 s), so the
 # bus compressor does not flatten their crescendo
 TAG_COMP_LIFT = (64.0, 67.9, 69.0, 70.5, 4.0)
+# ... and a pre-limiter gain staircase on them (dB on the 64/65/66/67 stabs):
+# with the compressor alone the last steps were only +0.6 / +0.1 LU.  Each
+# step is taken in the 40 ms just before its stab (the brass note-ons come up
+# to 15 ms early), where only tails sound; the first one in the 8th of air
+# after the 63 s tom fill.  From 67 s on the gain is 0 dB, so the 68 s hit is
+# untouched and stays the single biggest moment.
+TAG_RAMP_DB = (-1.1, -0.8, -0.4, 0.0)
+TAG_RAMP_EDGES = ((63.76, 63.97), (64.94, 64.98), (65.94, 65.98), (66.94, 66.98))
 PUMP_DB = dict(chorus=5.0, verse=1.2)   # pads/strings sidechain depth (bass: half, fixed)
 PUMP_TAU = 0.15
 
@@ -1337,6 +1369,19 @@ def span_curve(n, spans):
         seg[s2 - s0:] *= taper(s3 - s2, 'out')
         c[s0:s3] = np.maximum(c[s0:s3], seg)
     return c
+
+
+def tag_ramp(n):
+    """per-sample linear gain of the tag staircase (TAG_RAMP_DB / TAG_RAMP_EDGES):
+    raised-cosine moves from one step to the next, 0 dB outside the tag"""
+    db = np.zeros(n)
+    prev = 0.0
+    for (a, e), v in zip(TAG_RAMP_EDGES, TAG_RAMP_DB):
+        s0, s1 = (min(n, int(round(t * SR))) for t in (a, e))
+        db[s0:s1] = prev + (v - prev) * taper(s1 - s0, 'in')
+        db[s1:] = v
+        prev = v
+    return 10 ** (db / 20)
 
 
 def decorrelate(m, seed=5, n_taps=9, span_ms=7.0, tau_ms=4.0):
@@ -1514,6 +1559,9 @@ def build():
     mix *= 10 ** (pre_db / 20)                      # pre-normalise for the compressor
     thr = COMP_THR_DB + span_curve(len(mix), [FINAL_COMP_LIFT, TAG_COMP_LIFT])
     comp, gr = bus_compressor(mix, thr_db=thr, ratio=2.2)
+    tagg = tag_ramp(len(comp))
+    comp *= tagg[:, None]                            # tag staircase, before the limiter
+    print(f'[master] tag staircase {"/".join(f"{v:+.1f}" for v in TAG_RAMP_DB)} dB on the 64/65/66/67 stabs')
     print(f'[master] pre-mix loudness {I0:.2f} LUFS; bus comp max GR {gr.max():.2f} dB, '
           f'mean GR in choruses {gr[int(24 * SR):int(40 * SR)].mean():.2f} dB')
     print('[master] bus comp GR just before the hits (causal: no pre-ducking): ' + ', '.join(
@@ -1573,7 +1621,7 @@ def build():
           f'> 1 dB for {np.sum(w68 > 1) / SR * 1000:.1f} ms')
     out[-int(0.1 * SR):] = 0.0                       # guarantee digital silence at the end
     if dump:                                         # analysis aid: every gain curve of the chain
-        mg = 10 ** (pre_db / 20) * 10 ** (-gr / 20) * 10 ** (out_gain / 20) * out_lg * fade
+        mg = 10 ** (pre_db / 20) * 10 ** (-gr / 20) * tagg * 10 ** (out_gain / 20) * out_lg * fade
         mg[-int(0.1 * SR):] = 0.0
         np.savez(os.path.join(BUILD, 'curves.npz'), pump=pump, pump_bass=pump_bass, master_gain=mg,
                  lat=lat, **{f'bus_{k}': v for k, v in busg.items()})
@@ -1607,6 +1655,7 @@ def build():
                dict(start=63.0, end=64.0, what='tom fill'),
                dict(start=67.0, end=68.0, what='snare roll crescendo + riser')],
         hits=[dict(t=t, what=w) for t, w in (
+            (8.0, 'verse downbeat: crash + crash 2 + air crash + sub'),
             (20.0, '"laughing all the way": splash, brass answers + glock on the off-beats'),
             (24.0, 'drop 1: crash + orchestra hit + sub'),
             (30.0, 'crash + timpani (photo swap)'), (36.0, 'crash + timpani (strobes)'),
@@ -1687,6 +1736,10 @@ def melody_check(notes):
         pre = (TUNE12_PRE_TICKS if ch == FLUTE_CH else PRE_TICKS.get(ch, 0)) / TPB * BEAT
         got = sorted((t0 + pre, t1 - t0 - pre, p - off) for (_, c, t0, t1, p, _) in notes
                      if c == ch and s - 1e-6 <= t0 + pre < e - 1e-6)
+        # an octave doubling on the tune channel (the trumpet 8va on the tag's
+        # "-pen") is not a melody note: keep the lowest note of each onset
+        dbl = [g for g in got if any(abs(h[0] - g[0]) < 1e-6 and h[2] == g[2] - 12 for h in got)]
+        got = [g for g in got if g not in dbl]
         want = exp[nm]
         if nm == 'FINAL':
             got = [g for g in got if g[2] == FINAL_NOTE][:1]
@@ -1701,7 +1754,8 @@ def melody_check(notes):
         ok = not bad
         ok_all &= ok
         lines.append(f'  {nm:8s} {CHANNELS[ch]["name"]:20s} (octave {off:+d}, on {-pre * 1000:+.1f} ms): {len(got):2d} notes '
-                     f'{" ".join(nn(p) for _, _, p in want[:12])}{" ..." if len(want) > 12 else ""}  '
+                     f'{" ".join(nn(p) for _, _, p in want[:12])}{" ..." if len(want) > 12 else ""}'
+                     f'{f" (+{len(dbl)} 8va)" if dbl else ""}  '
                      f'{"OK" if ok else "MISMATCH " + "; ".join(bad[:4])}')
     return ok_all, lines
 

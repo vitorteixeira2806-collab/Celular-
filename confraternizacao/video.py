@@ -331,6 +331,7 @@ def usm_out(img, sc, amt=0.45, thr=0.006):
 
 # ------------------------------------------------------------------ fotos ---
 UP_BLEND = 0.06  # faixa de escala (1..1.06x) em que a ampliação passa de bilinear a bicúbica
+MIP_BLEND0 = 0.4  # warp_into: fração da meia-oitava entre mipmaps a partir da qual mistura com o nível seguinte
 
 
 class Photo:
@@ -362,20 +363,35 @@ class Photo:
 
     def warp_into(self, M, x0, y0, x1, y1):
         sc = math.sqrt(abs(M[0, 0] * M[1, 1] - M[0, 1] * M[1, 0]))
-        ls, arr = self.levels[0]
-        for lv in self.levels:
+        j = 0
+        for i, lv in enumerate(self.levels):
             if lv[0] >= sc * 0.999:
-                ls, arr = lv
+                j = i
             else:
                 break
-        Ml = M.copy()
-        Ml[:, :2] = M[:, :2] / ls
-        Ml[0, 2] -= x0
-        Ml[1, 2] -= y0
+        ls, arr = self.levels[j]
         size = (x1 - x0, y1 - y0)
-        local = sc / ls  # >1: ampliando (sempre no nível 0); <=1: mipmaps + bilinear, como antes
+
+        def lm(s_):
+            Ml_ = M.copy()
+            Ml_[:, :2] = M[:, :2] / s_
+            Ml_[0, 2] -= x0
+            Ml_[1, 2] -= y0
+            return Ml_
+        Ml = lm(ls)
+        local = sc / ls  # >1: ampliando (sempre no nível 0); <=1: mipmaps + bilinear
         if local <= 1.0:
             out = cv2.warpAffine(arr, Ml, size, flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+            if j + 1 < len(self.levels):
+                # trilinear: mistura com o nível seguinte, linear em log(escala) na parte final da meia-oitava
+                # (0 até MIP_BLEND0 da distância, 1 ao chegar no nível seguinte): sem salto de nitidez na troca
+                # de nível num zoom lento, e imagens paradas perto do nível continuam com a nitidez de antes
+                ln, arrn = self.levels[j + 1]
+                wn = (math.log(ls / sc) / math.log(ls / ln) - MIP_BLEND0) / (1.0 - MIP_BLEND0)
+                wn = min(wn, 1.0)
+                if wn > 0.02:
+                    nx = cv2.warpAffine(arrn, lm(ln), size, flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+                    out = cv2.addWeighted(out, 1.0 - wn, nx, wn, 0.0)
             return out.astype(np.float32) * (1 / 255)
         out = cv2.warpAffine(arr, Ml, size, flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
         out = out.astype(np.float32) * (1 / 255)
@@ -497,6 +513,33 @@ def tent_blur(img, k, axis=1):
     ks = (L, 1) if axis == 1 else (1, L)
     out = cv2.blur(img, ks, borderType=cv2.BORDER_REPLICATE)
     return cv2.blur(out, ks, borderType=cv2.BORDER_REPLICATE)
+
+
+FLY_MB = 0.6  # elementos que voam (faixas 32-36, polaroides 52-58.5): rastro = 0.6 x o deslocamento por quadro
+
+
+def dir_blur(img, vx, vy, k=FLY_MB):
+    """Borrão de movimento linear (triangular) de k x |(vx, vy)| px NA DIREÇÃO do movimento (diagonais
+    incluídas: o borrão separável x-depois-y vira um retângulo, não um rastro). Perto de um eixo usa
+    tent_blur direto; senão gira a camada para o eixo x (tela com folga), borra e desgira. Feito para
+    camadas pré-multiplicadas (cor + alfa juntos, fundo zero); bordas da camada ficam em zero."""
+    L = k * math.hypot(vx, vy)
+    if L < 3:
+        return img
+    c, s = vx / math.hypot(vx, vy), vy / math.hypot(vx, vy)
+    if abs(s) * L < 1.5:
+        return tent_blur(img, L, 1)
+    if abs(c) * L < 1.5:
+        return tent_blur(img, L, 0)
+    h, w = img.shape[:2]
+    nw = int(math.ceil(abs(c) * w + abs(s) * h + L + 8))
+    nh = int(math.ceil(abs(s) * w + abs(c) * h + 8))
+    cx, cy = w / 2, h / 2
+    M = np.array([[c, s, nw / 2 - (c * cx + s * cy)], [-s, c, nh / 2 - (-s * cx + c * cy)]], np.float64)
+    rot = cv2.warpAffine(img, M, (nw, nh), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0)
+    rot = tent_blur(rot, L, 1)
+    return cv2.warpAffine(rot, M, (w, h), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP,
+                          borderMode=cv2.BORDER_CONSTANT, borderValue=0)
 
 
 _RADC = {}
@@ -988,9 +1031,10 @@ CAPTIONS = [
             bounce=[(22.5, 0.04), (22.75, 0.04), (23.0, 0.08)]),   # o 'ha-ha-HA' dos metais
     Caption('script', 'Um brinde', 24.2, 27.75, 314, size=170, glint=True, grad_k=0.8, plate=0.45),  # tinta 231-397
     Caption('caps', 'À AMIZADE', 24.8, 27.75, 455, size=52, grad=False, plate=0.5),
-    # 'Momentos assim...' sai no E7 (46.8-47.2) e 'ficam pra sempre.' fica até o mergulho (47.45): a linha de
-    # cima não passa pelos rostos de IMG_3243 que sobem por baixo dela em 47.0-47.4 (ver FILM)
-    Caption('serif', 'Momentos assim...', 40.6, 47.2, 300, plate=0.62),
+    # 'Momentos assim...' (sobre a ponta de bokeh) sai em 45.15-45.55, antes de as cabeças de IMG_3255 chegarem
+    # a y ~370 (~45.5; depois passam IMG_3243 e IMG_3238 até 47.2); as duas linhas ficam juntas de 44.1 a 45.3 e
+    # 'ficam pra sempre.' segue sozinha (sobre a mesa de IMG_3243 e a emenda de bokeh) até o mergulho (47.45)
+    Caption('serif', 'Momentos assim...', 40.6, 45.55, 300, plate=0.62),
     Caption('serif', 'ficam pra sempre.', 44.1, 47.45, 1408, plate=0.62),   # tinta 1363-1458 (descendentes)
     # agradecimento acima da faixa de interface do Reels (texto importante entre y 230 e 1460)
     Caption('script', 'Obrigado a todos!', 59.2, 63.75, 1320, size=150, glint=True, grad_k=0.7, plate=0.55),
@@ -1238,9 +1282,10 @@ class Confetti:
     PAL_P = np.array([0.30, 0.18, 0.12, 0.16, 0.10, 0.14])
     METAL = np.array([1.0, 0.85, 0.35, 0.45, 0.35, 0.9], np.float32)
 
-    def __init__(self, t0, n, mode, seed, center=(540, 960)):
+    def __init__(self, t0, n, mode, seed, center=(540, 960), inside=0.0):
         rng = np.random.default_rng(seed)
         self.t0, self.n, self.mode = t0, n, mode
+        self.fin = np.zeros(n)  # fade-in (s) por peça; 0 = entra opaca (canhões, explosão, chuva de fora)
         if mode == 'cannons':
             side = np.where(np.arange(n) % 2 == 0, -1, 1)
             self.x0 = np.where(side < 0, -20.0, W + 20.0)
@@ -1258,12 +1303,20 @@ class Confetti:
             self.vx = np.cos(ang) * sp
             self.vy = np.sin(ang) * sp - 500
             self.delay = np.zeros(n)
-        else:  # rain: começa logo acima do quadro, com atraso curto: já há peças na tela no próprio tempo forte
+        else:  # rain: começa logo acima do quadro, com atraso curto
             self.x0 = rng.uniform(-40, W + 40, n)
             self.y0 = rng.uniform(-260, -20, n)
             self.vx = rng.uniform(-80, 80, n)
             self.vy = rng.uniform(150, 450, n)
             self.delay = rng.uniform(0, 0.25, n)
+            # inside: fração que já nasce DENTRO do alto do quadro (y < 15% de H) com fade-in rápido de 0.08 s e
+            # atraso -0.06..0.05 (nunca desenhada antes de t0): peças visíveis desde o 1o quadro do tempo forte
+            k = int(round(inside * n))
+            if k:
+                self.y0[:k] = rng.uniform(-10, 0.15 * H, k)
+                self.vy[:k] = rng.uniform(220, 520, k)
+                self.delay[:k] = rng.uniform(-0.06, 0.05, k)
+                self.fin[:k] = 0.08
         self.k = rng.uniform(1.6, 2.8, n)
         self.g = 950.0
         self.w = rng.uniform(13, 26, n)
@@ -1281,7 +1334,7 @@ class Confetti:
 
     def draw(self, frame, t):
         tau = t - self.t0 - self.delay
-        if (tau < 0).all() or (tau > self.life).all():
+        if t < self.t0 or (tau < 0).all() or (tau > self.life).all():
             return
         k = self.k
         e = np.exp(-k * np.clip(tau, 0, None))
@@ -1290,7 +1343,7 @@ class Confetti:
         y = self.y0 + (self.vy - self.g / k) / k * (1 - e) + self.g / k * tt
         rot = self.rot0 + self.om * tt
         flip = np.cos(self.fl0 + self.flw * tt)
-        fade = np.clip((self.life - tau) / 0.8, 0, 1)
+        fade = np.clip((self.life - tau) / 0.8, 0, 1) * np.clip(tau / np.maximum(self.fin, 1e-6), 0, 1)
         for i in range(self.n):
             if tau[i] < 0 or tau[i] > self.life:
                 continue
@@ -1542,12 +1595,28 @@ def intro_pings():
 
 INTRO_SPARK = Sparkles((140, 680, 940, 1180), 0.3, 7.4, n=12, seed=5, gain=0.7)
 
-STRIPS = [  # foto, u, v, largura relativa do recorte, lado de entrada, deriva horizontal
-    # janelas conferidas contra caixas de rosto em todo quadro 32.4-35.7 (deriva, empurrão de 5% e pulso de 6%):
-    ('IMG_3238', 0.745, 0.33, 0.50, -1, 0.02),   # a ponta da mesa longa, x 0.49-0.99: as amigas, a loira, o de xadrez
-    ('IMG_3247', 0.4725, 0.40, 0.50, 1, -0.02),  # x 0.22-0.73: entre a moça comendo (fora) e as de óculos (fora)
-    ('IMG_3246', 0.435, 0.40, 0.65, -1, 0.02),   # x 0.11-0.76: do menino de vermelho à de óculos, sem a garçonete
+# 32-36: três faixas, três assuntos (o lugar / a mesa inteira / um momento de família), nenhum enquadramento
+# de 8-32 repetido. Por faixa: foto; (u, v) centro e wf largura do recorte (fração da foto); lado de entrada;
+# (du, dv) deriva ao longo de 32-36; push = empurrão lento; kick = zoom no tempo (34.0/34.5/35.0); anchor =
+# ponto fixo do zoom (fração da faixa: (0, 1) = canto de baixo à esquerda). Janelas conferidas contra caixas
+# de rosto (tools/stripcheck6.py do WP6) em todo quadro com a faixa inteira na tela, deriva/empurrão/pulso
+# incluídos: nenhum rosto cortado pelas bordas da faixa.
+STRIPS = [
+    # o letreiro 'Restaurante da Fazenda' (IMG_3259): letras inteiras em qualquer zoom; v 0.437 põe o alto de
+    # 'Restaurante' em y >= ~226 (abaixo da faixa de interface do topo) e 'PIZZARIA' acima da borda da faixa
+    dict(nm='IMG_3259', u=0.48, v=0.437, wf=0.86, side=-1, du=0.02, dv=0.0, push=0.05, kick=0.06, anchor=(0.5, 0.5)),
+    # a mesa toda de frente (IMG_3243, a do garçom chegando com a bandeja): x 0.035-0.931, bordas nos vãos
+    # (moça de fundo cortada pela borda da foto em x < 0.03 fica fora; orelha do senhor de xadrez em 0.925 e o
+    # dispenser do banheiro em 0.9375): sem zoom, só deriva vertical e o pulso de brilho
+    dict(nm='IMG_3243', u=0.483, v=0.3765, wf=0.896, side=1, du=0.0, dv=-0.010, push=0.0, kick=0.0,
+         anchor=(0.5, 0.5)),
+    # a moça rindo, o rapaz de boné e o menino com o Minion (IMG_3249, x 0.01-0.355): zoom ancorado no canto
+    # de baixo à esquerda: a borda de baixo fica entre o queixo do menino (0.475) e a testa do senhor do
+    # brinde (0.53), a esquerda antes da moça (0.03)
+    dict(nm='IMG_3249', u=0.1825, v=0.378, wf=0.345, side=-1, du=0.0, dv=0.0, push=0.05, kick=0.06,
+         anchor=(0.0, 1.0)),
 ]
+STRIP_T = (32.0, 32.2, 32.4)   # entradas escalonadas: a faixa de baixo já cobre o pé do quadro em ~32.5
 STRIP_Y0, STRIP_H, STRIP_GAP = 20, 600, 40
 
 
@@ -1559,21 +1628,22 @@ _SBG = {}
 
 
 def strips_bg(t):
-    """Fundo das faixas: em 32.0 o último quadro de 28-32 desfoca e escurece (0.3 s) e vira o fundo
-    quente até 32.6 (o tempo forte de 32.0 não cai num quadro marrom vazio); a partir de 35.45 o
-    fundo vira o primeiro plano da montagem (estado de 36.0), que as faixas revelam ao sair."""
+    """Fundo das faixas: em 32.0 o último quadro de 28-32 desfoca e escurece de leve (0.5 s) e só vira o
+    fundo quente em 32.35-32.8, quando a faixa de baixo (entra em 32.4) já cobre o pé do quadro: nunca há um
+    terço de quadro marrom vazio; a partir de 35.45 o fundo vira o primeiro plano da montagem (estado de
+    36.0), que as faixas revelam ao sair."""
     if 'b1' not in _SBG:
         nm, cx, cy, z = scene_starting(28)['fn'].state(32.0)
         sharp = shot(photo(nm), cx, cy, z)
         _SBG['b1'] = blur_fast(sharp, 9) * 0.8
-        _SBG['b2'] = blur_fast(sharp, 24) * 0.42
+        _SBG['b2'] = blur_fast(sharp, 24) * 0.62
         _, nm, cx, cy, z, rot = montage_state(36.0)
         _SBG['mont'] = shot(photo(nm), cx, cy, z, rot)
-    w = smooth(seg(t, 32.0, 32.6))
+    w = smooth(seg(t, 32.35, 32.8))
     if w >= 1:
         frame = warm_bg()
     else:
-        b = smooth(seg(t, 32.0, 32.3))
+        b = smooth(seg(t, 32.0, 32.5))
         frame = _SBG['b1'] * ((1 - b) * (1 - w)) + _SBG['b2'] * (b * (1 - w))
         if w > 0:
             frame += warm_bg() * w
@@ -1585,48 +1655,60 @@ def strips_bg(t):
 
 
 def strip_xoff(i, t):
-    """Deslocamento horizontal da faixa i: entra pelo lado d com ease_out_back, sai pelo mesmo lado."""
-    d = STRIPS[i][4]
-    ti = 32.0 + 0.5 * i
+    """Deslocamento horizontal da faixa i: entra pelo lado d com ease_out_back e sai pelo lado oposto
+    (atravessa o quadro no mesmo sentido)."""
+    d = STRIPS[i]['side']
+    ti = STRIP_T[i]
     ui = ease_out_back(seg(t, ti, ti + 0.4), 1.15)
     te = 35.48 + 0.1 * i  # a última sai inteira em 35.98, antes do corte de 36.0
     uo = ease_in(seg(t, te, te + 0.3))
     return (1 - ui) * d * 1150 - uo * d * 1150
 
 
+def strip_M(i, t, xoff):
+    """Foto -> quadro da faixa i em t (deriva, empurrão, pulso no tempo em torno de anchor)."""
+    S = STRIPS[i]
+    p = photo(S['nm'])
+    y0 = STRIP_Y0 + i * (STRIP_H + STRIP_GAP)
+    uu = seg(t, 32, 36)
+    tp = 34.0 + 0.5 * i  # pulso no tempo: faixa 0 em 34.0, 1 em 34.5, 2 em 35.0
+    kick = math.exp(-(t - tp) / 0.13) if t >= tp else 0.0
+    s1 = W / (S['wf'] * p.w)
+    z = (1 + S['push'] * uu) * (1 + S['kick'] * kick)
+    uc = (S['u'] + S['du'] * (uu - 0.5)) * p.w
+    vc = (S['v'] + S['dv'] * (uu - 0.5)) * p.h
+    ax, ay = W * S['anchor'][0] + xoff, y0 + STRIP_H * S['anchor'][1]
+    pa = (uc + (ax - (W / 2 + xoff)) / s1, vc + (ay - (y0 + STRIP_H / 2)) / s1)
+    return affine((ax, ay), s1 * z, 0, pa), kick
+
+
 def sc_strips(t):
     frame = strips_bg(t)
-    uu = seg(t, 32, 36)
     h = 0.5 / FPS
     line = np.array([1.0, 0.86, 0.6], np.float32)
-    for i, (nm, u0, v0, wf, d, pan) in enumerate(STRIPS):
-        if t < 32.0 + 0.5 * i:
+    for i, S in enumerate(STRIPS):
+        if t < STRIP_T[i]:
             continue
-        p = photo(nm)
+        p = photo(S['nm'])
         xoff = strip_xoff(i, t)
         y0, hh = STRIP_Y0 + i * (STRIP_H + STRIP_GAP), STRIP_H
         x0, x1 = int(round(max(xoff, 0))), int(round(min(xoff + W, W)))
         if x1 - x0 < 2:
             continue
-        tp = 34.0 + 0.5 * i  # pulso no tempo: faixa 0 em 34.0, 1 em 34.5, 2 em 35.0
-        kick = math.exp(-(t - tp) / 0.13) if t >= tp else 0.0
+        M, kick = strip_M(i, t, xoff)
         rect = np.array([[xoff, y0], [xoff + W, y0], [xoff + W, y0 + hh], [xoff, y0 + hh]], np.float64)
         drop_shadow(frame, rect, (0, 14), 26, 0.7)
-        scale = W / (wf * p.w) * (1 + 0.05 * uu) * (1 + 0.06 * kick)
-        M = affine((W / 2 + xoff, y0 + hh / 2), scale, 0, ((u0 + pan * (uu - 0.5)) * p.w, v0 * p.h))
-        lay = np.zeros((hh, W, 3), np.float32)
-        alp = np.zeros((hh, W), np.float32)
-        lay[:, x0:x1] = p.warp_into(M, x0, y0, x1, y0 + hh) * (1 + 0.10 * kick)
-        alp[:, x0:x1] = 1.0
+        lay = np.zeros((hh, W, 4), np.float32)   # cor pré-multiplicada + alfa juntos (o borrão pega os dois)
+        lay[:, x0:x1, :3] = p.warp_into(M, x0, y0, x1, y0 + hh) * (1 + 0.10 * kick)
+        lay[:, x0:x1, 3] = 1.0
         for yy in (0, hh - 3):
-            lay[yy:yy + 3, x0:x1] = lay[yy:yy + 3, x0:x1] * 0.3 + line * (0.7 + 0.3 * kick)
-        v = abs(strip_xoff(i, t + h) - strip_xoff(i, t - h))  # px por quadro
-        if v > MB_THR:  # borrão de movimento da faixa (cor pré-multiplicada + alfa juntos)
-            lay = tent_blur(lay, MB_K * v, 1)
-            alp = tent_blur(alp, MB_K * v, 1)
+            lay[yy:yy + 3, x0:x1, :3] = lay[yy:yy + 3, x0:x1, :3] * 0.3 + line * (0.7 + 0.3 * kick)
+        v = abs(strip_xoff(i, t + h) - strip_xoff(i, t - h))  # px por quadro (até ~360 no primeiro quadro)
+        if v > MB_THR:  # rastro horizontal de FLY_MB x o deslocamento
+            lay = tent_blur(lay, FLY_MB * v, 1)
         band = frame[y0:y0 + hh]
-        band *= (1 - alp)[..., None]
-        band += lay
+        band *= (1 - lay[..., 3])[..., None]
+        band += lay[..., :3]
     return frame
 
 
@@ -1639,21 +1721,25 @@ MONTAGE = [  # foto, cx, cy, z: recortes fechados novos (nenhum repete um quadro
     ('IMG_3249', 0.32, 0.50, 1.50),     # 38.0 a moça de azul e o menino (x 0.18-0.46; o rapaz comendo fica fora)
     ('IMG_3254', 0.375, 0.36, 1.45),    # 38.5 a mesa dos rapazes, o de verde em pé (x 0.23-0.52)
 ]
-HEY = ('IMG_3249', 0.18, 0.60, 1.27)    # 39.0 'HEY!': o brinde de copo erguido, com o menino e o Minion
+# 39.0 'HEY!': o brinde de copo erguido. z 1.20 = ampliação 1.19x da foto (era 1.26x, mole); o tranco começa
+# 15% mais perto (1.37x no 1o quadro) e o empurrão de 39.5-40 leva a 1.25x. Janela x 0-0.36 (o cabelo da moça
+# de azul começa em 0.368 e fica fora até no recuo do ease_out_back), y 0.15-0.99: rosto e copo inteiros
+HEY = ('IMG_3249', 0.185, 0.57, 1.20)
+HEY_SLAM = 0.15
 HEY_T = 39.0
 
 
 def montage_state(t):
     """Cortes secos a cada tempo de 36.0 a 38.5; o 'HEY!' de 39.0 segura até 40.0 (sem corte em 39.5).
-    Cada plano entra 16% mais perto e girado 1.5 grau e assenta em 0.35 s; o HEY entra 18% mais
+    Cada plano entra 16% mais perto e girado 1.5 grau e assenta em 0.35 s; o HEY entra 15% mais
     perto com ease_out_back (0.28 s) e um tranco de 3 graus; no respiro da bateria (39.5-40.0)
     um empurrão lento de 5%."""
     if t >= HEY_T:
         nm, cx, cy, z = HEY
         tau = t - HEY_T
-        ub = ease_out_back(seg(tau, 0, 0.28), 1.7)
-        zz = z * (1 + 0.18 * (1 - ub)) * (1 + 0.05 * smooth(seg(t, 39.5, 40.0)))
-        rot = -3.0 * (1 - ub)
+        ub = ease_out_back(seg(tau, 0, 0.28), 1.4)
+        zz = z * (1 + HEY_SLAM * (1 - ub)) * (1 + 0.05 * smooth(seg(t, 39.5, 40.0)))
+        rot = -3.0 * (1 - ease_out(seg(tau, 0, 0.28)))   # sem passar de 0: o canto nunca sai da foto
         return 6, nm, cx, cy, zz, rot
     k = math.floor((t - 36) / 0.5)  # chave do plano (sem limitar: o corte não é borrado)
     i = min(5, max(0, k))
@@ -1720,16 +1806,46 @@ def film_crop(p, crop):
     return src[ya:ya + ch, xa:xa + cw]
 
 
-def film_leader():
-    """Fotograma de ponta/emenda: preto quente com grão leve, um filete creme fino por dentro e marcas
-    de canto. Escuro de propósito: as legendas do intervalo passam por cima dele."""
-    rng = np.random.default_rng(7)
-    img = np.empty((FILM_FH, FILM_FW, 3), np.float32)
-    img[:] = (31, 27, 23)
-    img += cv2.GaussianBlur(rng.normal(0, 4.0, (FILM_FH, FILM_FW)).astype(np.float32), (0, 0), 0.8)[..., None]
+LEADER_DIM = 0.42  # o fotograma de ponta mostra um bokeh quente a ~40% (era um preto vazio sob as legendas)
+
+
+def film_leader(seed=7):
+    """Fotograma de ponta/emenda: bokeh quente desfocado (luzes de festa fora de foco, sépia, a ~40% do
+    brilho) sobre um fundo âmbar escuro, com grão leve, um filete creme fino por dentro e marcas de canto.
+    Discos com borda um pouco mais clara (como bokeh de lente) e tamanhos/intensidades variados. Fica
+    escuro o bastante para as legendas do intervalo ('Momentos assim...' / 'ficam pra sempre.') passarem
+    por cima com folga, mas não é mais um 'buraco' preto."""
+    rng = np.random.default_rng(seed)
+    S2 = 2  # desenha em 2x e reduz (bordas dos discos suaves sem serrilhado)
+    w2, h2 = FILM_FW * S2, FILM_FH * S2
     yy, xx = np.mgrid[0:FILM_FH, 0:FILM_FW].astype(np.float32)
-    r = ((xx / FILM_FW - 0.5) ** 2 + (yy / FILM_FH - 0.5) ** 2) * 2
-    img *= (1 - 0.30 * r ** 1.5)[..., None]
+    r = ((xx / FILM_FW - 0.5) ** 2 + (yy / FILM_FH - 0.55) ** 2) * 2
+    img = np.empty((FILM_FH, FILM_FW, 3), np.float32)
+    img[:] = (62, 47, 34)
+    img *= (1 - 0.55 * np.clip(r, 0, 1) ** 1.2)[..., None]   # meio âmbar, cantos quase pretos
+    bok = np.zeros((h2, w2, 3), np.float32)
+    pal = np.array([[255, 190, 100], [255, 160, 70], [250, 214, 150], [255, 136, 60], [244, 180, 112]], np.float32)
+    for _ in range(34):
+        R = rng.uniform(14, 50) * S2
+        cx, cy = rng.uniform(-0.05, 1.05) * w2, rng.uniform(-0.05, 1.05) * h2
+        a = rng.uniform(0.10, 0.42) * (1.25 - 0.006 * R / S2)        # os grandes mais fracos (mais fora de foco)
+        col = pal[rng.integers(len(pal))]
+        x0, x1 = int(max(cx - R - 3, 0)), int(min(cx + R + 4, w2))
+        y0, y1 = int(max(cy - R - 3, 0)), int(min(cy + R + 4, h2))
+        if x1 <= x0 or y1 <= y0:
+            continue
+        gy, gx = np.mgrid[y0:y1, x0:x1].astype(np.float32)
+        d = np.sqrt((gx - cx) ** 2 + (gy - cy) ** 2) / R
+        soft = (2.0 + 0.10 * R / S2) * S2                              # os grandes com borda mais macia
+        m = np.clip((1 - d) * R / soft, 0, 1) * (0.78 + 0.22 * np.clip(d, 0, 1) ** 6)
+        bok[y0:y1, x0:x1] += (a * m)[..., None] * col
+    bok = cv2.resize(cv2.GaussianBlur(bok, (0, 0), 1.2 * S2), (FILM_FW, FILM_FH), interpolation=cv2.INTER_AREA)
+    bok += cv2.GaussianBlur(bok, (0, 0), 14) * 0.45                   # halo de luz entre os discos
+    img = 255 - (255 - img) * (1 - np.clip(bok / 255, 0, 1))     # discos em screen sobre o fundo
+    gray = img @ np.array([0.299, 0.587, 0.114], np.float32)
+    img = img * 0.65 + gray[..., None] * np.array([1.08, 0.92, 0.72], np.float32) * 0.35   # sépia do filme
+    img *= LEADER_DIM / 0.62                                       # ~40% (o fundo já parte de ~62%)
+    img += cv2.GaussianBlur(rng.normal(0, 4.0, (FILM_FH, FILM_FW)).astype(np.float32), (0, 0), 0.8)[..., None]
     line = np.zeros((FILM_FH, FILM_FW), np.float32)
     cv2.rectangle(line, (18, 18), (FILM_FW - 19, FILM_FH - 19), 1.0, 2, cv2.LINE_AA)
     for (x, y, dx, dy) in ((34, 34, 1, 1), (FILM_FW - 35, 34, -1, 1), (34, FILM_FH - 35, 1, -1),
@@ -1737,7 +1853,7 @@ def film_leader():
         cv2.line(line, (x, y), (x + 26 * dx, y), 1.0, 2, cv2.LINE_AA)
         cv2.line(line, (x, y), (x, y + 26 * dy), 1.0, 2, cv2.LINE_AA)
     img += line[..., None] * (np.array([238, 222, 190], np.float32) - img) * 0.22
-    return img
+    return np.clip(img, 0, 255)
 
 
 def film_strip():
@@ -1756,7 +1872,7 @@ def film_strip():
     vig = (1 - 0.35 * (((xx / FILM_FW - 0.5) ** 2 + (yy / FILM_FH - 0.5) ** 2) * 2) ** 1.5)[..., None]
     for i, (nm, crop) in enumerate(FILM):
         if nm == LEADER:
-            img = film_leader()
+            img = film_leader(7 + i)
         else:
             img = cv2.resize(film_crop(photo(nm), crop), (FILM_FW, FILM_FH),
                              interpolation=cv2.INTER_AREA).astype(np.float32)
@@ -1961,26 +2077,28 @@ def polaroid_paint(cv, al, p, M, border=1.0):
 
 def draw_polaroid(frame, p, M, border, vel):
     """Polaroide no quadro. vel = deslocamento do centro em px por quadro: acima de MB_THR ela vai para uma
-    camada própria (pré-multiplicada) com borrão triangular de MB_K x o deslocamento, em x e em y (o voo
-    de entrada passa de 200 px por quadro; opaca e sem borrão ela 'pularia')."""
-    vx, vy = abs(vel[0]), abs(vel[1])
+    camada própria (pré-multiplicada, cor + alfa num só array) com borrão linear de FLY_MB x o deslocamento
+    NA DIREÇÃO do voo (dir_blur; o voo de entrada passa de 300 px por quadro: opaca e sem rastro ela
+    'pularia', e o borrão separável x/y dava um retângulo nos voos diagonais)."""
+    vx, vy = vel
     if math.hypot(vx, vy) <= MB_THR:
         polaroid_paint(frame, None, p, M, border)
         return
-    kx, ky = MB_K * vx, MB_K * vy
+    kx, ky = FLY_MB * abs(vx) / 2 + 4, FLY_MB * abs(vy) / 2 + 4   # meia extensão do rastro em x e y
     outer = rect_pts(M, *polaroid_rect(p))
     x0, y0, x1, y1 = bbox(outer, 0)
     x0, x1 = max(x0 - 90 - int(kx), 0), min(x1 + 90 + int(kx), W)
     y0, y1 = max(y0 - 90 - int(ky), 0), min(y1 + 90 + int(ky), H)
     if x1 - x0 < 4 or y1 - y0 < 4:
         return
-    lay = np.zeros((y1 - y0, x1 - x0, 3), np.float32)
+    lay = np.zeros((y1 - y0, x1 - x0, 4), np.float32)
     al = np.zeros((y1 - y0, x1 - x0), np.float32)
-    polaroid_paint(lay, al, p, compose(np.array([[1, 0, -x0], [0, 1, -y0]], np.float64), M), border)
-    lay, al = tent_blur(tent_blur(lay, kx, 1), ky, 0), tent_blur(tent_blur(al, kx, 1), ky, 0)
+    polaroid_paint(lay[..., :3], al, p, compose(np.array([[1, 0, -x0], [0, 1, -y0]], np.float64), M), border)
+    lay[..., 3] = al
+    lay = dir_blur(lay, vx, vy)
     roi = frame[y0:y1, x0:x1]
-    roi *= (1 - al)[..., None]
-    roi += lay
+    roi *= (1 - lay[..., 3])[..., None]
+    roi += lay[..., :3]
 
 
 def sc_collage(t):
@@ -2035,6 +2153,7 @@ def _end_top():
 
 
 END_TOP = _end_top()
+END_PUNCH, END_SHAKE = 0.06, 9.0  # 68.0 'SLEIGH!': soco de zoom 1.06 -> 1.0 (ease_out 0.35 s) e tremor de 9 px
 _GLOCK_STAR = {}
 
 
@@ -2099,8 +2218,20 @@ def sc_final(t):
     (glock_run_stars) são desenhadas por render_float, depois do flash."""
     p = photo('IMG_3272')
     zf = (W / p.w) / p.cover
-    z = zf * (1 + 0.045 * ease_out(seg(t, 68, 74)))
-    img = shot(p, 0.5, 0.5, z, dark=0.7, shadow=False, feather=200, clampit=False, feather_x=False)
+
+    def zoom(tt):  # deriva lenta de 4.5% + o soco do 'SLEIGH!': 1.06x em 68.0 que assenta em 0.35 s
+        return zf * (1 + 0.045 * ease_out(seg(tt, 68, 74))) * (1 + END_PUNCH * (1 - ease_out(seg(tt, 68.0, 68.35))))
+    z = zoom(t)
+    sk = END_SHAKE * math.exp(-max(t - 68.0, 0) / 0.11)   # tremor amortecido (px), ~17/23 Hz, some em ~0.4 s
+    dx, dy = sk * math.sin((t - 68.0) * 107.0 + 0.3), sk * math.sin((t - 68.0) * 146.0 + 1.9)
+    img = shot(p, 0.5, 0.5, z, dark=0.7, shadow=False, feather=200, clampit=False, feather_x=False, dx=dx, dy=dy)
+    if t < 68.4:  # rastro radial do soco (o mesmo k dos movimentos de câmera, triangular)
+        h = 0.5 / FPS
+        r = zoom(max(t - h, 68.0)) / zoom(t + h)
+        if t - h < 68.0:
+            r = r * r  # 1o quadro: só a metade para a frente, com o dobro do peso
+        if abs(r - 1) * math.hypot(W / 2, H / 2) > MB_THR:
+            img = radial_blur(img, r ** (-MB_K / 2), r ** (MB_K / 2), tent=True)
     img *= 1 - END_TOP * (0.55 + 0.45 * smooth(seg(t, 68.0, 68.6)))
     img *= 1 - 0.55 * BOTG
     # rima com o foco da abertura: o grupo desfoca antes do loop, então a fusão no quadro 0 (letreiro
@@ -2199,7 +2330,7 @@ def globals_init():
         return
     _G['bokeh'] = Bokeh()
     _G['confetti'] = [Confetti(24.0, 130, 'cannons', 1), Confetti(48.0, 90, 'cannons', 5),
-                      Confetti(48.0, 140, 'rain', 2), Confetti(58.5, 70, 'burst', 3, center=(540, 900)),
+                      Confetti(48.0, 140, 'rain', 2, inside=0.45), Confetti(58.5, 70, 'burst', 3, center=(540, 900)),
                       Confetti(68.0, 140, 'cannons', 4)]
     y, x = np.mgrid[0:H, 0:W].astype(np.float32)
     r = np.sqrt(((x - W / 2) / (W * 0.75)) ** 2 + ((y - H / 2) / (H * 0.68)) ** 2)
