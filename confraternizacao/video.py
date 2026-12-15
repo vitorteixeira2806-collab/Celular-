@@ -22,6 +22,7 @@ import os
 import re
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 
 import cv2
 import numpy as np
@@ -505,13 +506,29 @@ CLIP_DEFAULT = dict(k_wb=0.55, ev=1.0, lc=0.20, vib=0.10, usm=0.15, cnr=1.2)
 CLIP_TAKES = {  # rng: trecho decodificado (s do clipe); ref: faixa dos quadros de referência do tratamento
     # panelas de barro fumegantes (o clipe corta para as saladas em 2.883 s). Já perto do neutro das fotos
     # (gray-world R/G 1.62, B/G 0.67); vapor macio: pouco contraste local e pouca nitidez
-    'vapor': dict(rng=(0.55, 2.70), ref=(0.70, 2.45), lc=0.10, usm=0.10, ev=0.94),
+    'vapor': dict(rng=(0.45, 2.45), ref=(0.55, 2.25), lc=0.10, usm=0.10, vib=0.14),
     # bufê de saladas (corta para as sobremesas em 8.783 s). Bem mais amarelo que as fotos (neutros: R/G 1.27,
-    # B/G 0.62 contra 1.04/0.90): o balanço vai até a metade do caminho, a comida continua quente e apetitosa
-    'saladas': dict(rng=(4.40, 8.05), ref=(4.55, 7.80), k_wb=0.50, lc=0.22, vib=0.06),
+    # B/G 0.62 contra 1.04/0.90): k_wb 0.65 limpa os brancos e as folhas (0.50 deixava tudo creme) e a comida
+    # continua quente e apetitosa (0.80 já esfriava a madeira e o vermelho da parede)
+    'saladas': dict(rng=(4.05, 7.80), ref=(4.55, 7.65), k_wb=0.65, ev=1.06, lc=0.22, vib=0.06),
+}
+# velocidade do conteúdo de cada trecho: (t0, passo, valores) = fluxo óptico horizontal (Farneback, mediana da
+# faixa do meio da tela, y 500-1100) em px por s do clipe na escala 1080, suavizado (gauss de 0.06 s). O
+# celular chega embalado (~530 px/s em 4.1-5.0), passa a ~420 em 5.5-6.4 e freia de vez em 6.45 (~300, ~230
+# em 7.4): clip_glide usa a tabela para manter constante na tela a velocidade do deslize
+CLIP_FLOW = {
+    'saladas': (4.00, 0.05, (
+        465, 489, 512, 526, 528, 519, 507, 502, 509, 522, 533, 535, 528, 519, 515, 517, 518, 516, 509, 498,
+        485, 473, 465, 464, 468, 475, 479, 472, 456, 444, 443, 440, 428, 417, 419, 429, 435, 435, 432, 426,
+        418, 406, 399, 403, 413, 418, 417, 411, 399, 377, 349, 326, 314, 311, 310, 307, 302, 297, 296, 296,
+        297, 299, 302, 301, 294, 288, 285, 283, 278, 269, 259, 250, 242, 236, 234, 235, 236, 232, 224, 213,
+        202)),
 }
 CLIP_SHUTTER = 0.5  # obturador do vídeo: cada quadro de saída mistura (tenda) os quadros do clipe a +-0.5
-#                     quadro de saída (no mínimo os dois vizinhos): câmera lenta e acelerado sem trancos
+#                     quadro de saída: câmera lenta e acelerado sem trancos, borrão de movimento natural
+CLIP_MIN_HW = 1.5   # ...e a tenda tem meia largura de pelo menos 1.5 intervalo do clipe: com só os dois vizinhos
+#                     (interpolação linear) a nitidez pulsava com a fase (2.7% por quadro, picos de 9.5% no
+#                     vapor a 0.85x); com 1.5: 1.2%, picos de 5% (o próprio movimento do conteúdo), 3% mais macio
 
 
 def clip_params(take):
@@ -611,8 +628,9 @@ def clip_take(take):
         os.makedirs(CLIP_DIR, exist_ok=True)
         tmpf = f'{fn}.{os.getpid()}.npy'  # escrita atômica: os trechos do render podem começar juntos
         out = np.lib.format.open_memmap(tmpf, mode='w+', dtype=np.uint8, shape=raw.shape)
-        for i in range(len(raw)):
-            out[i] = prep_clip(raw[i], g, P)
+        with ThreadPoolExecutor(4) as ex:  # quadros independentes: mesmo resultado, ~3x mais rápido
+            for i, im in enumerate(ex.map(lambda a: prep_clip(a, g, P), raw)):
+                out[i] = im
         out.flush()
         del out
         tmpt = f'{ft}.{os.getpid()}.npy'
@@ -630,12 +648,12 @@ def clip_take(take):
 
 
 def clip_frame(take, ct, hw):
-    """Quadro do trecho no instante ct (s do clipe): média em tenda dos quadros a menos de hw s de ct (no mínimo
-    os dois vizinhos = interpolação linear). Tempos reais: a taxa variável não vira tranco."""
+    """Quadro do trecho no instante ct (s do clipe): média em tenda dos quadros a menos de hw s de ct (hw de pelo
+    menos CLIP_MIN_HW intervalos do clipe). Tempos reais: a taxa variável não vira tranco."""
     ts, fr = clip_take(take)
     ct = clamp(ct, ts[0], ts[-1])
     i1 = min(max(int(np.searchsorted(ts, ct)), 1), len(ts) - 1)
-    hw = max(hw, ts[i1] - ts[i1 - 1])
+    hw = max(hw, CLIP_MIN_HW * (ts[i1] - ts[i1 - 1]))
     j0, j1 = int(np.searchsorted(ts, ct - hw)), int(np.searchsorted(ts, ct + hw, 'right'))
     w = 1 - np.abs(ts[j0:j1] - ct) / hw
     keep = w > 1e-4
@@ -1653,6 +1671,86 @@ def pan_scene(name, a, b, c0, c1, ease=pan_ease, fin=None, fout=None, swap=None,
     return fn
 
 
+def clip_glide(take, src0, p0, p1, x1):
+    """Remapeamento de tempo com velocidade constante NA TELA: (xs, cs, rs) = s desde o início do plano, s do
+    clipe e taxa (s do clipe por s de vídeo), para np.interp. O conteúdo anda p0 px por quadro de saída no
+    início e p1 em x1 (rampa linear; px na escala 1080 do clipe, sem o zoom da câmera), qualquer que seja a
+    velocidade do próprio celular (CLIP_FLOW[take]): cs(x) é o instante em que o conteúdo percorreu exatamente
+    a distância planejada (inverte a distância acumulada da tabela; determinístico). Depois de x1 a taxa fica
+    congelada (no whip-pan quem manda é o borrão do chicote)."""
+    t0, st, vals = CLIP_FLOW[take]
+    tg = t0 + st * np.arange(len(vals))
+    cg = np.arange(tg[0], tg[-1] + 1e-9, 0.001)
+    S = np.interp(cg, tg, vals)
+    P = np.concatenate([[0.0], np.cumsum((S[1:] + S[:-1]) * (0.5 * np.diff(cg)))])
+    P -= np.interp(src0, cg, P)
+    xs = np.linspace(0.0, x1, int(round(x1 * 600)) + 1)
+    Q = FPS * (p0 * xs + (p1 - p0) * xs * xs / (2 * x1))
+    assert src0 >= cg[0] and Q[-1] < P[-1], 'CLIP_FLOW não cobre o trecho'
+    cs = np.interp(Q, P, cg)
+    rs = FPS * (p0 + (p1 - p0) * xs / x1) / np.interp(cs, cg, S)
+    return xs, cs, rs
+
+
+def clip_scene(take, a, b, src0, speed, c0, c1, ease=pan_ease, punch=0.0, fin=None, fout=None):
+    """Plano de vídeo em [a, b]: o trecho `take` do clipe a partir de src0 (s do clipe) na velocidade `speed`
+    (número, ou (v0, v1) = rampa linear de velocidade ao longo do plano; fora de [a, b] segue na velocidade da
+    ponta, então a cena pode ser avaliada além das bordas num whip-pan; ou dict(glide=(p0, p1)) = velocidade
+    constante na tela de p0 a p1 px/quadro até o início do whip de saída, em b - WHIP_D, ver clip_glide;
+    depois disso, taxa congelada). Por cima, a câmera de pan_scene:
+    (cx, cy, z) de c0 a c1 com `ease` (z >= 1: o quadro 9:16 do clipe sempre cobre a tela), e um soco de zoom
+    no corte (punch: z x (1 + punch), decai em 0.13 s). Borrão de movimento: o do conteúdo vem da mistura dos
+    quadros do clipe (CLIP_SHUTTER); o da câmera (soco, push) vem de cam_motion_blur, como em moving_shot,
+    nunca atravessando o corte de entrada."""
+    D = b - a
+    if isinstance(speed, dict):
+        xs, cs, rs = clip_glide(take, src0, *speed['glide'], D - WHIP_D)
+
+        def src_t(t):
+            x = t - a
+            if x <= 0:
+                return src0 + rs[0] * x
+            if x >= xs[-1]:
+                return float(cs[-1] + rs[-1] * (x - xs[-1]))
+            return float(np.interp(x, xs, cs))
+
+        def rate_t(t):
+            return float(np.interp(t - a, xs, rs))
+    else:
+        v0, v1 = speed if isinstance(speed, tuple) else (speed, speed)
+
+        def src_t(t):
+            x = t - a
+            if x < 0:
+                return src0 + v0 * x
+            if x > D:
+                return src0 + (v0 + v1) * D / 2 + v1 * (x - D)
+            return src0 + v0 * x + (v1 - v0) * x * x / (2 * D)
+
+        def rate_t(t):
+            return lerp(v0, v1, clamp((t - a) / D))
+
+    def state(t):
+        u = ease(seg(t, a, b))
+        cx, cy, z = (lerp(c0[k], c1[k], u) for k in range(3))
+        if punch and t >= a:
+            z *= 1 + punch * math.exp(-(t - a) / 0.13)
+        return cx, cy, z
+
+    def fn(t):
+        p = ClipFrame(take, clip_frame(take, src_t(t), CLIP_SHUTTER * rate_t(t) / FPS))
+        img = p.warp_into(cam(p, *state(t)), 0, 0, W, H)
+        h = 0.5 / FPS
+        t0, k = t - h, MB_K
+        if t0 < a <= t:  # primeiro quadro do plano: só para a frente (x2)
+            t0, k = t, 2 * MB_K
+        img = cam_motion_blur(img, cam(p, *state(t0)), cam(p, *state(t + h)), k)
+        return edge_fx(img, t, a, b, fin, fout)
+    fn.src_t = src_t
+    fn.state = None  # whip_dir não lê clipes: o sentido do whip que sai daqui é explícito em SCENES
+    return fn
+
+
 INTRO_TY = (840.0, 318.0)    # centro do título: no quadro 0 (miniatura) e no fim da subida (tinta em y >= 234)
 INTRO_SC = (1.0, 0.80)       # escala do bloco: 0.80 deixa o 'ARTEC GALVANOTÉCNICA' (48 px) com 38.4 px
 INTRO_DY = (150.0, 250.0)    # empresa e ano abaixo do centro do título (x escala)
@@ -2457,13 +2555,25 @@ HERO_SPARK = Sparkles((280, 500, 800, 1300), 58.5, 63.8, n=12, seed=21, size=(10
 
 SCENES = [  # whip='auto'|+1|-1: a entrada desta cena é um whip-pan a partir da anterior (ver whip_pan)
     dict(a=0, b=8, fn=sc_intro),
-    # 8-12: termina em cy 0.53 (não 0.5) para o 'TO' da placa TOALETES no canto ficar na faixa de UI do topo
-    dict(a=8, b=12, fn=pan_scene('IMG_3238', 8, 12, (0.36, 0.5, 1.12), (0.64, 0.53, 1.06),
-                                 fin=('zoom', 0.35, 0.14))),
+    # 8-12 'Mesa cheia,': o vídeo do bufê (IMG_3260.mp4, gravado logo depois da chegada, antes das fotos da mesa).
+    # 8-10: as panelas de barro fumegantes em câmera lenta suave (0.85x, clipe 0.55-2.25 s), push-in até 1.07x
+    # rumo ao vapor com a borda esquerda presa (cx = 0.5/z): o rosto do senhor de preto, colado na borda
+    # esquerda do clipe (x ~0.01-0.13), fica inteiro até o fim (sai do quadro do clipe a partir de ~2.3 s);
+    # entra pelo mergulho com zoom blur da abertura (flash de 8.0)
+    dict(a=8, b=10, fn=clip_scene('vapor', 8, 10, 0.55, 0.85, (0.5, 0.5, 1.0), (0.5 / 1.07, 0.47, 1.07),
+                                  fin=('zoom', 0.35, 0.14))),
+    # 10-12: corte seco no compasso (soco de 4% + flash leve) para o bufê de saladas (abre na travessa vermelha
+    # e nos frios), num deslize contínuo rumo ao whip de 12.0: o celular freia (CLIP_FLOW: ~530 -> ~300 px/s
+    # do clipe), então a taxa sobe de 1.2x a ~2.2x para que o conteúdo ande na tela 21 -> 22 px/quadro (x o zoom
+    # 1.02 -> 1.05: ~8% mais rápido até 11.83, sem freada antes do chicote). Clipe 4.15 -> ~7.17 s em 12.0,
+    # ~7.5 no fim do whip (a moça de costas entra pela borda esquerda do clipe só a partir de ~7.6). O conteúdo
+    # anda para a direita (a câmera do celular vai para a esquerda), o whip segue o mesmo sentido (-1)
+    dict(a=10, b=12, fn=clip_scene('saladas', 10, 12, 4.15, dict(glide=(21.0, 22.0)), (0.51, 0.5, 1.02),
+                                   (0.49, 0.5, 1.05), punch=0.04)),
     # 12-16: z >= 1.50 e borda direita <= 0.925 da foto: a placa TOALETES (y < 0.145), a porta azul e o
     # álcool em gel (x > 0.93) nunca entram; a borda esquerda fica no vão entre rostos (0.42-0.465)
-    dict(a=12, b=16, whip='auto', fn=pan_scene('IMG_3243', 12, 16, (0.692, 0.48, 1.62), (0.675, 0.51, 1.50),
-                                               fout=('zoom', 0.22, 0.14))),
+    dict(a=12, b=16, whip=-1, fn=pan_scene('IMG_3243', 12, 16, (0.692, 0.48, 1.62), (0.675, 0.51, 1.50),
+                                           fout=('zoom', 0.22, 0.14))),
     # 16-20: aproxima (em vez de abrir) até a conversa; borda direita <= 0.771 (a garçonete em x 0.775-0.905
     # nunca aparece cortada) e esquerda 0.232 (a cabeça do senhor de camisa vermelha fica inteira)
     dict(a=16, b=20, fn=pan_scene('IMG_3246', 16, 20, (0.445, 0.50, 1.15), (0.50, 0.515, 1.40),
@@ -2494,7 +2604,7 @@ SCENES = [  # whip='auto'|+1|-1: a entrada desta cena é um whip-pan a partir da
 
 # (momento, intensidade, decaimento, subida antes do pico). Flash de exposição (flash_expose):
 # nunca mais de 3 em qualquer janela de 1 s (36.0-39.0 a cada 0,5 s = no máximo 3).
-FLASHES = [(8.0, 0.65, 0.15, 0.05), (24.0, 0.85, 0.14, 0.05), (30.0, 0.35, 0.07, 0.0),
+FLASHES = [(8.0, 0.65, 0.15, 0.05), (10.0, 0.30, 0.08, 0.0), (24.0, 0.85, 0.14, 0.05), (30.0, 0.35, 0.07, 0.0),
            (32.0, 0.45, 0.10, 0.03), (36.0, 0.45, 0.10, 0.02),
            (36.5, 0.18, 0.06, 0.0), (37.0, 0.18, 0.06, 0.0), (37.5, 0.18, 0.06, 0.0),
            (38.0, 0.18, 0.06, 0.0), (38.5, 0.18, 0.06, 0.0),
@@ -2751,9 +2861,11 @@ def main():
         os.makedirs(SAIDA, exist_ok=True)
         os.makedirs(os.path.join(TMP, 'chunks'), exist_ok=True)
         n = args.jobs
-        if not args.mux:  # prepara o cache das fotos tratadas antes de abrir os trechos
+        if not args.mux:  # prepara o cache das fotos e do vídeo tratados antes de abrir os trechos
             for nm in photo_names():
                 load_photo(nm)
+            for tk in CLIP_TAKES:
+                clip_take(tk)
         bounds = [round(NFRAMES * k / n) for k in range(n + 1)]
         procs, parts = [], []
         for k in range(0 if args.mux else n):

@@ -1,6 +1,7 @@
 # Vídeo da Confraternização Artec Galvanotécnica (Restaurante da Fazenda)
 
-Vídeo vertical para celular (1080x1920, 30 fps, 74 s) feito com as fotos da confraternização.
+Vídeo vertical para celular (1080x1920, 30 fps, 74 s) feito com as fotos da confraternização e um
+trecho de vídeo do bufê gravado no celular.
 
 **Trilha:** arranjo pop original e animado de "Jingle Bells" ("Bate o Sino", J. L. Pierpont, 1857,
 domínio público), composto e gerado aqui por `musica/compose.py` (120 BPM, compasso de 2 s).
@@ -12,7 +13,8 @@ estrelas douradas nas notas da melodia (os ataques são lidos de `musica/trilha.
 | Tempo | Música | Cena |
 |---|---|---|
 | 0–8 s | introdução: guizos e o "jin-gle bells" do glockenspiel | O título inteiro "Confraternização / Artec Galvanotécnica / 2026" já no primeiro quadro (é a miniatura no WhatsApp). Um brilho dourado varre o título no primeiro "jin-gle bells", uma estrela acende em cada nota do glockenspiel. No compasso 3 o foco vai para o letreiro do restaurante e o título sobe. "Uma noite entre amigos" entra no riser, e o rufo leva à primeira foto. Purpurina dourada caindo. |
-| 8–24 s | verso | Fotos da mesa com pan e zoom e chicotes (whip pan) nos compassos. Legendas em duas linhas que atravessam o corte: "Mesa cheia, / coração cheio." e "Boas conversas, / muitas risadas." (esta pula no "ha-ha-HA!" dos metais). |
+| 8–12 s | verso | O vídeo do bufê (sem o som ambiente) logo depois da chegada: as panelas de barro fumegantes em câmera lenta suave com um leve avanço da câmera (8–10) e, no corte seco do compasso 10,0, o bufê de saladas num deslize firme e contínuo (a velocidade do vídeo compensa a freada do celular) que embala o chicote de 12,0. Entra "Mesa cheia,". |
+| 12–24 s | verso | Fotos da mesa com pan e zoom e chicotes (whip pan) nos compassos. Legendas em duas linhas que atravessam o corte: "Mesa cheia, / coração cheio." e "Boas conversas, / muitas risadas." (esta pula no "ha-ha-HA!" dos metais). |
 | 24–32 s | refrão 1 (o "drop") | Flash e confete em 24,0. "Um brinde à amizade", com estrelinhas a cada "jin-gle bells" do trompete. Pan até o copo erguido e corte no prato de 30,0. |
 | 32–36 s | refrão 1 | Três faixas de foto que entram e pulsam na batida. |
 | 36–40 s | refrão 1 | Montagem com um corte a cada tempo, o "HEY!" em 39,0 e o respiro em sépia antes da pausa. |
@@ -32,12 +34,13 @@ presas às notas da trilha, confete com física e pulsação na batida dos refr�
 video.py           renderizador do vídeo (Python + OpenCV + Pillow, saída via ffmpeg)
 musica/compose.py  compõe e renderiza a trilha (MIDI + FluidSynth + soundfont FluidR3_GM)
 fontes/            Great Vibes, Playfair Display, Montserrat (licença OFL)
-fotos/             fotos originais (NÃO versionadas)
+fotos/             fotos originais e o vídeo do bufê IMG_3260.mp4 (NÃO versionados)
 saida/             vídeos prontos (NÃO versionados)
 ```
 
-**Privacidade:** este repositório é público. Por isso `fotos/`, `saida/` e o áudio/MIDI gerados estão
-no `.gitignore`. Só o código vai para o Git.
+**Privacidade:** este repositório é público. Por isso `fotos/` (fotos e vídeo), `saida/`, `tmp/` (inclusive
+os quadros do vídeo já decodificados em `tmp/clip/`) e o áudio/MIDI gerados estão no `.gitignore`. Só o
+código vai para o Git.
 
 ## Como refazer
 
@@ -52,5 +55,7 @@ python3 video.py --stills 3,25,60      # quadros de teste em tmp/stills/ (--stil
 ```
 
 Textos das legendas: lista `CAPTIONS` no `video.py`. Ordem e enquadramento das fotos: `SCENES`,
-`STRIPS`, `MONTAGE`, `FILM` e `SLOTS`. Sem o `trilha.mid`, os brilhos usam os tempos fixos da
-trilha atual.
+`STRIPS`, `MONTAGE`, `FILM` e `SLOTS`. Trechos, velocidades e tratamento de cor do vídeo do bufê:
+`CLIP_TAKES`, `CLIP_FLOW` (a velocidade medida do celular nas saladas) e as duas cenas `clip_scene` em
+`SCENES` (o vídeo é decodificado e tratado uma vez só e fica em `tmp/clip/`; mudar um parâmetro refaz
+esse cache sozinho). Sem o `trilha.mid`, os brilhos usam os tempos fixos da trilha atual.
