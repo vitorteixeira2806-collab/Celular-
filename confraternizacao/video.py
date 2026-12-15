@@ -19,6 +19,7 @@ import inspect
 import json
 import math
 import os
+import re
 import subprocess
 import sys
 
@@ -484,6 +485,178 @@ def shot(p, cx, cy, z, rot=0.0, dark=0.45, dx=0.0, dy=0.0, shadow=True, feather=
         drop_shadow(frame, pts, (0, 18), 34, 0.6)
     draw_photo(frame, p, M)
     return frame
+
+
+# ------------------------------------------------------------ vídeo do bufê ---
+# fotos/IMG_3260.mp4 (celular: 1280x720 gravado com rotação -90 = retrato 720x1280, ~60 fps de taxa variável,
+# BT.709). Só os trechos usados são decodificados, UMA vez, do início do arquivo (trim: nenhum quadro some ou
+# dobra num -ss), na taxa nativa, com o tempo real de cada quadro (showinfo). Cada trecho recebe um tratamento
+# FIXO, calculado uma vez em quadros de referência e igual em todos os quadros (nada adaptativo por quadro =
+# nada de cintilação), e fica em tmp/clip/IMG_3260/<trecho>_<hash>.npy (uint8, lido por mmap: cada processo
+# do --render lê só os quadros de que precisa e o resultado é idêntico ao de um processo só).
+CLIP_NAME = 'IMG_3260'
+CLIP_FILE = os.path.join(FOTOS, CLIP_NAME + '.mp4')
+CLIP_DIR = os.path.join(TMP, 'clip', CLIP_NAME)
+# k_wb: fração do caminho até WB_TARGET (gray-world somado nos quadros de referência, como em prep_photo);
+# ev: ganho de exposição linear; lc: contraste local suave (desfoque grande no L, anda junto com a imagem);
+# vib: vibração que poupa a pele (a mesma de prep_photo); usm: nitidez leve só no L, com limiar (a ampliação
+# de 720 para 1080+ ainda ganha a nitidez de saída usm_out); cnr: desfoque do croma 4:2:0 comprimido
+CLIP_DEFAULT = dict(k_wb=0.55, ev=1.0, lc=0.20, vib=0.10, usm=0.15, cnr=1.2)
+CLIP_TAKES = {  # rng: trecho decodificado (s do clipe); ref: faixa dos quadros de referência do tratamento
+    # panelas de barro fumegantes (o clipe corta para as saladas em 2.883 s). Já perto do neutro das fotos
+    # (gray-world R/G 1.62, B/G 0.67); vapor macio: pouco contraste local e pouca nitidez
+    'vapor': dict(rng=(0.55, 2.70), ref=(0.70, 2.45), lc=0.10, usm=0.10, ev=0.94),
+    # bufê de saladas (corta para as sobremesas em 8.783 s). Bem mais amarelo que as fotos (neutros: R/G 1.27,
+    # B/G 0.62 contra 1.04/0.90): o balanço vai até a metade do caminho, a comida continua quente e apetitosa
+    'saladas': dict(rng=(4.40, 8.05), ref=(4.55, 7.80), k_wb=0.50, lc=0.22, vib=0.06),
+}
+CLIP_SHUTTER = 0.5  # obturador do vídeo: cada quadro de saída mistura (tenda) os quadros do clipe a +-0.5
+#                     quadro de saída (no mínimo os dois vizinhos): câmera lenta e acelerado sem trancos
+
+
+def clip_params(take):
+    return dict(CLIP_DEFAULT, **CLIP_TAKES[take])
+
+
+def _clip_decode(rng):
+    """(tempos reais em s, quadros uint8 N x H x W x 3) do clipe em [rng[0], rng[1]], em retrato (o ffmpeg
+    aplica a rotação gravada) e RGB pela matriz BT.709 do arquivo."""
+    vf = (f'trim=start={rng[0]:.4f}:end={rng[1]:.4f},'
+          'scale=in_color_matrix=bt709:in_range=tv:out_range=pc:flags=bicubic+accurate_rnd+full_chroma_int,'
+          'format=rgb24,showinfo')
+    p = subprocess.run(['ffmpeg', '-nostdin', '-hide_banner', '-nostats', '-loglevel', 'info', '-i', CLIP_FILE,
+                        '-an', '-sn', '-dn', '-vf', vf, '-fps_mode', 'passthrough',
+                        '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], capture_output=True, check=True)
+    log = p.stderr.decode('utf-8', 'replace')
+    ts = np.array([float(x) for x in re.findall(r'\] n:\s*\d+ pts:\s*-?\d+ pts_time:\s*(-?[0-9.]+)', log)])
+    w, h = (int(x) for x in re.search(r'\] n:\s*0 .*? s:(\d+)x(\d+)', log).groups())
+    fr = np.frombuffer(p.stdout, np.uint8).reshape(-1, h, w, 3)
+    assert len(fr) == len(ts) > 1 and np.all(np.diff(ts) > 0), (len(fr), len(ts))
+    return ts, fr
+
+
+def clip_gains(frames, P):
+    """Ganhos lineares (R, G, B) do trecho: o gray-world parcial de prep_photo (rumo a WB_TARGET, fração k_wb,
+    luminância preservada), mas somado em todos os quadros de referência e aplicado igual em todos os quadros."""
+    acc, n = np.zeros(3), 0
+    for rgb in frames:
+        lin = _S2L[rgb]
+        Y = lin @ _LUMA
+        m = (Y > 0.01) & (Y < 0.85) & (rgb.max(-1) < 248)
+        acc += lin[m].sum(0, dtype=np.float64)
+        n += int(m.sum())
+    mr, mg, mb = acc / n
+    gr = (WB_TARGET[0] / (mr / mg)) ** P['k_wb']
+    gb = (WB_TARGET[1] / (mb / mg)) ** P['k_wb']
+    g = np.array([gr, 1.0, gb]) / (0.2126 * gr + 0.7152 + 0.0722 * gb) * P['ev']
+    return g.astype(np.float32)
+
+
+def prep_clip(rgb, gains, P):
+    """Um quadro do clipe (uint8) -> uint8 com o tratamento fixo do trecho. Mesmo caminho de cor de prep_photo
+    (luz linear -> Lab -> vibração que poupa a pele -> Lab sem corte + ombro nas altas luzes), sem nada que
+    dependa do conteúdo do quadro: no lugar do CLAHE (histograma por bloco: 'respiraria' com o movimento),
+    contraste local por desfoque grande do L, que anda junto com a imagem."""
+    lab = cv2.cvtColor(_l2s(_S2L[rgb] * gains), cv2.COLOR_RGB2LAB)
+    L, A, B = cv2.split(lab)
+    if P['cnr'] > 0:  # blocos coloridos da compressão (croma 4:2:0 a 2.5 Mb/s): só o croma
+        A = cv2.GaussianBlur(A, (0, 0), P['cnr'])
+        B = cv2.GaussianBlur(B, (0, 0), P['cnr'])
+    if P['lc'] > 0:  # contraste local com limite suave (bordas fortes não ganham halo)
+        d = L - cv2.GaussianBlur(L, (0, 0), 24)
+        L = L + P['lc'] * d / (1 + np.abs(d) * (1 / 18))
+    C = np.hypot(A, B)
+    h = np.degrees(np.arctan2(B, A))
+    skin = np.exp(-((h - 55.0) / 20.0) ** 2) * np.clip((C - 6) / 8, 0, 1)
+    Cn = C * (1 + P['vib'] * np.clip(1 - C / 45.0, 0, 1) * (1 - 0.85 * skin))
+    hot = Cn > 34.0
+    Cn[hot] = 34.0 + (Cn[hot] - 34.0) * (1 - 0.45 * skin[hot])
+    f = Cn / np.maximum(C, 1e-4)
+    A, B = A * f, B * f
+    if P['usm'] > 0:  # limiar 0.8..3.0 L*: não realça ruído nem blocos da compressão
+        d = L - cv2.GaussianBlur(L, (0, 0), 1.0)
+        L = L + P['usm'] * d * np.clip((np.abs(d) - 0.8) / 2.2, 0, 1)
+    out = _l2s(_shoulder(_lab2lin(np.clip(L, 0, 100), A, B)))
+    return np.clip(out * 255 + 0.5, 0, 255).astype(np.uint8)
+
+
+_CLIPS = {}
+
+
+def _ffmpeg_id():
+    try:
+        return subprocess.run(['ffmpeg', '-version'], capture_output=True, text=True).stdout.split('\n')[0]
+    except OSError:
+        return ''
+
+
+def clip_take(take):
+    """(tempos, quadros tratados por mmap) do trecho. Cache em tmp/clip/: chave = hash dos parâmetros, do código
+    da decodificação e do tratamento, das versões do OpenCV/ffmpeg e do conteúdo do .mp4."""
+    if take in _CLIPS:
+        return _CLIPS[take]
+    P = clip_params(take)
+    with open(CLIP_FILE, 'rb') as fh:
+        md5 = hashlib.md5(fh.read()).hexdigest()
+    key = json.dumps([WB_TARGET, P, [_code_id(f) for f in (_clip_decode, clip_gains, prep_clip, _l2s, _lab2lin,
+                                                           _shoulder)], cv2.__version__, _ffmpeg_id(), md5],
+                     sort_keys=True)
+    hx = hashlib.md5(key.encode()).hexdigest()[:12]
+    fn = os.path.join(CLIP_DIR, f'{take}_{hx}.npy')
+    ft = os.path.join(CLIP_DIR, f'{take}_{hx}_t.npy')
+    if not (os.path.exists(fn) and os.path.exists(ft)):
+        ts, raw = _clip_decode(P['rng'])
+        refs = [int(np.argmin(np.abs(ts - r))) for r in np.linspace(*P['ref'], 9)]
+        g = clip_gains([raw[i] for i in refs], P)
+        os.makedirs(CLIP_DIR, exist_ok=True)
+        tmpf = f'{fn}.{os.getpid()}.npy'  # escrita atômica: os trechos do render podem começar juntos
+        out = np.lib.format.open_memmap(tmpf, mode='w+', dtype=np.uint8, shape=raw.shape)
+        for i in range(len(raw)):
+            out[i] = prep_clip(raw[i], g, P)
+        out.flush()
+        del out
+        tmpt = f'{ft}.{os.getpid()}.npy'
+        np.save(tmpt, ts)
+        os.replace(tmpt, ft)
+        os.replace(tmpf, fn)
+        for old in glob.glob(os.path.join(CLIP_DIR, f'{take}_' + '[0-9a-f]' * 12 + '*.npy')):
+            if not old.startswith(fn[:-4]):  # caches de parâmetros antigos
+                try:
+                    os.remove(old)
+                except OSError:
+                    pass
+    _CLIPS[take] = (np.load(ft), np.load(fn, mmap_mode='r'))
+    return _CLIPS[take]
+
+
+def clip_frame(take, ct, hw):
+    """Quadro do trecho no instante ct (s do clipe): média em tenda dos quadros a menos de hw s de ct (no mínimo
+    os dois vizinhos = interpolação linear). Tempos reais: a taxa variável não vira tranco."""
+    ts, fr = clip_take(take)
+    ct = clamp(ct, ts[0], ts[-1])
+    i1 = min(max(int(np.searchsorted(ts, ct)), 1), len(ts) - 1)
+    hw = max(hw, ts[i1] - ts[i1 - 1])
+    j0, j1 = int(np.searchsorted(ts, ct - hw)), int(np.searchsorted(ts, ct + hw, 'right'))
+    w = 1 - np.abs(ts[j0:j1] - ct) / hw
+    keep = w > 1e-4
+    idx, w = np.arange(j0, j1)[keep], w[keep]
+    if len(idx) == 1:
+        return np.asarray(fr[idx[0]])
+    acc = fr[idx[0]].astype(np.float32) * (w[0] / w.sum())
+    for i, wi in zip(idx[1:], w[1:]):
+        acc += fr[i].astype(np.float32) * (wi / w.sum())
+    acc += 0.5
+    return acc.astype(np.uint8)
+
+
+class ClipFrame(Photo):
+    """Um quadro do clipe como 'foto' para cam()/warp_into(): só o nível 0, porque o clipe (720 de largura) é
+    sempre ampliado (1.5x ou mais): bicúbica + a nitidez de saída usm_out, como nas fotos ampliadas."""
+    def __init__(self, name, im):
+        self.name = name
+        self.h, self.w = im.shape[:2]
+        self.levels = [(1.0, im)]
+        self.cover = max(W / self.w, H / self.h)
 
 
 # ---------------------------------------------------------------- efeitos ---
