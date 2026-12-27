@@ -3,12 +3,12 @@ export const W=1920,H=1080;
 const VS=`#version 300 es
 in vec2 p;out vec2 v;uniform float uFlip;void main(){v=vec2(p.x*.5+.5,uFlip>.5?.5-p.y*.5:p.y*.5+.5);gl_Position=vec4(p,0,1);}`;
 const PLATE=`#version 300 es
-precision highp float;in vec2 v;out vec4 o;uniform sampler2D uT,uD;uniform float uHasD,uZoom,uDolly,uGain,uSat,uCon,uRip,uTime,uBlur;uniform vec2 uC,uPan,uCam;uniform vec3 uTint;
+precision highp float;in vec2 v;out vec4 o;uniform sampler2D uT,uD;uniform float uHasD,uZoom,uDolly,uGain,uSat,uCon,uRip,uTime,uBlur;uniform vec2 uC,uPan,uCam;uniform vec3 uTint,uHlC;uniform vec4 uRv;uniform float uAmb,uHl,uBd,uBg;
 void main(){vec2 uv=uC+(v-uC)/uZoom+uPan;vec2 p=uv;float d=.5;
 if(uHasD>.5){for(int i=0;i<5;i++){d=texture(uD,p).r;p=uv-uCam*(d-.45)-(uv-uC)*uDolly*d;}}
 if(uRip>0.){float m=smoothstep(uRip,uRip+.22,p.y);p.x+=(sin(p.y*190.-uTime*2.6)+sin(p.y*83.+p.x*30.+uTime*1.9))*.0011*m;p.y+=sin(p.x*70.+uTime*1.6+p.y*40.)*.0009*m;}
 vec3 c;if(uBlur>0.){c=vec3(0);float s=0.;for(int i=0;i<16;i++){float a=float(i)*2.399;float r=sqrt(float(i)+.5)/4.;vec2 q=vec2(cos(a),sin(a)*1.78)*r*uBlur;c+=texture(uT,p+q).rgb;s+=1.;}c/=s;}else c=texture(uT,p).rgb;
-c=(c-.5)*uCon+.5;float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,uSat)*uTint*uGain;o=vec4(max(c,0.),1.);}`;
+c=(c-.5)*uCon+.5;float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,uSat)*uTint;if(uRv.w>.5){vec3 m=texture(uD,p).rgb;float q=p.x+(.5-p.y)*.30;float li=1.-smoothstep(uRv.x-uRv.y,uRv.x,q);float b=exp(-pow((q-uRv.x+uRv.y*.5)/.055,2.))*uRv.z+exp(-pow((q-uBd)/.032,2.))*uBg;vec3 k=c;c*=uAmb+(1.-uAmb)*li;c+=k*b*m.g*1.5;c+=uHlC*m.b*uHl;}c*=uGain;o=vec4(max(c,0.),1.);}`;
 const COMP=`#version 300 es
 precision highp float;in vec2 v;out vec4 o;uniform sampler2D uA,uB,uN,uF;uniform float uMix,uDiff,uTime,uCover,uFxOn;uniform int uType;uniform vec3 uGlow;uniform vec2 uCt;uniform float uDir;
 float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
@@ -66,7 +66,7 @@ const bk=document.createElement('canvas');bk.width=bk.height=2;const x=bk.getCon
 const D=new Float32Array(await(await fetch('a/car.bin')).arrayBuffer());nPart=D.length/9;const A=new Float32Array(nPart*11);for(let i=0;i<nPart;i++){for(let j=0;j<9;j++)A[i*11+j]=D[i*9+j];const q=titlePts[(i*7919)%titlePts.length];A[i*11+9]=q[0];A[i*11+10]=q[1];}
 PV=gl.createVertexArray();gl.bindVertexArray(PV);const pb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,pb);gl.bufferData(gl.ARRAY_BUFFER,A,gl.STATIC_DRAW);const at=(n,s,o)=>{const l=gl.getAttribLocation(P.part.p,n);if(l>=0){gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,s,gl.FLOAT,false,44,o*4);}};at('aA',2,0);at('aC',3,2);at('aThr',1,5);at('aS',3,6);at('aB',2,9);gl.bindVertexArray(null);T.split=split;}
 function plate(s,out,t){if(!s||!s.tex){gl.bindFramebuffer(gl.FRAMEBUFFER,out.b);const c=(s&&s.bg)||[.012,.016,.024];gl.clearColor(...c,1);gl.clear(gl.COLOR_BUFFER_BIT);return;}
-quad(P.plate,out,{uT:s.tex,uD:s.depth||T.black,uHasD:s.depth?1:0,uZoom:s.zoom??1.04,uDolly:s.dolly??0,uCam:s.cam||[0,0],uPan:s.pan||[0,0],uC:s.c||[.5,.5],uGain:s.gain??1,uSat:s.sat??1,uCon:s.con??1,uTint:s.tint||[1,1,1],uRip:s.rip||0,uTime:t,uBlur:s.blur||0});}
+quad(P.plate,out,{uT:s.tex,uD:s.depth||T.black,uHasD:s.depth?1:0,uZoom:s.zoom??1.04,uDolly:s.dolly??0,uCam:s.cam||[0,0],uPan:s.pan||[0,0],uC:s.c||[.5,.5],uGain:s.gain??1,uSat:s.sat??1,uCon:s.con??1,uTint:s.tint||[1,1,1],uRv:s.rv||[0,0,0,0],uAmb:s.amb??1,uHl:s.hl||0,uHlC:s.hlc||[1,1.06,1.2],uBd:s.bd??-9,uBg:s.bg2||0,uRip:s.rip||0,uTime:t,uBlur:s.blur||0});}
 export function render(t,S,fxCanvas){
 plate(S.A,F.a,t);if(S.B&&S.mix>0)plate(S.B,F.b,t);
 if(fxCanvas){gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);T.fx=texOf(fxCanvas,T.fx);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);}
