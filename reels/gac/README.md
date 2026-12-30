@@ -9,7 +9,7 @@ tela). Os carros são **fotos reais** recortadas e postas num palco de estúdio.
 
 ## Conceito
 Uma linha só atravessa o filme: é o batimento cardíaco da empresa. Ela para em 1997, explode na virada da
-música, vira onda sonora, rota de voo e arco da China ao Brasil, cai com o prejuízo de 2025 e volta a bater no
+música, vira onda sonora, rota de voo e arco da China ao Brasil, cai com o prejuízo de 2025 e se remonta no
 fim. A moeda de 1 franco da abertura vira 30 milhões de veículos no encerramento. Tudo cai na grade de 120 BPM.
 
 ## Arquivos
@@ -30,12 +30,16 @@ o vídeo. Os scripts usam caminhos da máquina onde foram feitos.
 
 ## Texto para postar
 > Por quanto a Peugeot vendeu a parte dela numa fábrica na China? Um franco. 🪙
-> No meio daquela crise nasceu a GAC, que chegou a 30 milhões de veículos e agora monta carro em Goiás.
+> No meio daquela crise nasceu a GAC, um grupo que chegou a 30 milhões de veículos (contando os da Honda e da
+> Toyota) e que, em dezembro, teve o primeiro carro montado em Goiás, ainda em pré-série.
 > Você teria um GAC na garagem?
 >
 > Vídeo independente, sem vínculo com a marca. Narração, música e cenas ilustrativas feitas com IA.
-> Fotos reais editadas, do Wikimedia Commons: Navigator84, Tim Wu, Dinkun Chen, LuvsMG481, Peżot, Alexander Migl,
-> Ethan Llamas, Y.Leclercq e User3204 (CC BY-SA 4.0, creativecommons.org/licenses/by-sa/4.0); Poprace (CC0).
+>
+> Fotos reais editadas (Wikimedia Commons): Peugeot 505, Navigator84; Cantão, Tim Wu; Trumpchi GA5, Dinkun Chen;
+> Aion Y Plus, LuvsMG481; Hyptec SSR, Peżot; GOVY AirCab, Alexander Migl; Aion ES, Ethan Llamas; Hyptec HT,
+> Y.Leclercq; GS4 (foto do Emkoo, nome dele em outros mercados), User3204. Todas CC BY-SA 4.0
+> (creativecommons.org/licenses/by-sa/4.0). Aion V: Poprace, CC0.
 >
 > #GAC #Aion #carroeletrico #carrochines #historiadoscarros
 
@@ -63,6 +67,9 @@ Cada frase passou por uma segunda checagem independente. Ressalvas importantes:
 
 - **1 franco:** valor simbólico pelos 22% da Peugeot; além dele, o lado chinês quitou mercadorias devidas à empresa.
 - **30 milhões e 2.505.000:** totais do grupo, com os carros das sociedades com Honda e Toyota.
+- **18.749 emplacamentos:** soma nossa, 3.636 em 2025 (AUTOO) + 15.113 de janeiro a novembro de 2026.
+- **1998 e 1999:** a sociedade com a Honda é de 1998; os 10.000 Accord são de 1999, primeiro ano de produção.
+- **Aion UT:** a cena da fábrica é ilustração; o carro de 04/12/2026 é de pré-série, montado na HPE.
 - **0 a 100 em 1,9 s:** dado da marca, para as versões de topo do SSR.
 - **2025:** o grupo seguiu no vermelho em 2026, então o filme não diz que a crise acabou.
 - **GOVY:** criada e incubada dentro da GAC, que desde setembro de 2026 não é mais a maior acionista.

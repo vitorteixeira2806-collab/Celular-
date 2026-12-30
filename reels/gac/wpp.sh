@@ -1,2 +1,2 @@
-cd /tmp/claude-0/s/180113839707/scratchpad/gac
+cd /tmp/claude-0/s/180113839707/scratchpad/gac/v2
 ffmpeg -v error -y -i gac-historia-vertical.mp4 -vf "hqdn3d=2:1.5:4:4,scale=720:1280:flags=lanczos" -c:v libx264 -preset medium -b:v 1500k -maxrate 2600k -bufsize 5200k -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv -c:a aac -b:a 128k -movflags +faststart gac-historia-vertical-whatsapp.mp4; ls -la gac-historia-vertical-whatsapp.mp4
