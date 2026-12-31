@@ -4,6 +4,9 @@ Clipe documental vertical de 1min57 (1080x1920, 30 fps, H.264/AAC, -14 LUFS) sob
 (Guangzhou Automobile Group, 广汽集团), com música original cantada, narração em português do Brasil,
 animações e efeitos especiais. Feito para Reels, TikTok e Shorts.
 
+Existe também a **versão horizontal** (1920x1080), para YouTube, notebook e TV: mesma música, narração, dados e tempos,
+com todas as cenas remontadas para a tela larga. Fica em `horizontal/`.
+
 Vídeo independente, sem vínculo com a GAC. Narração, música e cenas ilustrativas geradas com IA (avisado na
 tela). Os carros são **fotos reais** recortadas e postas num palco de estúdio. Dados até dezembro de 2026.
 
@@ -15,7 +18,7 @@ fim. A moeda de 1 franco da abertura vira 30 milhões de veículos no encerramen
 ## Arquivos
 | Arquivo | O que faz |
 |---|---|
-| `gac-historia-vertical.srt` | Legendas (o vídeo já tem legenda na tela; use só se quiser subir separado) |
+| `gac-historia-vertical.srt` | Legendas das duas versões, que têm os mesmos tempos (o vídeo já tem legenda na tela; use só se quiser subir separado) |
 | `web/film.js`, `web/film.html` | Cenas, textos, coração 3D, moeda, globo, mapa, contadores e legenda palavra a palavra |
 | `web/engine.js`, `web/lib.js` | Motor WebGL2: profundidade, transições, brilho, onda de choque, grão |
 | `web/a/*.json` | Tempos das legendas, energia da música quadro a quadro, mapa e créditos |
@@ -24,6 +27,9 @@ fim. A moeda de 1 franco da abertura vira 30 milhões de veículos no encerramen
 | `tools/stage_v.py`, `tools/plates.py`, `tools/cut.py`, `tools/depth.py` | Fotos reais: recorte, palco vertical, profundidade |
 | `tools/leg.py` | Casa o texto da narração com o tempo de cada palavra |
 | `fin.sh`, `wpp.sh` | Exportação final e cópia leve para WhatsApp |
+| `horizontal/cenas_h.js`, `horizontal/build.py` | Cenas da tela larga. `build.py` troca esses blocos no filme vertical e gera `horizontal/web/film.js` |
+| `horizontal/tools/` | Palco largo dos carros, fundos, profundidade e limpeza da imagem do robô |
+| `horizontal/prova.sh`, `horizontal/render.cjs`, `horizontal/fin.sh`, `horizontal/wpp.sh` | Provas, quadros e exportação da versão horizontal |
 
 Não estão no repositório, por tamanho: imagens (`web/i`), fontes (`web/f`), `web/gsap.min.js`, narração, música e
 o vídeo. Os scripts usam caminhos da máquina onde foram feitos.
